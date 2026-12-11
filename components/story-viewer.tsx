@@ -110,7 +110,7 @@ export function StoryViewer({ initialUsername, onClose }: { initialUsername: str
     setProgress(0);
   }, [groups, onClose]);
 
-  // Swipe antar orang: kiri = orang sebelumnya, kanan = orang berikutnya.
+  // Swipe antar orang standar Instagram: kiri = berikutnya, kanan = sebelumnya.
   const goGroup = useCallback((dir: 1 | -1, fromX: number) => {
     setEntryX(fromX);
     setViewer((prev) => {
@@ -245,10 +245,10 @@ export function StoryViewer({ initialUsername, onClose }: { initialUsername: str
                 }
                 if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
                 suppressClickUntilRef.current = Date.now() + 350;
-                // Kiri = orang sebelumnya (masuk dari kanan),
-                // kanan = orang berikutnya (masuk dari kiri).
-                if (dx < 0) goGroup(-1, 60);
-                else goGroup(1, -60);
+                // Kiri = orang berikutnya (masuk dari kanan),
+                // kanan = orang sebelumnya (masuk dari kiri).
+                if (dx < 0) goGroup(1, 60);
+                else goGroup(-1, -60);
               }}
               onPointerCancel={() => { setPaused(false); swipeRef.current = null; draggingDownRef.current = false; setDragY(0); }}
               onPointerLeave={() => setPaused(false)}

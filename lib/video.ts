@@ -119,7 +119,7 @@ export function videoFramingStyle(framing?: Partial<VideoFraming> | null): CSSPr
   const zoom = Math.min(3, Math.max(1, framing?.zoom ?? 1));
   return {
     objectPosition: `${focusX}% ${focusY}%`,
-    transform: zoom > 1 ? `scale(${zoom})` : undefined,
+    transform: `translateZ(0) scale(${zoom})`,
     transformOrigin: `${focusX}% ${focusY}%`,
   };
 }

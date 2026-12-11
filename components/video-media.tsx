@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useId, useRef, useState, type RefObject } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { Pause, Play, SpeakerHigh, SpeakerSlash, UploadSimple } from "@phosphor-icons/react";
 import {
   cloudinaryVideoPoster,
@@ -78,12 +78,12 @@ export function VideoEditor({
   compact?: boolean;
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<{ id: number; x: number; y: number; focusX: number; focusY: number } | null>(null);
   const { muted, toggleMute, registerVideoCandidate, unregisterVideoCandidate } = useMusic();
   const reactId = useId().replace(/[^a-zA-Z0-9]/g, "");
   const candidateKey = `video-editor-${reactId}`;
   const [playing, setPlaying] = useState(true);
-  const [playhead, setPlayhead] = useState(framing.trimStartSeconds ?? 0);
   const sourceDuration = Math.max(
     framing.sourceDurationSeconds ?? framing.trimEndSeconds ?? framing.durationSeconds ?? maxSegmentSeconds,
     0.1,
@@ -100,20 +100,44 @@ export function VideoEditor({
 
   useVideoSegment(videoRef, start, end);
 
+  // Daftarkan kandidat yang sama tanpa unregister setiap play/pause berubah.
+  // Unregister menjeda elemen; cleanup di setiap perubahan playing membuat
+  // arbiter memutar lagi dan preview berkedip play-pause terus-menerus.
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
-    registerVideoCandidate(candidateKey, video, playing ? 1 : 0, 2);
-    return () => unregisterVideoCandidate(candidateKey);
-  }, [candidateKey, playing, registerVideoCandidate, src, unregisterVideoCandidate]);
+    registerVideoCandidate(candidateKey, video, playing ? 1 : 0, playing ? 2 : -1);
+  }, [candidateKey, playing, registerVideoCandidate, src]);
+
+  useEffect(() => () => unregisterVideoCandidate(candidateKey), [candidateKey, unregisterVideoCandidate]);
+
+  const paintPlayhead = useCallback((seconds: number) => {
+    const track = trackRef.current;
+    if (!track) return;
+    const percent = Math.min(100, Math.max(0, (seconds / sourceDuration) * 100));
+    track.style.setProperty("--trim-playhead", `${percent}%`);
+  }, [sourceDuration]);
+
+  useLayoutEffect(() => {
+    const video = videoRef.current;
+    if (video) paintPlayhead(video.currentTime || start);
+  });
 
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
-    const update = () => setPlayhead(video.currentTime);
+    let frame = 0;
+    const update = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => paintPlayhead(video.currentTime));
+    };
+    paintPlayhead(video.currentTime || start);
     video.addEventListener("timeupdate", update);
-    return () => video.removeEventListener("timeupdate", update);
-  }, [src]);
+    return () => {
+      cancelAnimationFrame(frame);
+      video.removeEventListener("timeupdate", update);
+    };
+  }, [paintPlayhead, src, start]);
 
   const clampFocus = (value: number) => Math.min(100, Math.max(0, value));
 
@@ -129,11 +153,11 @@ export function VideoEditor({
     const video = videoRef.current;
     if (video) {
       try { video.currentTime = seekTo ?? next.trimStartSeconds; } catch { /* abaikan */ }
-      setPlayhead(seekTo ?? next.trimStartSeconds);
+      paintPlayhead(seekTo ?? next.trimStartSeconds);
       setPlaying(true);
       void video.play().catch(() => undefined);
     }
-  }, [framing, maxSegmentSeconds, onFramingChange, sourceDuration]);
+  }, [framing, maxSegmentSeconds, onFramingChange, paintPlayhead, sourceDuration]);
 
   const togglePlay = () => {
     const video = videoRef.current;
@@ -150,7 +174,6 @@ export function VideoEditor({
 
   const startPercent = (start / sourceDuration) * 100;
   const endPercent = (end / sourceDuration) * 100;
-  const playheadPercent = Math.min(100, Math.max(0, (playhead / sourceDuration) * 100));
 
   return (
     <div className={compact ? "video-editor compact" : "video-editor"}>
@@ -242,11 +265,12 @@ export function VideoEditor({
           </span>
         </div>
         <div
+          ref={trackRef}
           className="video-trimmer-track"
           style={{
             "--trim-start": `${startPercent}%`,
             "--trim-end": `${endPercent}%`,
-            "--trim-playhead": `${playheadPercent}%`,
+            "--trim-playhead": `${startPercent}%`,
           } as React.CSSProperties}
         >
           <span className="video-trimmer-selection" aria-hidden="true" />
