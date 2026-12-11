@@ -12,7 +12,7 @@ import { Avatar } from "./ui";
 import { ReportButton } from "./report-button";
 import { MusicLine, useMusic } from "./music";
 
-const STORY_MS = 5000;
+const STORY_MS = 15000;
 
 function agoLabel(createdAt: number) {
   const minutes = Math.max(0, Math.floor((Date.now() - createdAt) / 60_000));

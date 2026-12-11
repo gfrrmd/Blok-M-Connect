@@ -7,7 +7,7 @@ import { createPortal } from "react-dom";
 import Image from "next/image";
 import { AnimatePresence, motion, useDragControls } from "framer-motion";
 import {
-  CaretRight, Check, MagnifyingGlass, MusicNote, Pause, Play, X,
+  CaretRight, MagnifyingGlass, MusicNote, Pause, Play, X,
 } from "@phosphor-icons/react";
 import { formatDuration, type MusicTrack } from "@/lib/music";
 
@@ -448,9 +448,8 @@ export function MusicPicker({
                   ) : null}
                   {displayed.map((track) => {
                     const isPreviewing = previewId === track.trackId;
-                    const isSelected = value?.trackId === track.trackId;
                     return (
-                      <div key={track.trackId} className={isSelected ? "music-result selected" : "music-result"}>
+                      <div key={track.trackId} className="music-result">
                         <Artwork src={track.artworkUrl} size={52} />
                         <button type="button" className="music-result-main" onClick={() => choose(track)}>
                           <strong>
@@ -459,7 +458,6 @@ export function MusicPicker({
                           </strong>
                           <small>{track.artist} · {formatDuration(track.durationMs)}</small>
                         </button>
-                        {isSelected ? <Check size={19} weight="bold" className="music-check" aria-hidden="true" /> : null}
                         <button
                           type="button"
                           className={isPreviewing ? "music-preview-btn playing" : "music-preview-btn"}

@@ -6,7 +6,7 @@ import { motion } from "framer-motion";
 import { CaretRight, ClockCountdown, ImageSquare, MapPin, TextT, UploadSimple, X } from "@phosphor-icons/react";
 import { validateMediaFile } from "@/lib/cloudinary";
 import { useStore } from "@/lib/store";
-import { ImageCropper, STORY_ASPECT } from "@/components/image-cropper";
+import { ImageCropper, STORY_ASPECT, type CropResult } from "@/components/image-cropper";
 import { MusicPicker } from "@/components/music";
 import type { MusicTrack } from "@/lib/music";
 
@@ -23,6 +23,7 @@ export default function CreateStoryPage() {
   const [submitting, setSubmitting] = useState(false);
   const [cropSrc, setCropSrc] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
+  const cropPendingRef = useRef<Promise<CropResult> | null>(null);
 
   const onFile = (selected: File | null) => {
     if (!selected) return;
@@ -30,11 +31,16 @@ export default function CreateStoryPage() {
     if (problem) { setError(problem); return; }
     setError(null);
     if (selected.type.startsWith("video/")) {
+      cropPendingRef.current = null;
+      setCropSrc("");
       setFile(selected);
       setMediaType("video");
       setPreview(URL.createObjectURL(selected));
       return;
     }
+    // Hasil crop lama tidak boleh ikut terkirim; crop baru auto-apply.
+    setFile(null);
+    setPreview("");
     const reader = new FileReader();
     reader.onload = () => setCropSrc(String(reader.result));
     reader.readAsDataURL(selected);
@@ -42,11 +48,16 @@ export default function CreateStoryPage() {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!file || !preview) { setError("Pilih foto atau video dulu untuk story."); return; }
+    if (!file && !cropSrc) { setError("Pilih foto atau video dulu untuk story."); return; }
     setSubmitting(true);
     setError(null);
     try {
-      await createStory({ file, previewUrl: preview, mediaType, caption: caption.trim(), spotSlug: spotSlug || undefined, music });
+      // Tunggu crop auto-apply terbaru bila masih diproses.
+      const crop = cropPendingRef.current ? await cropPendingRef.current : null;
+      const finalFile = crop?.file ?? file;
+      const finalPreview = crop?.previewUrl ?? preview;
+      if (!finalFile || !finalPreview) { setError("Pilih foto atau video dulu untuk story."); return; }
+      await createStory({ file: finalFile, previewUrl: finalPreview, mediaType, caption: caption.trim(), spotSlug: spotSlug || undefined, music });
       showToast("Story tayang. Hilang sendiri setelah 24 jam.");
       router.push("/");
     } catch (err) {
@@ -71,7 +82,7 @@ export default function CreateStoryPage() {
             <X size={26} aria-hidden="true" />
           </button>
           <h1>Story baru</h1>
-          <button type="submit" className="story-create-share" disabled={submitting || isSuspended || !file}>
+          <button type="submit" className="story-create-share" disabled={submitting || isSuspended || (!file && !cropSrc)}>
             {submitting ? "Mengirim..." : "Bagikan"}
           </button>
         </header>
@@ -92,8 +103,11 @@ export default function CreateStoryPage() {
               <ImageCropper
                 src={cropSrc}
                 options={[{ label: "9:16", aspect: STORY_ASPECT }]}
-                onCancel={() => setCropSrc("")}
-                onDone={(cropped, url) => { setFile(cropped); setMediaType("image"); setPreview(url); setCropSrc(""); }}
+                maxFrameWidth={205}
+                onChange={(result) => { setFile(result.file); setMediaType("image"); setPreview(result.previewUrl); }}
+                onPendingChange={(pending) => { cropPendingRef.current = pending; }}
+                onReplace={() => fileRef.current?.click()}
+                onError={setError}
               />
             </div>
           ) : preview ? (
@@ -118,7 +132,7 @@ export default function CreateStoryPage() {
           <input
             ref={fileRef} id="story-media" type="file" accept="image/*,video/*" className="sr-only"
             aria-label="Pilih foto atau video story"
-            onChange={(e) => onFile(e.target.files?.[0] ?? null)}
+            onChange={(e) => { onFile(e.target.files?.[0] ?? null); e.target.value = ""; }}
           />
         </section>
 

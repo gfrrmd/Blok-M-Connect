@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
@@ -9,7 +9,7 @@ import { interestOptions } from "@/lib/data";
 import { optimizedMediaUrl, validateMediaFile } from "@/lib/cloudinary";
 import { useStore } from "@/lib/store";
 import { Avatar, DemoBanner, FeedSkeleton } from "@/components/ui";
-import { ImageCropper } from "@/components/image-cropper";
+import { ImageCropper, type CropResult } from "@/components/image-cropper";
 
 function EditProfileForm() {
   const router = useRouter();
@@ -22,6 +22,9 @@ function EditProfileForm() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [avatarCropSrc, setAvatarCropSrc] = useState("");
+  const [avatarPreview, setAvatarPreview] = useState("");
+  const avatarFileRef = useRef<File | null>(null);
+  const cropPendingRef = useRef<Promise<CropResult> | null>(null);
 
   const toggleInterest = (item: string) =>
     setInterests((prev) => (prev.includes(item) ? prev.filter((i) => i !== item) : [...prev, item]));
@@ -42,6 +45,17 @@ function EditProfileForm() {
     }
     setBusy(true);
     setError(null);
+    try {
+      // Avatar hasil crop auto-apply diupload saat Simpan, menunggu crop
+      // terbaru bila masih diproses.
+      const crop = cropPendingRef.current ? await cropPendingRef.current : null;
+      const avatarFile = crop?.file ?? avatarFileRef.current;
+      if (avatarFile) await uploadAvatar(avatarFile);
+    } catch (err) {
+      setBusy(false);
+      setError(err instanceof Error ? err.message : "Foto profil gagal diupload.");
+      return;
+    }
     await updateProfile({
       displayName: displayName.trim(),
       username: username.trim().toLowerCase(),
@@ -81,14 +95,17 @@ function EditProfileForm() {
               if (!file) return;
               const problem = validateMediaFile(file, "image");
               if (problem) { setError(problem); return; }
+              avatarFileRef.current = null;
+              setAvatarPreview("");
               const reader = new FileReader();
               reader.onload = () => setAvatarCropSrc(String(reader.result));
               reader.readAsDataURL(file);
+              e.target.value = "";
             }}
           />
           <label htmlFor="avatar-photo" className="edit-avatar-picker">
             <span className="edit-avatar-photo">
-              <Avatar name={profile.displayName} size={88} src={profile.avatarUrl ? optimizedMediaUrl(profile.avatarUrl, 200) : undefined} />
+              <Avatar name={profile.displayName} size={88} src={avatarPreview || (profile.avatarUrl ? optimizedMediaUrl(profile.avatarUrl, 200) : undefined)} />
               <span className="edit-avatar-camera" aria-hidden="true">
                 <Camera size={19} weight="fill" />
               </span>
@@ -99,11 +116,10 @@ function EditProfileForm() {
             <ImageCropper
               src={avatarCropSrc}
               options={[{ label: "1:1", aspect: 1 }]}
-              onCancel={() => setAvatarCropSrc("")}
-              onDone={async (cropped) => {
-                setAvatarCropSrc("");
-                try { await uploadAvatar(cropped); } catch (err) { setError(err instanceof Error ? err.message : "Foto profil gagal diupload."); }
-              }}
+              maxFrameWidth={240}
+              onChange={(result) => { avatarFileRef.current = result.file; setAvatarPreview(result.previewUrl); }}
+              onPendingChange={(pending) => { cropPendingRef.current = pending; }}
+              onError={setError}
             />
           ) : null}
         </div>

@@ -10,7 +10,7 @@ import { categories, type Category } from "@/lib/data";
 import { validateMediaFile } from "@/lib/cloudinary";
 import { useStore } from "@/lib/store";
 import { Avatar, DemoBanner } from "@/components/ui";
-import { ImageCropper } from "@/components/image-cropper";
+import { ImageCropper, type CropResult } from "@/components/image-cropper";
 import { MusicPicker } from "@/components/music";
 import type { MusicTrack } from "@/lib/music";
 
@@ -42,6 +42,7 @@ function CreateInner() {
   const [cropSrc, setCropSrc] = useState("");
   const [aspect, setAspect] = useState(3 / 4);
   const fileRef = useRef<HTMLInputElement>(null);
+  const cropPendingRef = useRef<Promise<CropResult> | null>(null);
 
   const onFile = (selected: File | null) => {
     if (!selected) return;
@@ -52,10 +53,14 @@ function CreateInner() {
     }
     setError(null);
     if (selected.type.startsWith("video/")) {
+      cropPendingRef.current = null;
+      setCropSrc("");
       setFile(selected);
       setImage(URL.createObjectURL(selected));
       return;
     }
+    setFile(null);
+    setImage("");
     const reader = new FileReader();
     reader.onload = () => setCropSrc(String(reader.result));
     reader.readAsDataURL(selected);
@@ -70,9 +75,12 @@ function CreateInner() {
     setSubmitting(true);
     setError(null);
     try {
+      const crop = cropPendingRef.current ? await cropPendingRef.current : null;
       await createPost({
         caption: caption.trim(), spotSlug, category,
-        image: image || fallbackImage, file, mentions, aspectRatio: aspect, music,
+        image: crop?.previewUrl || image || fallbackImage,
+        file: crop?.file ?? file, mentions,
+        aspectRatio: crop?.aspect ?? aspect, music,
       });
       showToast(userEmail && !isDemoMode ? "Postingan terkirim ke Supabase." : "Postingan demo tersimpan lokal dan muncul di feed.");
       router.push("/profile");
@@ -114,8 +122,11 @@ function CreateInner() {
               <ImageCropper
                 src={cropSrc}
                 options={[{ label: "1:1", aspect: 1 }, { label: "3:4", aspect: 3 / 4 }, { label: "4:3", aspect: 4 / 3 }, { label: "16:9", aspect: 16 / 9 }]}
-                onCancel={() => setCropSrc("")}
-                onDone={(cropped, url, a) => { setFile(cropped); setImage(url); setAspect(a); setCropSrc(""); }}
+                initialAspect={aspect}
+                onChange={(result) => { setFile(result.file); setImage(result.previewUrl); setAspect(result.aspect); }}
+                onPendingChange={(pending) => { cropPendingRef.current = pending; }}
+                onReplace={() => fileRef.current?.click()}
+                onError={setError}
               />
             </div>
           ) : image ? (
@@ -139,7 +150,7 @@ function CreateInner() {
           <input
             ref={fileRef} id="post-photo" type="file" accept="image/*,video/*" className="sr-only"
             aria-label="Pilih foto atau video postingan"
-            onChange={(e) => onFile(e.target.files?.[0] ?? null)}
+            onChange={(e) => { onFile(e.target.files?.[0] ?? null); e.target.value = ""; }}
           />
         </section>
 

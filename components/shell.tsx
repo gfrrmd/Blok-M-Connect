@@ -9,6 +9,7 @@ import {
 } from "@phosphor-icons/react";
 import { useStore } from "@/lib/store";
 import { LogoWordmark } from "./ui";
+import { ReportProvider } from "./report-button";
 
 const nav = [
   { href: "/", label: "Home", icon: House },
@@ -161,6 +162,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const sidebarNav = isAdmin ? [...nav, { href: "/admin", label: "Admin", icon: ShieldCheck }] : nav;
 
   return (
+    <ReportProvider>
     <div className="app">
       <a className="skip-link" href="#main">Lewati ke konten utama</a>
       <aside className="sidebar">
@@ -206,9 +208,6 @@ export function Shell({ children }: { children: React.ReactNode }) {
             <Link href="/notifications" className="icon-btn" aria-label={`Notifikasi, ${unreadCount} belum dibaca`}>
               <Bell size={24} weight={isActive(pathname, "/notifications") ? "fill" : "regular"} aria-hidden="true" />
               {unreadCount > 0 ? <span className="badge-count badge-float">{unreadCount}</span> : null}
-            </Link>
-            <Link href={userEmail ? "/profile" : "/login"} className="icon-btn" aria-label={userEmail ? "Profil kamu" : "Login"}>
-              {userEmail ? <UserCircle size={25} aria-hidden="true" /> : <SignIn size={24} aria-hidden="true" />}
             </Link>
           </div>
         </header>
@@ -269,5 +268,6 @@ export function Shell({ children }: { children: React.ReactNode }) {
         ) : null}
       </AnimatePresence>
     </div>
+    </ReportProvider>
   );
 }
