@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import { StoreProvider } from "@/lib/store";
 import { Shell } from "@/components/shell";
+import { MusicProvider } from "@/components/music";
 import "./globals.css";
 
 const jakarta = Plus_Jakarta_Sans({
@@ -56,7 +57,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <script dangerouslySetInnerHTML={{ __html: `(function(){try{var q=new URLSearchParams(location.search).get('theme');var t=(q==='dark'||q==='light')?q:localStorage.getItem('bmc-theme');if(t!=='dark'&&t!=='light'){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}document.documentElement.dataset.theme=t;}catch(e){document.documentElement.dataset.theme='light';}})();` }} />
         <StoreProvider>
-          <Shell>{children}</Shell>
+          <MusicProvider><Shell>{children}</Shell></MusicProvider>
         </StoreProvider>
       </body>
     </html>

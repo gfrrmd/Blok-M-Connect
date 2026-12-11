@@ -7,6 +7,8 @@ import { CaretRight, ClockCountdown, ImageSquare, MapPin, TextT, UploadSimple, X
 import { validateMediaFile } from "@/lib/cloudinary";
 import { useStore } from "@/lib/store";
 import { ImageCropper, STORY_ASPECT } from "@/components/image-cropper";
+import { MusicPicker } from "@/components/music";
+import type { MusicTrack } from "@/lib/music";
 
 export default function CreateStoryPage() {
   const router = useRouter();
@@ -16,6 +18,7 @@ export default function CreateStoryPage() {
   const [mediaType, setMediaType] = useState<"image" | "video">("image");
   const [caption, setCaption] = useState("");
   const [spotSlug, setSpotSlug] = useState("");
+  const [music, setMusic] = useState<MusicTrack | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [cropSrc, setCropSrc] = useState("");
@@ -43,7 +46,7 @@ export default function CreateStoryPage() {
     setSubmitting(true);
     setError(null);
     try {
-      await createStory({ file, previewUrl: preview, mediaType, caption: caption.trim(), spotSlug: spotSlug || undefined });
+      await createStory({ file, previewUrl: preview, mediaType, caption: caption.trim(), spotSlug: spotSlug || undefined, music });
       showToast("Story tayang. Hilang sendiri setelah 24 jam.");
       router.push("/");
     } catch (err) {
@@ -109,7 +112,7 @@ export default function CreateStoryPage() {
             <button type="button" className="story-create-empty" onClick={() => fileRef.current?.click()}>
               <ImageSquare size={48} weight="duotone" color="#F25C05" aria-hidden="true" />
               <strong>Pilih foto atau video</strong>
-              <span>Foto dipotong 9:16, hilang setelah 24 jam.</span>
+              <span>Hilang setelah 24 jam.</span>
             </button>
           )}
           <input
@@ -131,6 +134,7 @@ export default function CreateStoryPage() {
               <small aria-hidden="true">{caption.length}/120</small>
             </span>
           </div>
+          <MusicPicker value={music} onChange={setMusic} rowClassName="story-create-row" />
           <div className="story-create-row">
             <MapPin size={23} aria-hidden="true" />
             <label htmlFor="story-spot">Spot</label>

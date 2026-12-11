@@ -341,3 +341,21 @@ on conflict (slug) do update set
 
 -- Rasio crop postingan (1:1, 3:4, 4:3, 16:9)
 alter table public.posts add column if not exists aspect_ratio double precision;
+
+-- Musik iTunes (preview) untuk postingan dan story
+alter table public.posts add column if not exists music_track_id bigint;
+alter table public.posts add column if not exists music_title text;
+alter table public.posts add column if not exists music_artist text;
+alter table public.posts add column if not exists music_album text;
+alter table public.posts add column if not exists music_artwork_url text;
+alter table public.posts add column if not exists music_preview_url text;
+alter table public.posts add column if not exists music_duration_ms integer;
+alter table public.posts add column if not exists music_explicit boolean not null default false;
+alter table public.stories add column if not exists music_track_id bigint;
+alter table public.stories add column if not exists music_title text;
+alter table public.stories add column if not exists music_artist text;
+alter table public.stories add column if not exists music_album text;
+alter table public.stories add column if not exists music_artwork_url text;
+alter table public.stories add column if not exists music_preview_url text;
+alter table public.stories add column if not exists music_duration_ms integer;
+alter table public.stories add column if not exists music_explicit boolean not null default false;

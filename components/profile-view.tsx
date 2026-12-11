@@ -37,8 +37,8 @@ export function ProfileView({ person, isSelf, initialTab = "posts" }: {
     const t = e.changedTouches[0];
     const dx = t.clientX - start.x;
     const dy = t.clientY - start.y;
-    if (Date.now() - start.t > 600) return;
-    if (Math.abs(dx) < 56 || Math.abs(dx) < Math.abs(dy) * 1.6) return;
+    if (Date.now() - start.t > 800) return;
+    if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy) * 1.35) return;
     suppressClickUntil.current = Date.now() + 350;
     setTab(dx < 0 ? "saved" : "posts");
   };
@@ -185,7 +185,7 @@ export function ProfileView({ person, isSelf, initialTab = "posts" }: {
 
       <AnimatePresence mode="wait">
         <motion.div
-          key={tab}
+          key={tab} className="profile-tab-panel"
           initial={{ opacity: 0, x: tab === "posts" ? -16 : 16 }}
           animate={{ opacity: 1, x: 0 }}
           exit={{ opacity: 0, x: tab === "posts" ? 16 : -16 }}

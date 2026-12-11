@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import { ArrowLeft, CheckCircle, UploadSimple } from "@phosphor-icons/react";
+import { ArrowLeft, Camera, CheckCircle } from "@phosphor-icons/react";
 import { interestOptions } from "@/lib/data";
 import { optimizedMediaUrl, validateMediaFile } from "@/lib/cloudinary";
 import { useStore } from "@/lib/store";
@@ -72,29 +72,29 @@ function EditProfileForm() {
       <DemoBanner />
 
       <form id="edit-profile-form" className="edit-profile-form" onSubmit={saveProfile} noValidate>
-        <div className="edit-field edit-field-avatar">
-          <label htmlFor="avatar-photo">Foto profil</label>
-          <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-            <Avatar name={profile.displayName} size={72} src={profile.avatarUrl ? optimizedMediaUrl(profile.avatarUrl, 200) : undefined} />
-            <div style={{ display: "grid", gap: 6, justifyItems: "start" }}>
-              <input
-                id="avatar-photo" type="file" accept="image/*" className="sr-only"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (!file) return;
-                  const problem = validateMediaFile(file, "image");
-                  if (problem) { setError(problem); return; }
-                  const reader = new FileReader();
-                  reader.onload = () => setAvatarCropSrc(String(reader.result));
-                  reader.readAsDataURL(file);
-                }}
-              />
-              <label htmlFor="avatar-photo" className="edit-photo-button" style={{ cursor: "pointer" }}>
-                <UploadSimple size={19} aria-hidden="true" /> Ganti foto
-              </label>
-              <small className="muted">Foto dipotong 1:1.</small>
-            </div>
-          </div>
+        <div className="edit-avatar-block">
+          <input
+            id="avatar-photo" type="file" accept="image/*" className="sr-only"
+            aria-label="Edit foto profil"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (!file) return;
+              const problem = validateMediaFile(file, "image");
+              if (problem) { setError(problem); return; }
+              const reader = new FileReader();
+              reader.onload = () => setAvatarCropSrc(String(reader.result));
+              reader.readAsDataURL(file);
+            }}
+          />
+          <label htmlFor="avatar-photo" className="edit-avatar-picker">
+            <span className="edit-avatar-photo">
+              <Avatar name={profile.displayName} size={88} src={profile.avatarUrl ? optimizedMediaUrl(profile.avatarUrl, 200) : undefined} />
+              <span className="edit-avatar-camera" aria-hidden="true">
+                <Camera size={19} weight="fill" />
+              </span>
+            </span>
+            <span className="edit-photo-text">Edit foto</span>
+          </label>
           {avatarCropSrc ? (
             <ImageCropper
               src={avatarCropSrc}
@@ -109,11 +109,11 @@ function EditProfileForm() {
         </div>
 
         <div className="edit-field">
-          <label htmlFor="display-name">Nama tampilan</label>
+          <label htmlFor="display-name">Nama</label>
           <input id="display-name" value={displayName} onChange={(e) => setDisplayName(e.target.value)} maxLength={60} required />
         </div>
         <div className="edit-field">
-          <label htmlFor="username">Username</label>
+          <label htmlFor="username">Nama pengguna</label>
           <input id="username" value={username} onChange={(e) => setUsername(e.target.value)} maxLength={24} required />
         </div>
         <div className="edit-field">
@@ -121,8 +121,8 @@ function EditProfileForm() {
           <textarea id="bio" value={bio} onChange={(e) => setBio(e.target.value)} maxLength={180} />
         </div>
 
-        <fieldset className="edit-field edit-field-interests">
-          <legend>Minat kamu, pilih minimal 2</legend>
+        <div className="edit-field edit-field-interests" role="group" aria-labelledby="edit-interests-label">
+          <span id="edit-interests-label" className="edit-field-label">Minat, pilih minimal 2</span>
           <div className="chip-row" style={{ flexWrap: "wrap", overflow: "visible" }}>
             {interestOptions.map((item) => {
               const active = interests.includes(item);
@@ -134,7 +134,7 @@ function EditProfileForm() {
               );
             })}
           </div>
-        </fieldset>
+        </div>
 
         <div className="edit-field">
           <label htmlFor="favorite-spot">Spot favorit</label>

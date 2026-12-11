@@ -11,6 +11,8 @@ import { validateMediaFile } from "@/lib/cloudinary";
 import { useStore } from "@/lib/store";
 import { Avatar, DemoBanner } from "@/components/ui";
 import { ImageCropper } from "@/components/image-cropper";
+import { MusicPicker } from "@/components/music";
+import type { MusicTrack } from "@/lib/music";
 
 const fallbackImage = "https://images.unsplash.com/photo-1477959858617-67f85cf4f1df?w=1080&q=80&auto=format&fit=crop";
 
@@ -26,6 +28,7 @@ function CreateInner() {
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [mentions, setMentions] = useState<string[]>([]);
+  const [music, setMusic] = useState<MusicTrack | null>(null);
   const [tagQuery, setTagQuery] = useState("");
   const tagResults = tagQuery.trim()
     ? profiles
@@ -69,7 +72,7 @@ function CreateInner() {
     try {
       await createPost({
         caption: caption.trim(), spotSlug, category,
-        image: image || fallbackImage, file, mentions, aspectRatio: aspect,
+        image: image || fallbackImage, file, mentions, aspectRatio: aspect, music,
       });
       showToast(userEmail && !isDemoMode ? "Postingan terkirim ke Supabase." : "Postingan demo tersimpan lokal dan muncul di feed.");
       router.push("/profile");
@@ -131,7 +134,6 @@ function CreateInner() {
             <button type="button" className="create-empty" onClick={() => fileRef.current?.click()}>
               <ImageSquare size={54} weight="duotone" color="#F25C05" aria-hidden="true" />
               <strong>Pilih foto atau video</strong>
-              <span>Foto dipotong 1:1, 3:4, 4:3, atau 16:9.</span>
             </button>
           )}
           <input
@@ -173,6 +175,8 @@ function CreateInner() {
               <CaretRight size={17} aria-hidden="true" />
             </span>
           </div>
+
+          <MusicPicker value={music} onChange={setMusic} />
 
           <div className="create-row create-row-tag">
             <UserPlus size={23} aria-hidden="true" />

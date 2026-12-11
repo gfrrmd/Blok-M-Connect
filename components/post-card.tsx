@@ -4,17 +4,20 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { BookmarkSimple, ChatCircle, DotsThreeVertical, Heart, MapPin, PaperPlaneTilt, ShareNetwork, Trash } from "@phosphor-icons/react";
+import { BookmarkSimple, ChatCircle, DotsThreeVertical, Heart, MapPin, PaperPlaneTilt, ShareNetwork, SpeakerHigh, SpeakerSlash, Trash } from "@phosphor-icons/react";
 import type { Post } from "@/lib/data";
 import { optimizedMediaUrl } from "@/lib/cloudinary";
 import { useStore } from "@/lib/store";
 import { Avatar } from "./ui";
 import { ReportButton } from "./report-button";
+import { MusicLine, useMusic } from "./music";
 
 export function PostCard({ post, index = 0, onDeleted }: { post: Post; index?: number; onDeleted?: () => void }) {
   const { liked, saved, toggleLike, toggleSave, addComment, spots, showToast, isSuspended, profile, deleteOwnPost } = useStore();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  const mediaRef = useRef<HTMLDivElement>(null);
+  const { muted, toggleMute, registerCandidate, unregisterCandidate } = useMusic();
   const [commentOpen, setCommentOpen] = useState(false);
   const [draft, setDraft] = useState("");
   const [burst, setBurst] = useState(0);
@@ -41,6 +44,26 @@ export function PostCard({ post, index = 0, onDeleted }: { post: Post; index?: n
       window.removeEventListener("keydown", onKey);
     };
   }, [menuOpen]);
+
+  // Musik autoplay mengikuti postingan yang paling terlihat saat scroll.
+  useEffect(() => {
+    const el = mediaRef.current;
+    if (!el || !post.music) return;
+    const key = `post-${post.id}`;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          registerCandidate(key, post.music!, entry.isIntersecting ? entry.intersectionRatio : 0);
+        }
+      },
+      { threshold: [0, 0.25, 0.5, 0.6, 0.75, 0.9, 1] },
+    );
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+      unregisterCandidate(key);
+    };
+  }, [post.id, post.music, registerCandidate, unregisterCandidate]);
 
   const onDelete = async () => {
     setMenuOpen(false);
@@ -130,7 +153,7 @@ export function PostCard({ post, index = 0, onDeleted }: { post: Post; index?: n
           <Avatar name={post.displayName} size={34} />
           <span>
             <strong>{post.displayName}</strong>
-            <small>@{post.username} · {post.timeLabel}</small>
+            {post.music ? <MusicLine track={post.music} /> : <small>@{post.username} · {post.timeLabel}</small>}
           </span>
         </Link>
         {post.demo ? <span className="demo-label">Contoh</span> : null}
@@ -169,6 +192,7 @@ export function PostCard({ post, index = 0, onDeleted }: { post: Post; index?: n
       </header>
 
       <div
+        ref={mediaRef}
         className="post-media"
         style={{ aspectRatio: post.aspectRatio ?? 3 / 4 }}
         onDoubleClick={post.mediaType === "video" ? undefined : onDoubleTapLike}
@@ -198,6 +222,22 @@ export function PostCard({ post, index = 0, onDeleted }: { post: Post; index?: n
           ) : null}
         </AnimatePresence>
         <span className="post-category">{post.category}</span>
+        {post.music ? (
+          <button
+            type="button"
+            className="post-mute-btn"
+            onClick={(e) => { e.stopPropagation(); toggleMute(); }}
+            onPointerDown={(e) => e.stopPropagation()}
+            onPointerUp={(e) => e.stopPropagation()}
+            onDoubleClick={(e) => e.stopPropagation()}
+            aria-pressed={!muted}
+            aria-label={muted ? "Nyalakan suara musik" : "Bisukan musik"}
+          >
+            {muted
+              ? <SpeakerSlash size={18} weight="fill" aria-hidden="true" />
+              : <SpeakerHigh size={18} weight="fill" aria-hidden="true" />}
+          </button>
+        ) : null}
       </div>
 
       <div className="post-actions">

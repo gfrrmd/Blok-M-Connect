@@ -27,8 +27,8 @@ function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-// Urutan menu utama sesuai navigasi bawah; swipe kiri ke berikutnya, kanan ke sebelumnya.
-const SWIPE_ORDER = ["/", "/explore", "/create", "/events", "/profile"];
+// Swipe menu utama sengaja melewati Posting; halaman itu hanya dibuka dari tombol tengah.
+const SWIPE_ORDER = ["/", "/explore", "/events", "/profile"];
 
 // Sentuhan yang dimulai di elemen ini tidak boleh memicu swipe menu:
 // kolom isian, slider, cropper, modal, story viewer, menu pop, video,
@@ -101,20 +101,61 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const openReports = reports.filter((r) => r.status === "open").length;
 
   useEffect(() => {
+    // Long press di UI aplikasi tidak boleh memunculkan menu browser
+    // (copy link / simpan gambar / seleksi teks). Kolom isian dikecualikan
+    // supaya menu tempel dan seleksi teks tetap normal. Klik biasa dan
+    // navigasi keyboard tidak terpengaruh.
+    const isEditable = (target: EventTarget | null) =>
+      target instanceof HTMLElement &&
+      Boolean(target.closest("input, textarea, select, [contenteditable='true']"));
     const protect = (e: Event) => {
-      const el = e.target as HTMLElement;
-      if (el.closest("img, video, .logo")) e.preventDefault();
+      if (!isEditable(e.target)) e.preventDefault();
     };
-    const markDraggable = () => document.querySelectorAll("img").forEach((img) => { img.draggable = false; });
+    const markDraggable = () => document.querySelectorAll("img, a").forEach((el) => {
+      (el as HTMLElement & { draggable: boolean }).draggable = false;
+    });
     markDraggable();
     const observer = new MutationObserver(markDraggable);
     observer.observe(document.body, { childList: true, subtree: true });
-    document.addEventListener("contextmenu", protect);
-    document.addEventListener("dragstart", protect);
+
+    // Lepas setelah long press jangan ikut mengklik (mis. navigasi menu
+    // atau tap story berikutnya setelah hold-pause).
+    let pressStart: { t: number; x: number; y: number } | null = null;
+    let suppressClickUntil = 0;
+    const onPointerDown = (e: PointerEvent) => {
+      pressStart = isEditable(e.target) ? null : { t: Date.now(), x: e.clientX, y: e.clientY };
+    };
+    const onPointerUp = (e: PointerEvent) => {
+      if (!pressStart) return;
+      const held = Date.now() - pressStart.t;
+      const moved = Math.hypot(e.clientX - pressStart.x, e.clientY - pressStart.y);
+      pressStart = null;
+      if (held > 550 && moved < 14) suppressClickUntil = Date.now() + 400;
+    };
+    const onClick = (e: MouseEvent) => {
+      if (Date.now() < suppressClickUntil && !isEditable(e.target)) {
+        suppressClickUntil = 0;
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    };
+
+    document.addEventListener("contextmenu", protect, true);
+    document.addEventListener("dragstart", protect, true);
+    document.addEventListener("selectstart", protect, true);
+    document.addEventListener("pointerdown", onPointerDown, true);
+    document.addEventListener("pointerup", onPointerUp, true);
+    document.addEventListener("pointercancel", onPointerUp, true);
+    document.addEventListener("click", onClick, true);
     return () => {
       observer.disconnect();
-      document.removeEventListener("contextmenu", protect);
-      document.removeEventListener("dragstart", protect);
+      document.removeEventListener("contextmenu", protect, true);
+      document.removeEventListener("dragstart", protect, true);
+      document.removeEventListener("selectstart", protect, true);
+      document.removeEventListener("pointerdown", onPointerDown, true);
+      document.removeEventListener("pointerup", onPointerUp, true);
+      document.removeEventListener("pointercancel", onPointerUp, true);
+      document.removeEventListener("click", onClick, true);
     };
   }, []);
   const sidebarNav = isAdmin ? [...nav, { href: "/admin", label: "Admin", icon: ShieldCheck }] : nav;

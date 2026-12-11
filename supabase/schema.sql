@@ -735,3 +735,21 @@ create policy "admins delete media" on storage.objects
 
 -- Selesai. Jadikan dirimu admin dengan satu perintah ini (ganti username-nya):
 -- update public.profiles set role = 'admin' where username = 'username_kamu';
+
+-- Musik iTunes (preview) untuk postingan dan story
+alter table public.posts add column if not exists music_track_id bigint;
+alter table public.posts add column if not exists music_title text;
+alter table public.posts add column if not exists music_artist text;
+alter table public.posts add column if not exists music_album text;
+alter table public.posts add column if not exists music_artwork_url text;
+alter table public.posts add column if not exists music_preview_url text;
+alter table public.posts add column if not exists music_duration_ms integer;
+alter table public.posts add column if not exists music_explicit boolean not null default false;
+alter table public.stories add column if not exists music_track_id bigint;
+alter table public.stories add column if not exists music_title text;
+alter table public.stories add column if not exists music_artist text;
+alter table public.stories add column if not exists music_album text;
+alter table public.stories add column if not exists music_artwork_url text;
+alter table public.stories add column if not exists music_preview_url text;
+alter table public.stories add column if not exists music_duration_ms integer;
+alter table public.stories add column if not exists music_explicit boolean not null default false;

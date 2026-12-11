@@ -4,21 +4,22 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { CaretLeft, CaretRight, Heart, MapPin, Plus, Trash, X } from "@phosphor-icons/react";
+import { CaretLeft, CaretRight, DotsThreeVertical, Heart, MapPin, Plus, SpeakerHigh, SpeakerSlash, Trash, X } from "@phosphor-icons/react";
 import type { Story } from "@/lib/data";
 import { optimizedMediaUrl } from "@/lib/cloudinary";
 import { useStore } from "@/lib/store";
 import { Avatar } from "./ui";
 import { ReportButton } from "./report-button";
+import { MusicLine, useMusic } from "./music";
 
 const STORY_MS = 5000;
 
-function remainingLabel(expiresAt: number) {
-  const ms = expiresAt - Date.now();
-  if (ms <= 0) return "sudah lewat 24 jam";
-  const hours = Math.floor(ms / 3600_000);
-  const minutes = Math.floor((ms % 3600_000) / 60_000);
-  return hours > 0 ? `hilang dalam ${hours} jam ${minutes} menit` : `hilang dalam ${minutes} menit`;
+function agoLabel(createdAt: number) {
+  const minutes = Math.max(0, Math.floor((Date.now() - createdAt) / 60_000));
+  if (minutes < 1) return "baru saja";
+  if (minutes < 60) return `${minutes} menit yang lalu`;
+  const hours = Math.floor(minutes / 60);
+  return `${hours} jam yang lalu`;
 }
 
 export function StoryStrip() {
@@ -26,6 +27,12 @@ export function StoryStrip() {
   const [viewer, setViewer] = useState<{ username: string; index: number } | null>(null);
   const [progress, setProgress] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [dragY, setDragY] = useState(0);
+  const draggingDownRef = useRef(false);
+  const { muted, toggleMute, setStoryTrack } = useMusic();
   // Sisi masuknya story baru (px): swipe kanan -> masuk dari kiri, dan sebaliknya.
   const [entryX, setEntryX] = useState(60);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -58,7 +65,7 @@ export function StoryStrip() {
   const activeGroup = viewer ? groups.find((g) => g.username === viewer.username) : undefined;
   const activeStory = activeGroup && viewer ? activeGroup.stories[viewer.index] : undefined;
 
-  const close = useCallback(() => { setViewer(null); setProgress(0); setPaused(false); }, []);
+  const close = useCallback(() => { setViewer(null); setProgress(0); setPaused(false); setMenuOpen(false); setConfirmDelete(false); setDragY(0); }, []);
 
   const step = useCallback((dir: 1 | -1, fromX = dir * 60) => {
     setEntryX(fromX);
@@ -95,8 +102,20 @@ export function StoryStrip() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeStory?.id]);
 
+  // Musik story mengikuti story yang terbuka; berhenti saat viewer ditutup.
   useEffect(() => {
-    if (!activeStory || paused) return;
+    setStoryTrack(activeStory?.music ?? null);
+    return () => setStoryTrack(null);
+  }, [activeStory?.id, activeStory?.music, setStoryTrack]);
+
+  // Ganti story: tutup menu dan konfirmasi.
+  useEffect(() => {
+    setMenuOpen(false);
+    setConfirmDelete(false);
+  }, [activeStory?.id]);
+
+  useEffect(() => {
+    if (!activeStory || paused || menuOpen || confirmDelete) return;
     startedRef.current = Date.now() - progress * STORY_MS;
     timerRef.current = setInterval(() => {
       const elapsed = Date.now() - startedRef.current;
@@ -111,7 +130,7 @@ export function StoryStrip() {
     return () => { if (timerRef.current) clearInterval(timerRef.current); };
     // progress sengaja tidak jadi dependency agar timer tidak reset tiap tick.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeStory?.id, paused, step]);
+  }, [activeStory?.id, paused, menuOpen, confirmDelete, step]);
 
   useEffect(() => {
     if (!viewer) return;
@@ -189,17 +208,30 @@ export function StoryStrip() {
             <motion.div
               className="story-viewer"
               initial={{ opacity: 0, scale: 0.96, y: 18 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.97, y: 12 }}
-              transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+              animate={{ opacity: 1 - Math.min(dragY / 900, 0.35), scale: 1 - Math.min(dragY / 2400, 0.06), y: dragY }}
+              exit={{ opacity: 0, scale: 0.97, y: Math.max(dragY, 12) }}
+              transition={dragY > 0 && draggingDownRef.current
+                ? { duration: 0 }
+                : { duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
               onPointerDown={(e) => {
                 setPaused(true);
                 // Swipe hanya dari area media/tap; tombol like/report/close dan
                 // tautan profil/spot tidak ikut memicu swipe.
                 const target = e.target as HTMLElement;
-                swipeRef.current = target.closest(".story-foot, .story-head")
+                swipeRef.current = target.closest(".story-foot, .story-head, .story-confirm-backdrop")
                   ? null
                   : { id: e.pointerId, startX: e.clientX, startY: e.clientY };
+              }}
+              onPointerMove={(e) => {
+                const swipe = swipeRef.current;
+                if (!swipe || swipe.id !== e.pointerId) return;
+                const dx = e.clientX - swipe.startX;
+                const dy = e.clientY - swipe.startY;
+                // Swipe down vertikal dominan: viewer mengikuti jari.
+                if (dy > 8 && dy > Math.abs(dx) * 1.2) {
+                  draggingDownRef.current = true;
+                  setDragY(dy);
+                }
               }}
               onPointerUp={(e) => {
                 setPaused(false);
@@ -208,6 +240,13 @@ export function StoryStrip() {
                 if (!swipe || swipe.id !== e.pointerId) return;
                 const dx = e.clientX - swipe.startX;
                 const dy = e.clientY - swipe.startY;
+                if (draggingDownRef.current) {
+                  draggingDownRef.current = false;
+                  suppressClickUntilRef.current = Date.now() + 350;
+                  if (dy > 110) close();
+                  else setDragY(0);
+                  return;
+                }
                 if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
                 suppressClickUntilRef.current = Date.now() + 350;
                 // Kiri = orang sebelumnya (masuk dari kanan),
@@ -215,7 +254,7 @@ export function StoryStrip() {
                 if (dx < 0) goGroup(-1, 60);
                 else goGroup(1, -60);
               }}
-              onPointerCancel={() => { setPaused(false); swipeRef.current = null; }}
+              onPointerCancel={() => { setPaused(false); swipeRef.current = null; draggingDownRef.current = false; setDragY(0); }}
               onPointerLeave={() => setPaused(false)}
               onClickCapture={(e) => {
                 if (Date.now() < suppressClickUntilRef.current) {
@@ -260,7 +299,8 @@ export function StoryStrip() {
                   <Avatar name={activeStory.displayName} size={38} />
                   <span>
                     <strong>{activeStory.displayName}</strong>
-                    <small>@{activeStory.username} · {remainingLabel(activeStory.expiresAt)}{activeStory.demo ? " · contoh" : ""}</small>
+                    <small>@{activeStory.username} · {agoLabel(activeStory.createdAt)}{activeStory.demo ? " · contoh" : ""}</small>
+                    {activeStory.music ? <MusicLine track={activeStory.music} className="story-music-line" /> : null}
                   </span>
                 </Link>
                 <button type="button" className="story-icon-btn" onClick={close} aria-label="Tutup story">
@@ -289,25 +329,100 @@ export function StoryStrip() {
                     <Heart size={25} weight={isLiked ? "fill" : "regular"} aria-hidden="true" />
                     <span className="action-count">{activeStory.likes + (isLiked ? 1 : 0)}</span>
                   </button>
-                  {isOwn ? (
+                  <span className="spacer" />
+                  {activeStory.music ? (
                     <button
-                      type="button" className="story-action"
-                      onClick={async () => { await deleteStory(activeStory); close(); }}
-                      aria-label="Hapus story kamu"
+                      type="button" className="story-action story-action-icon"
+                      onClick={toggleMute} aria-pressed={!muted}
+                      aria-label={muted ? "Nyalakan suara musik" : "Bisukan musik"}
                     >
-                      <Trash size={22} aria-hidden="true" /><span>Hapus</span>
+                      {muted
+                        ? <SpeakerSlash size={22} weight="fill" aria-hidden="true" />
+                        : <SpeakerHigh size={22} weight="fill" aria-hidden="true" />}
                     </button>
-                  ) : (
-                    <span className="story-report">
-                      <ReportButton
-                        targetType="story" targetId={activeStory.id}
-                        targetLabel={`Story @${activeStory.username}: ${activeStory.caption || "tanpa caption"}`}
-                        compact
-                      />
-                    </span>
-                  )}
+                  ) : null}
+                  <div className="story-menu">
+                    <button
+                      type="button" className="story-action story-action-icon"
+                      onClick={() => setMenuOpen((v) => !v)}
+                      aria-haspopup="menu" aria-expanded={menuOpen}
+                      aria-label="Menu story"
+                    >
+                      <DotsThreeVertical size={24} weight="bold" aria-hidden="true" />
+                    </button>
+                    <AnimatePresence>
+                      {menuOpen ? (
+                        <motion.div
+                          className="story-menu-pop" role="menu"
+                          initial={{ opacity: 0, y: 6, scale: 0.98 }}
+                          animate={{ opacity: 1, y: 0, scale: 1 }}
+                          exit={{ opacity: 0, y: 6, scale: 0.98 }}
+                          transition={{ duration: 0.16 }}
+                        >
+                          {isOwn ? (
+                            <button
+                              type="button" role="menuitem" className="story-menu-item danger"
+                              onClick={() => { setMenuOpen(false); setConfirmDelete(true); }}
+                            >
+                              <Trash size={19} aria-hidden="true" /> Hapus story
+                            </button>
+                          ) : (
+                            <span className="story-menu-report" onClick={() => setMenuOpen(false)}>
+                              <ReportButton
+                                targetType="story" targetId={activeStory.id}
+                                targetLabel={`Story @${activeStory.username}: ${activeStory.caption || "tanpa caption"}`}
+                                compact
+                              />
+                            </span>
+                          )}
+                        </motion.div>
+                      ) : null}
+                    </AnimatePresence>
+                  </div>
                 </div>
               </footer>
+              <AnimatePresence>
+                {confirmDelete ? (
+                  <motion.div
+                    className="story-confirm-backdrop"
+                    initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+                    transition={{ duration: 0.18 }}
+                    onClick={() => { if (!deleting) setConfirmDelete(false); }}
+                  >
+                    <motion.div
+                      className="story-confirm" role="alertdialog" aria-modal="true"
+                      aria-labelledby="story-delete-title" aria-describedby="story-delete-desc"
+                      initial={{ opacity: 0, y: 18, scale: 0.98 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, y: 12, scale: 0.98 }}
+                      transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <h2 id="story-delete-title">Hapus story ini?</h2>
+                      <p id="story-delete-desc">Story langsung hilang dan tidak bisa dikembalikan.</p>
+                      <div className="story-confirm-actions">
+                        <button type="button" className="btn btn-outline" disabled={deleting} onClick={() => setConfirmDelete(false)}>
+                          Batal
+                        </button>
+                        <button
+                          type="button" className="btn story-confirm-delete" disabled={deleting}
+                          onClick={async () => {
+                            setDeleting(true);
+                            try {
+                              await deleteStory(activeStory);
+                              close();
+                            } finally {
+                              setDeleting(false);
+                            }
+                          }}
+                        >
+                          {deleting ? "Menghapus..." : "Hapus"}
+                        </button>
+                      </div>
+                    </motion.div>
+                  </motion.div>
+                ) : null}
+              </AnimatePresence>
             </motion.div>
           </motion.div>
         ) : null}

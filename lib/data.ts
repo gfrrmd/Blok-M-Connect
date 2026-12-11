@@ -1,3 +1,6 @@
+import type { MusicTrack } from "./music";
+
+export type { MusicTrack };
 export type Category = "Kuliner" | "Kopi" | "Thrift" | "Konser" | "Foto" | "Nongkrong";
 
 export type UserRole = "member" | "admin";
@@ -33,6 +36,7 @@ export interface Story {
   likes: number;
   status?: ContentStatus;
   cloudinaryPublicId?: string;
+  music?: MusicTrack | null;
   demo?: boolean;
 }
 
@@ -119,6 +123,7 @@ export interface Post {
   mediaType?: "image" | "video";
   aspectRatio?: number;
   cloudinaryPublicId?: string;
+  music?: MusicTrack | null;
   demo?: boolean;
 }
 
@@ -233,19 +238,53 @@ export const spots: Spot[] = [
   },
 ];
 
+// Preview iTunes asli untuk data contoh, supaya autoplay dan mute bisa diuji.
+export const demoMusic = {
+  birds: {
+    trackId: 1739659142, title: "BIRDS OF A FEATHER", artist: "Billie Eilish", album: "HIT ME HARD AND SOFT",
+    artworkUrl: "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/92/9f/69/929f69f1-9977-3a44-d674-11f70c852d1b/24UMGIM36186.rgb.jpg/100x100bb.jpg",
+    previewUrl: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/34/31/d3/3431d34e-847f-5d66-df83-0bce688d997e/mzaf_18106743962423782018.plus.aac.p.m4a",
+    durationMs: 210373, explicit: false,
+  },
+  superlove: {
+    trackId: 1133320582, title: "Superlove", artist: "Tinashe", album: "Superlove - Single",
+    artworkUrl: "https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/6d/b1/9f/6db19fe7-6950-75bc-1021-f1267001d79e/dj.pvqenvpg.jpg/100x100bb.jpg",
+    previewUrl: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/58/bd/62/58bd625b-08ed-e35b-4ed9-dabb5f757047/mzaf_740543846473004662.plus.aac.p.m4a",
+    durationMs: 183791, explicit: false,
+  },
+  secukupnya: {
+    trackId: 1461737327, title: "Secukupnya", artist: "Hindia", album: "Secukupnya - Single",
+    artworkUrl: "https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/78/40/1b/78401b33-86a4-8d5b-5cc4-b2a965d8cb28/cover.jpg/100x100bb.jpg",
+    previewUrl: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/6c/0a/69/6c0a69ee-2ee3-71a5-6309-856cd8df3dbc/mzaf_12077485430227741710.plus.aac.p.m4a",
+    durationMs: 208824, explicit: false,
+  },
+  satuBulan: {
+    trackId: 1692125490, title: "Satu Bulan", artist: "Bernadya", album: "Terlintas - EP",
+    artworkUrl: "https://is1-ssl.mzstatic.com/image/thumb/Music116/v4/d8/bb/8c/d8bb8c81-ddb9-e427-a18b-c385afae12c2/23UMGIM65225.rgb.jpg/100x100bb.jpg",
+    previewUrl: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/12/9a/78/129a78bb-9c6f-75dc-fc5d-877a19e8c0bf/mzaf_8421330473577576783.plus.aac.p.m4a",
+    durationMs: 200476, explicit: false,
+  },
+  nina: {
+    trackId: 1749943602, title: "Nina", artist: ".Feast", album: "Nina - Single",
+    artworkUrl: "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/f1/28/34/f12834cb-932f-cca6-58d7-3b5a790d83c2/cover.jpg/100x100bb.jpg",
+    previewUrl: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/06/80/1c/06801c98-6d91-292c-52c6-93104dc0553a/mzaf_9433716051835362604.plus.aac.p.m4a",
+    durationMs: 277944, explicit: false,
+  },
+} satisfies Record<string, MusicTrack>;
+
 export const demoPosts: Post[] = [
   {
     id: "post-1", username: "rani.makan", displayName: "Rani (contoh)",
     image: img("photo-1555939594-58d7cb561ad1"), imageAlt: "Sate dibakar di atas arang dengan asap tipis",
     caption: "Sate malam ini, tutup es teh.",
-    spotSlug: "melawai-little-tokyo", category: "Kuliner", likes: 48, timeLabel: "2 jam lalu (contoh)", aspectRatio: 0.7500, demo: true,
+    spotSlug: "melawai-little-tokyo", category: "Kuliner", likes: 48, music: demoMusic.birds, timeLabel: "2 jam lalu (contoh)", aspectRatio: 0.7500, demo: true,
     comments: [{ id: "c1", username: "bimo.jalan", text: "Setuju, tapi jangan lupa sisain ruang buat dessert." }],
   },
   {
     id: "post-2", username: "bimo.jalan", displayName: "Bimo (contoh)",
     image: img("photo-1509042239860-f550ce710b93"), imageAlt: "Secangkir kopi latte art di meja kayu",
     caption: "Kerja sebentar, ngobrol lama.",
-    spotSlug: "taman-literasi", category: "Kopi", likes: 73, timeLabel: "4 jam lalu (contoh)", aspectRatio: 1.0000, demo: true,
+    spotSlug: "taman-literasi", category: "Kopi", likes: 73, music: demoMusic.secukupnya, timeLabel: "4 jam lalu (contoh)", aspectRatio: 1.0000, demo: true,
     comments: [{ id: "c2", username: "sinta.thrift", text: "Meja dekat jendela itu rebutan terus." }],
   },
   {
@@ -259,7 +298,7 @@ export const demoPosts: Post[] = [
     id: "post-4", username: "bimo.jalan", displayName: "Bimo (contoh)",
     image: img("photo-1470229722913-7c0e2dbbafd3"), imageAlt: "Panggung konser kecil dilihat dari kerumunan penonton",
     caption: "Konser kecil, pulang jalan ke MRT.",
-    spotSlug: "m-bloc-space", category: "Konser", likes: 121, timeLabel: "Kemarin (contoh)", aspectRatio: 1.7778, demo: true,
+    spotSlug: "m-bloc-space", category: "Konser", likes: 121, music: demoMusic.nina, timeLabel: "Kemarin (contoh)", aspectRatio: 1.7778, demo: true,
     comments: [{ id: "c3", username: "rani.makan", text: "Next time kabarin sebelum tiket habis dong." }],
   },
   {
@@ -273,7 +312,7 @@ export const demoPosts: Post[] = [
     id: "post-6", username: "sinta.thrift", displayName: "Sinta (contoh)",
     image: img("photo-1514933651103-005eec06c04b"), imageAlt: "Interior bar kecil dengan lampu gantung hangat",
     caption: "Melawai sore ini.",
-    spotSlug: "melawai-little-tokyo", category: "Foto", likes: 88, timeLabel: "2 hari lalu (contoh)", aspectRatio: 1.0000, demo: true,
+    spotSlug: "melawai-little-tokyo", category: "Foto", likes: 88, music: demoMusic.superlove, timeLabel: "2 hari lalu (contoh)", aspectRatio: 1.0000, demo: true,
     comments: [],
   },
   {
@@ -322,9 +361,9 @@ export const demoNotifications: AppNotification[] = [
 
 const storyNow = Date.now();
 export const demoStories: Story[] = [
-  { id: "story-demo-1", username: "rani.makan", displayName: "Rani (contoh)", mediaUrl: img("photo-1555939594-58d7cb561ad1"), mediaType: "image", caption: "Antre sate malam ini", spotSlug: "melawai-little-tokyo", createdAt: storyNow - 2 * 3600_000, expiresAt: storyNow + 22 * 3600_000, likes: 14, demo: true },
+  { id: "story-demo-1", username: "rani.makan", displayName: "Rani (contoh)", mediaUrl: img("photo-1555939594-58d7cb561ad1"), mediaType: "image", caption: "Antre sate malam ini", spotSlug: "melawai-little-tokyo", createdAt: storyNow - 2 * 3600_000, expiresAt: storyNow + 22 * 3600_000, likes: 14, music: demoMusic.satuBulan, demo: true },
   { id: "story-demo-2", username: "bimo.jalan", displayName: "Bimo (contoh)", mediaUrl: img("photo-1477959858617-67f85cf4f1df"), mediaType: "image", caption: "Terminal jam pulang", spotSlug: "terminal-blok-m", createdAt: storyNow - 5 * 3600_000, expiresAt: storyNow + 19 * 3600_000, likes: 9, demo: true },
-  { id: "story-demo-3", username: "sinta.thrift", displayName: "Sinta (contoh)", mediaUrl: img("photo-1441986300917-64674bd600d8"), mediaType: "image", caption: "Rak thrift hari ini", spotSlug: "blok-m-square", createdAt: storyNow - 9 * 3600_000, expiresAt: storyNow + 15 * 3600_000, likes: 21, demo: true },
+  { id: "story-demo-3", username: "sinta.thrift", displayName: "Sinta (contoh)", mediaUrl: img("photo-1441986300917-64674bd600d8"), mediaType: "image", caption: "Rak thrift hari ini", spotSlug: "blok-m-square", createdAt: storyNow - 9 * 3600_000, expiresAt: storyNow + 15 * 3600_000, likes: 21, music: demoMusic.birds, demo: true },
   { id: "story-demo-4", username: "ayu.baca", displayName: "Ayu (contoh)", mediaUrl: img("photo-1521017432531-fbd92d768814"), mediaType: "image", caption: "Baca bareng sebentar lagi", spotSlug: "taman-literasi", createdAt: storyNow - 12 * 3600_000, expiresAt: storyNow + 12 * 3600_000, likes: 7, demo: true },
 ];
 
