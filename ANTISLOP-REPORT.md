@@ -39,7 +39,7 @@ Arah desain: DESIGN.md di root project, dial ENERGY 2 / RHYTHM 2 / MOTION 3.
 
 - R-01 PASS: oranye solid adalah identitas permintaan pemilik dan suasana kuliner malam Blok M, bukan gradasi ungu bawaan AI. Satu radial lembut oranye di latar hanya memberi kehangatan, alasannya tertulis di DESIGN.md.
 - R-04 PASS: ikon hanya Phosphor sesuai permintaan pemilik, regular untuk inactive dan fill atau duotone untuk active, semua relevan dengan fungsinya.
-- R-06 PASS: Plus Jakarta Sans dipilih karena identitas Jakarta dan keterbacaan HP, Fraunces untuk judul editorial rasa papan nama dan poster gigs. Alasan tertulis di DESIGN.md.
+- R-06 PASS: Plus Jakarta Sans dipilih karena identitas Jakarta dan keterbacaan HP, Fraunces untuk judul editorial rasa papan nama dan poster konser. Alasan tertulis di DESIGN.md.
 - R-07 PASS: tidak ada latar grid atau pola blueprint.
 - R-08 PASS: tidak ada panah dekoratif di tombol.
 - R-09 PASS: badge hanya untuk status nyata seperti "Data contoh", "Sesuai minatmu", dan kategori postingan.

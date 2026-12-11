@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { BookmarkSimple, GearSix, GridFour, MapPin, ShieldCheck } from "@phosphor-icons/react";
+import { ArrowLeft, BookmarkSimple, GearSix, GridFour, MapPin, ShieldCheck } from "@phosphor-icons/react";
 import type { Profile } from "@/lib/data";
 import { optimizedMediaUrl } from "@/lib/cloudinary";
 import { useStore } from "@/lib/store";
@@ -18,6 +19,35 @@ export function ProfileView({ person, isSelf, initialTab = "posts" }: {
 }) {
   const { posts, saved, following, toggleFollow, showToast, spots, isDemoMode } = useStore();
   const [tab, setTab] = useState<"posts" | "saved">(initialTab);
+  const router = useRouter();
+  const tabTouch = useRef<{ x: number; y: number; t: number } | null>(null);
+  const suppressClickUntil = useRef(0);
+
+  // Swipe kiri/kanan di area grid berpindah tab; area ini ditandai data-no-swipe
+  // supaya swipe menu utama di shell tidak ikut memicu.
+  const onTabTouchStart = (e: React.TouchEvent) => {
+    if (e.touches.length !== 1) { tabTouch.current = null; return; }
+    const t = e.touches[0];
+    tabTouch.current = { x: t.clientX, y: t.clientY, t: Date.now() };
+  };
+  const onTabTouchEnd = (e: React.TouchEvent) => {
+    const start = tabTouch.current;
+    tabTouch.current = null;
+    if (!start || e.changedTouches.length !== 1) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - start.x;
+    const dy = t.clientY - start.y;
+    if (Date.now() - start.t > 600) return;
+    if (Math.abs(dx) < 56 || Math.abs(dx) < Math.abs(dy) * 1.6) return;
+    suppressClickUntil.current = Date.now() + 350;
+    setTab(dx < 0 ? "saved" : "posts");
+  };
+  const onTabClickCapture = (e: React.MouseEvent) => {
+    if (Date.now() < suppressClickUntil.current) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  };
 
   const ownPosts = posts.filter((p) => p.username === person.username);
   const savedPosts = posts.filter((p) => saved.has(p.id));
@@ -45,20 +75,34 @@ export function ProfileView({ person, isSelf, initialTab = "posts" }: {
     >
       <DemoBanner />
       <header className="profile-topbar">
+        <div className="profile-topbar-side profile-topbar-left">
+          {isSelf ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src="/brand/logo-icon.svg" alt="" aria-hidden="true" className="profile-m-logo" draggable={false} />
+          ) : (
+            <button
+              type="button" className="icon-btn" aria-label="Kembali"
+              onClick={() => { if (window.history.length > 1) router.back(); else router.push("/explore"); }}
+            >
+              <ArrowLeft size={25} aria-hidden="true" />
+            </button>
+          )}
+          {isSelf && isDemoMode ? <span className="demo-badge">Demo</span> : null}
+          {person.demo && !isSelf ? <span className="demo-badge">Contoh</span> : null}
+          {person.role === "admin" ? (
+            <span className="admin-badge"><ShieldCheck size={16} weight="fill" aria-hidden="true" /> Admin</span>
+          ) : null}
+        </div>
         <h1>{person.username}</h1>
-        {isSelf && isDemoMode ? <span className="demo-badge">Demo</span> : null}
-        {person.demo && !isSelf ? <span className="demo-badge">Contoh</span> : null}
-        {person.role === "admin" ? (
-          <span className="admin-badge"><ShieldCheck size={16} weight="fill" aria-hidden="true" /> Admin</span>
-        ) : null}
-        <span className="spacer" />
-        {isSelf ? (
-          <Link href="/settings" className="icon-btn" aria-label="Pengaturan">
-            <GearSix size={25} aria-hidden="true" />
-          </Link>
-        ) : (
-          <ReportButton targetType="profile" targetId={person.id} targetLabel={`Profil @${person.username}`} compact />
-        )}
+        <div className="profile-topbar-side profile-topbar-right">
+          {isSelf ? (
+            <Link href="/settings" className="icon-btn" aria-label="Pengaturan">
+              <GearSix size={25} aria-hidden="true" />
+            </Link>
+          ) : (
+            <ReportButton targetType="profile" targetId={person.id} targetLabel={`Profil @${person.username}`} compact />
+          )}
+        </div>
       </header>
 
       <section className="profile-main" aria-label={`Profil ${person.displayName}`}>
@@ -116,6 +160,10 @@ export function ProfileView({ person, isSelf, initialTab = "posts" }: {
 
       </section>
 
+      <div
+        className="profile-tab-zone" data-no-swipe
+        onTouchStart={onTabTouchStart} onTouchEnd={onTabTouchEnd} onClickCapture={onTabClickCapture}
+      >
       <div className="profile-tabs" role="tablist" aria-label="Tab profil">
         <button
           type="button" role="tab" aria-selected={tab === "posts"} aria-label="Postingan"
@@ -123,6 +171,7 @@ export function ProfileView({ person, isSelf, initialTab = "posts" }: {
           onClick={() => setTab("posts")}
         >
           <GridFour size={24} weight={tab === "posts" ? "fill" : "regular"} aria-hidden="true" />
+          {tab === "posts" ? <motion.span className="profile-tab-indicator" layoutId="profile-tab-indicator" transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }} /> : null}
         </button>
         <button
           type="button" role="tab" aria-selected={tab === "saved"} aria-label="Saved"
@@ -130,6 +179,7 @@ export function ProfileView({ person, isSelf, initialTab = "posts" }: {
           onClick={() => setTab("saved")}
         >
           <BookmarkSimple size={24} weight={tab === "saved" ? "fill" : "regular"} aria-hidden="true" />
+          {tab === "saved" ? <motion.span className="profile-tab-indicator" layoutId="profile-tab-indicator" transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }} /> : null}
         </button>
       </div>
 
@@ -156,6 +206,7 @@ export function ProfileView({ person, isSelf, initialTab = "posts" }: {
           )}
         </motion.div>
       </AnimatePresence>
+      </div>
 
     </motion.div>
   );

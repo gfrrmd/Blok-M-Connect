@@ -34,7 +34,7 @@ create table if not exists public.posts (
   id uuid primary key default gen_random_uuid(),
   author_id uuid not null references public.profiles (id) on delete cascade,
   spot_id uuid references public.spots (id) on delete set null,
-  category text not null check (category in ('Kuliner', 'Kopi', 'Thrift', 'Gigs', 'Foto', 'Nongkrong')),
+  category text not null check (category in ('Kuliner', 'Kopi', 'Thrift', 'Konser', 'Foto', 'Nongkrong')),
   caption text not null check (char_length(caption) between 1 and 500),
   image_url text,
   image_alt text not null default 'Foto postingan Blok M Connect',
@@ -306,7 +306,7 @@ create policy "users delete own media" on storage.objects
 
 -- Seed spot asli Blok M
 insert into public.spots (slug, name, area, description, hours, image_url, image_alt, tags, maps_url) values
-  ('m-bloc-space', 'M Bloc Space', 'Jl. Panglima Polim Raya', 'Ruang kreatif di bekas kompleks Peruri: gigs, pameran, toko lokal, dan tempat duduk buat ngobrol lama.', 'Umumnya buka sampai malam, cek tenant tujuanmu', 'https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?w=1080&q=80&auto=format&fit=crop', 'Penonton konser kecil dengan lampu panggung hangat', array['Gigs','Pameran','Toko lokal'], 'https://www.google.com/maps/search/?api=1&query=M+Bloc+Space+Jakarta'),
+  ('m-bloc-space', 'M Bloc Space', 'Jl. Panglima Polim Raya', 'Ruang kreatif di bekas kompleks Peruri: konser, pameran, toko lokal, dan tempat duduk buat ngobrol lama.', 'Umumnya buka sampai malam, cek tenant tujuanmu', 'https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?w=1080&q=80&auto=format&fit=crop', 'Penonton konser kecil dengan lampu panggung hangat', array['Konser','Pameran','Toko lokal'], 'https://www.google.com/maps/search/?api=1&query=M+Bloc+Space+Jakarta'),
   ('taman-literasi', 'Taman Literasi Martha Christina Tiahahu', 'Jl. Sisingamangaraja', 'Taman dan perpustakaan di atas stasiun MRT. Enak buat baca, kerja sebentar, atau janjian sebelum jalan.', 'Ikuti jam operasional taman dan perpustakaan', 'https://images.unsplash.com/photo-1521017432531-fbd92d768814?w=1080&q=80&auto=format&fit=crop', 'Orang duduk di meja kafe dekat jendela besar', array['Baca','Kerja santai','MRT'], 'https://www.google.com/maps/search/?api=1&query=Taman+Literasi+Martha+Christina+Tiahahu'),
   ('pasaraya-blok-m', 'Pasaraya Blok M', 'Jl. Iskandarsyah II', 'Pusat belanja lama yang hidup lagi lewat kuliner, acara komunitas, dan tenant anak muda.', 'Ikuti jam operasional mal', 'https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=1080&q=80&auto=format&fit=crop', 'Etalase toko pakaian dengan rak dan lampu hangat', array['Kuliner','Belanja','Event'], 'https://www.google.com/maps/search/?api=1&query=Pasaraya+Blok+M'),
   ('melawai-little-tokyo', 'Melawai / Little Tokyo', 'Jl. Melawai', 'Deretan restoran Jepang, bar kecil, dan gang yang paling terasa hidup setelah matahari turun.', 'Banyak tempat buka sore sampai malam', 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=1080&q=80&auto=format&fit=crop', 'Meja restoran dengan hidangan untuk dibagikan', array['Kuliner malam','Restoran Jepang','Jalan kaki'], 'https://www.google.com/maps/search/?api=1&query=Little+Tokyo+Melawai+Jakarta'),
@@ -340,7 +340,7 @@ create table if not exists public.circles (
   name text not null,
   interest text not null,
   description text not null default '',
-  category text not null check (category in ('Kuliner', 'Kopi', 'Thrift', 'Gigs', 'Foto', 'Nongkrong')),
+  category text not null check (category in ('Kuliner', 'Kopi', 'Thrift', 'Konser', 'Foto', 'Nongkrong')),
   spot_id uuid references public.spots (id) on delete set null,
   is_example boolean not null default false,
   created_at timestamptz not null default now()
@@ -399,7 +399,7 @@ from (values
   ('kuliner-malam', 'Kuliner Malam Melawai', 'Kuliner', 'Rute makan malam dari sate sampai ramen, plus antrean mana yang layak ditunggu.', 'Kuliner', 'melawai-little-tokyo'),
   ('thrift-kaset', 'Thrift dan Kaset', 'Thrift', 'Berburu jaket, kaset, buku bekas, dan barang hobi.', 'Thrift', 'blok-m-square'),
   ('foto-jalanan', 'Foto Jalanan Blok M', 'Foto', 'Signage lama, lampu terminal, dan sudut Melawai yang fotogenik.', 'Foto', 'terminal-blok-m'),
-  ('gigs-kecil', 'Gigs Kecil M Bloc', 'Gigs', 'Info gigs intim dan band lokal yang layak ditonton langsung.', 'Gigs', 'm-bloc-space'),
+  ('konser-kecil', 'Konser Kecil M Bloc', 'Konser', 'Info konser intim dan band lokal yang layak ditonton langsung.', 'Konser', 'm-bloc-space'),
   ('baca-bareng', 'Baca Bareng Taman Literasi', 'Buku', 'Baca diam bareng, tukar rekomendasi, lalu kopi.', 'Nongkrong', 'taman-literasi'),
   ('lari-pagi', 'Lari Pagi Blok M', 'Lari pagi', 'Lari santai sebelum kawasan ramai, finish di kopi.', 'Nongkrong', 'taman-literasi')
 ) as v(slug, name, interest, description, category, spot_slug)

@@ -53,7 +53,7 @@ export default function OnboardingPage() {
           </div>
           <div className="field">
             <label htmlFor="ob-bio">Bio singkat</label>
-            <textarea id="ob-bio" value={bio} onChange={(e) => setBio(e.target.value)} maxLength={180} placeholder="Contoh: kopi susu, thrift, dan gigs kecil." />
+            <textarea id="ob-bio" value={bio} onChange={(e) => setBio(e.target.value)} maxLength={180} placeholder="Contoh: kopi susu, thrift, dan konser kecil." />
           </div>
           <fieldset className="field" style={{ border: 0, padding: 0, margin: "0 0 16px" }}>
             <legend style={{ fontWeight: 800, marginBottom: 9 }}>Minat kamu, pilih minimal 2</legend>

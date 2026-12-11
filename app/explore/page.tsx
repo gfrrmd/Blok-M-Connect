@@ -33,7 +33,7 @@ function ExploreInner() {
       <div className="search-box">
         <MagnifyingGlass size={22} aria-hidden="true" />
         <label className="sr-only" htmlFor="explore-search">Cari postingan, orang, atau spot</label>
-        <input id="explore-search" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Cari sate, kopi, Melawai, @username..." />
+        <input id="explore-search" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Cari postingan, spot, atau @username" />
       </div>
       <div className="chip-row" role="group" aria-label="Filter kategori">
         {(["Semua", ...categories] as const).map((item) => (

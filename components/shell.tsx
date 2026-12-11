@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   Bell, CalendarDots, Compass, House, MapPin, Plus, ShieldCheck, SignIn, UserCircle, UsersThree, UserPlus,
@@ -27,9 +27,76 @@ function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
+// Urutan menu utama sesuai navigasi bawah; swipe kiri ke berikutnya, kanan ke sebelumnya.
+const SWIPE_ORDER = ["/", "/explore", "/create", "/events", "/profile"];
+
+// Sentuhan yang dimulai di elemen ini tidak boleh memicu swipe menu:
+// kolom isian, slider, cropper, modal, story viewer, menu pop, video,
+// zona swipe tab profil, dan semua wadah yang bisa digeser horizontal.
+function swipeBlocked(target: EventTarget | null, boundary: HTMLElement) {
+  let el = target instanceof HTMLElement ? target : null;
+  while (el && el !== boundary) {
+    if (el.closest("input, textarea, select, [contenteditable], video, [data-no-swipe], .cropper, .modal-backdrop, .story-viewer-backdrop, .post-menu-pop, [role='dialog']")) return true;
+    if (el.scrollWidth > el.clientWidth + 4) {
+      const overflowX = getComputedStyle(el).overflowX;
+      if (overflowX === "auto" || overflowX === "scroll") return true;
+    }
+    el = el.parentElement;
+  }
+  return false;
+}
+
 export function Shell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
   const { unreadCount, toast, userEmail, isAdmin, reports, isDemoMode } = useStore();
+
+  // Arah animasi halaman mengikuti urutan menu: maju masuk dari kanan, mundur dari kiri.
+  const prevPath = useRef(pathname);
+  const pageDir = useRef(0);
+  if (prevPath.current !== pathname) {
+    const from = SWIPE_ORDER.indexOf(prevPath.current);
+    const to = SWIPE_ORDER.indexOf(pathname);
+    pageDir.current = from >= 0 && to >= 0 ? Math.sign(to - from) : 0;
+    prevPath.current = pathname;
+  }
+
+  const touchStart = useRef<{ x: number; y: number; t: number } | null>(null);
+  const suppressClickUntil = useRef(0);
+
+  const onTouchStart = (e: React.TouchEvent<HTMLElement>) => {
+    touchStart.current = null;
+    if (e.touches.length !== 1) return;
+    if (!SWIPE_ORDER.includes(pathname)) return;
+    if (window.innerWidth >= 1024) return;
+    if (swipeBlocked(e.target, e.currentTarget)) return;
+    const t = e.touches[0];
+    touchStart.current = { x: t.clientX, y: t.clientY, t: Date.now() };
+  };
+
+  const onTouchEnd = (e: React.TouchEvent<HTMLElement>) => {
+    const start = touchStart.current;
+    touchStart.current = null;
+    if (!start || e.changedTouches.length !== 1) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - start.x;
+    const dy = t.clientY - start.y;
+    if (Date.now() - start.t > 600) return;
+    // Harus jelas horizontal dan cukup jauh supaya scroll vertikal dan klik aman.
+    if (Math.abs(dx) < 72 || Math.abs(dx) < Math.abs(dy) * 1.8) return;
+    const index = SWIPE_ORDER.indexOf(pathname);
+    const next = SWIPE_ORDER[index + (dx < 0 ? 1 : -1)];
+    if (!next) return;
+    suppressClickUntil.current = Date.now() + 350;
+    router.push(next);
+  };
+
+  const onClickCapture = (e: React.MouseEvent) => {
+    if (Date.now() < suppressClickUntil.current) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  };
   const mobileNav = nav.filter((item) => ["/", "/explore", "/create", "/events", "/profile"].includes(item.href));
   const openReports = reports.filter((r) => r.status === "open").length;
 
@@ -105,7 +172,19 @@ export function Shell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
         ) : null}
-        <main id="main" className="main">{children}</main>
+        <main
+          id="main" className="main"
+          onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} onClickCapture={onClickCapture}
+        >
+          <motion.div
+            key={pathname}
+            initial={{ opacity: 0, x: pageDir.current * 28 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+          >
+            {children}
+          </motion.div>
+        </main>
         <footer className="footer">
           <p>Blok M Connect</p>
         </footer>

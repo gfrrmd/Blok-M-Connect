@@ -36,7 +36,7 @@ export default function PeoplePage() {
       <div className="search-box">
         <MagnifyingGlass size={22} aria-hidden="true" />
         <label className="sr-only" htmlFor="people-search">Cari orang berdasarkan nama atau minat</label>
-        <input id="people-search" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Cari nama, username, atau minat..." />
+        <input id="people-search" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Cari nama, @username, atau minat" />
       </div>
       <div className="chip-row" role="group" aria-label="Filter minat">
         {["Semua", ...interestOptions].map((item) => (

@@ -41,7 +41,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 1,
   userScalable: false,
-  themeColor: [{ media: "(prefers-color-scheme: light)", color: "#FFFFFF" }, { media: "(prefers-color-scheme: dark)", color: "#0A0A0A" }],
+  // Header selalu oranye di mode terang dan gelap, jadi bar Chrome ikut oranye.
+  themeColor: "#F25C05",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

@@ -70,14 +70,14 @@ Kalau env belum diisi di Vercel, situs tetap online dalam mode demo berlabel. Ja
 ## Fitur yang sudah jalan
 
 - `/` Feed dengan strip "Lagi rame" (spot dan event), kartu postingan, like dengan animasi, komentar, save, share, tag spot dan kategori.
-- `/explore` Grid explore dengan pencarian dan filter kategori (Kuliner, Kopi, Thrift, Gigs, Foto, Nongkrong).
+- `/explore` Grid explore dengan pencarian dan filter kategori (Kuliner, Kopi, Thrift, Konser, Foto, Nongkrong).
 - `/spots` dan `/spots/[slug]` Daftar dan detail 7 spot Blok M, link Google Maps, postingan dan event per spot.
 - `/events` Daftar event dengan RSVP dan daftar siapa yang datang, supaya orang berani datang dan kenalan di tempat.
 - `/create` Form posting dengan preview foto, validasi, pilihan spot dan kategori, dan tag orang secara publik.
 - `/profile` Profil sendiri: statistik, grid postingan, tab Saved, edit profil.
 - `/profile/[username]` Profil publik dengan tombol follow.
 - `/people` Discover people: rekomendasi orang berdasarkan minat yang sama, pencarian, filter minat, spot favorit, tombol follow.
-- `/circles` dan `/circles/[slug]` Komunitas per minat (kopi, kuliner, thrift, foto, gigs, buku, lari pagi) yang bisa di-join, berisi anggota, postingan terkait, dan event terkait.
+- `/circles` dan `/circles/[slug]` Komunitas per minat (kopi, kuliner, thrift, foto, konser, buku, lari pagi) yang bisa di-join, berisi anggota, postingan terkait, dan event terkait.
 - `/onboarding` Onboarding singkat: nama, username, bio, minat, spot favorit. Di mode demo tetap berfungsi dan langsung memengaruhi rekomendasi orang dan circle.
 - `/notifications` Notifikasi like, komentar, follow, dan pengingat event.
 - `/login` Magic link email dan Google OAuth, plus `/auth/callback`.
