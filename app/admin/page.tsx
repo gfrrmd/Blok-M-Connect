@@ -54,7 +54,7 @@ export default function AdminPage() {
 
   if (!ready) {
     return (
-      <PageShell title="Panel admin" intro="Memuat status akun kamu...">
+      <PageShell title="Admin">
         <div className="skeleton-card" role="status" aria-label="Memuat panel admin">
           <span className="skeleton skeleton-line short" />
           <span className="skeleton skeleton-media" />
@@ -65,9 +65,9 @@ export default function AdminPage() {
 
   if (!isAdmin) {
     return (
-      <PageShell title="Panel admin" intro="Halaman ini khusus admin komunitas.">
+      <PageShell title="Admin">
         <section className="panel admin-denied">
-          <ShieldSlash size={54} weight="duotone" color="#B93E02" aria-hidden="true" />
+          <ShieldSlash size={54} weight="duotone" color="#F25C05" aria-hidden="true" />
           <h2>{userEmail ? "Akun kamu belum jadi admin" : "Login dulu sebagai admin"}</h2>
           <p className="muted">
             {userEmail
@@ -99,8 +99,7 @@ export default function AdminPage() {
 
   return (
     <PageShell
-      title="Panel admin"
-      intro={`Halo @${profile.username}. Jaga komunitas tetap aman: cek laporan, sembunyikan yang melanggar, rawat spot, event, dan circle.`}
+      title="Admin"
     >
       {demoAdminAvailable ? (
         <div className="banner" role="note">

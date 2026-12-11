@@ -40,7 +40,7 @@ export default function OnboardingPage() {
 
   return (
     <div className="login-wrap" style={{ maxWidth: 640 }}>
-      <PageShell title="Kenalan dulu, sebentar saja" intro="Pilih minatmu supaya Blok M Connect bisa mengenalkan orang, circle, dan event yang relevan. Di mode demo ini tetap berfungsi dan tersimpan lokal.">
+      <PageShell title="Kenalan dulu">
         <DemoBanner />
         <motion.form className="panel" onSubmit={submit} noValidate initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.32 }}>
           <div className="field">

@@ -13,7 +13,7 @@ export default function CircleDetailPage({ params }: { params: Promise<{ slug: s
   const { ready, circles, joinedCircles, toggleCircle, spots, posts, events, profiles, following, toggleFollow, profile } = useStore();
   const circle = circles.find((c) => c.slug === slug);
   if (!ready) return <FeedSkeleton />;
-  if (!circle) return <EmptyState title="Circle tidak ditemukan" text="Circle ini belum ada. Lihat circle lain yang mungkin lebih cocok." href="/circles" action="Lihat semua circles" />;
+  if (!circle) return <EmptyState title="Circle tidak ditemukan" text="Circle ini belum ada." href="/circles" action="Lihat semua circles" />;
 
   const joined = joinedCircles.has(circle.slug);
   const spot = spots.find((s) => s.slug === circle.spotSlug);
@@ -22,18 +22,18 @@ export default function CircleDetailPage({ params }: { params: Promise<{ slug: s
   const relatedEvents = events.filter((e) => e.circleSlug === circle.slug || e.spotSlug === circle.spotSlug);
 
   return (
-    <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }}>
+    <motion.div className="page-shell" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }}>
       <Link href="/circles" className="btn btn-outline btn-small" style={{ marginBottom: 16 }}><ArrowLeft size={18} aria-hidden="true" /> Semua circles</Link>
       <section className="panel" style={{ marginBottom: 18 }}>
         <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap", alignItems: "start" }}>
           <div>
-            <h1 style={{ fontFamily: "var(--font-fraunces), Georgia, serif", margin: "0 0 8px", fontSize: "clamp(1.9rem,5vw,3rem)", lineHeight: 1.05 }}>{circle.name}</h1>
+            <h1 style={{ margin: "0 0 8px", fontSize: 24, fontWeight: 800, letterSpacing: "-0.02em", lineHeight: 1.05 }}>{circle.name}</h1>
             <p className="muted" style={{ margin: 0, maxWidth: "62ch" }}>{circle.description}</p>
           </div>
           {circle.demo ? <span className="demo-label">Circle contoh</span> : null}
         </div>
         <div className="tag-row" style={{ margin: "14px 0" }}><span className="tag">{circle.interest}</span><span className="tag">{members.length + (joined ? 1 : 0)} anggota{circle.demo ? " (contoh)" : ""}</span></div>
-        {spot ? <Link href={`/spots/${spot.slug}`} className="meta-line" style={{ fontWeight: 800, color: "var(--orange-deep)", minHeight: 44 }}><MapPin size={18} weight="duotone" aria-hidden="true" /> Basis: {spot.name}</Link> : null}
+        {spot ? <Link href={`/spots/${spot.slug}`} className="meta-line" style={{ fontWeight: 800, minHeight: 44 }}><MapPin size={18} weight="duotone" aria-hidden="true" /> Basis: {spot.name}</Link> : null}
         <div className="card-actions">
           <button type="button" className={joined ? "btn btn-outline" : "btn btn-primary"} onClick={() => toggleCircle(circle.slug)} aria-pressed={joined}>
             {joined ? <><CheckCircle size={19} weight="fill" aria-hidden="true" /> Sudah join, klik untuk keluar</> : "Join circle ini"}
@@ -77,14 +77,14 @@ export default function CircleDetailPage({ params }: { params: Promise<{ slug: s
             </div></article>
           ))}
         </div>
-      ) : <EmptyState title="Belum ada event circle" text="Event berikutnya untuk circle ini akan muncul di sini." href="/events" action="Lihat event lain" />}
+      ) : <EmptyState title="Belum ada event circle" text="Event berikutnya muncul di sini." href="/events" action="Lihat event lain" />}
 
       <div className="section-title"><h2>Postingan terkait</h2></div>
       {relatedPosts.length ? (
         <div className="feed-column" style={{ maxWidth: 640 }}>
           {relatedPosts.slice(0, 4).map((post, i) => <PostCard key={post.id} post={post} index={i} />)}
         </div>
-      ) : <EmptyState title="Belum ada postingan terkait" text="Mulai obrolan publik pertama untuk circle ini." href={`/create?spot=${circle.spotSlug}`} action="Buat postingan" />}
+      ) : <EmptyState title="Belum ada postingan terkait" text="Jadi yang pertama posting." href={`/create?spot=${circle.spotSlug}`} action="Buat postingan" />}
     </motion.div>
   );
 }

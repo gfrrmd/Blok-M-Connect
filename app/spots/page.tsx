@@ -10,7 +10,7 @@ import { PageShell } from "@/components/ui";
 export default function SpotsPage() {
   const { spots, posts } = useStore();
   return (
-    <PageShell title="Spot Blok M" intro="Tempat yang paling sering jadi alasan orang bilang: ketemu di M saja.">
+    <PageShell title="Spot">
       <div className="card-grid">
         {spots.map((spot, i) => (
           <motion.article

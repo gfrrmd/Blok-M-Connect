@@ -11,7 +11,7 @@ const icons = { like: Heart, comment: ChatCircle, follow: UserPlus, event: Calen
 export default function NotificationsPage() {
   const { notifications, unreadCount, markAllNotificationsRead, showToast } = useStore();
   return (
-    <PageShell title="Notifikasi" intro="Like, komentar, follower baru, dan pengingat event. Tidak ada chat yang menunggu dibalas.">
+    <PageShell title="Notifikasi">
       <DemoBanner />
       {notifications.length ? (
         <>
@@ -28,9 +28,9 @@ export default function NotificationsPage() {
             {notifications.map((item, i) => {
               const Icon = icons[item.kind];
               return (
-                <motion.div key={item.id} initial={{ opacity: 0, x: -18 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.06, duration: 0.3 }}>
+                <motion.div key={item.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.04, duration: 0.2 }}>
                   <Link href={item.href} className="notif-item">
-                    <span className="notif-icon"><Icon size={23} weight="duotone" aria-hidden="true" /></span>
+                    <span className="notif-icon"><Icon size={20} weight="regular" aria-hidden="true" /></span>
                     <span>
                       <p>{item.text}</p>
                       <small>{item.timeLabel}{item.demo ? " · data contoh" : ""}</small>
@@ -42,7 +42,7 @@ export default function NotificationsPage() {
           </div>
         </>
       ) : (
-        <EmptyState title="Tidak ada notifikasi" text="Kalau ada yang like atau komentar, kabarnya muncul di sini." href="/" action="Balik ke feed" />
+        <EmptyState title="Tidak ada notifikasi" text="Like dan komentar muncul di sini." href="/" action="Balik ke feed" />
       )}
     </PageShell>
   );

@@ -1,80 +1,86 @@
 # Blok M Connect: arah desain
 
-Design Read: aplikasi komunitas lokal mobile-first untuk anak nongkrong, warga, dan pelaku usaha Blok M, dengan bahasa visual editorial hangat khas kawasan transit dan kuliner Jakarta Selatan, dial ENERGY 2 / RHYTHM 2 / MOTION 3.
+Design Read: aplikasi komunitas lokal mobile-first untuk anak nongkrong, warga, dan pelaku usaha Blok M, dengan bahasa visual aplikasi sosial modern yang clean dan netral, dial ENERGY 1 / RHYTHM 1 / MOTION 2.
 
-Dial: ENERGY 2 / RHYTHM 2 / MOTION 3
+Dial: ENERGY 1 / RHYTHM 1 / MOTION 2
 
-- ENERGY 2 karena ini aplikasi harian yang harus cepat dipahami, bukan landing page pamer efek.
-- RHYTHM 2 karena feed perlu pola yang familiar, tetapi halaman spot dan event boleh punya komposisi editorial yang berbeda.
-- MOTION 3 karena pemilik produk secara eksplisit meminta animasi yang benar-benar terasa; gerak dipakai untuk menjelaskan perpindahan halaman, status like, tab, dan urutan konten.
+- ENERGY 1 karena ini aplikasi harian: konten dan foto yang bicara, bukan dekorasi antarmuka.
+- RHYTHM 1 karena feed, story, dan daftar memakai pola aplikasi sosial yang familiar dan konsisten di semua halaman.
+- MOTION 2 karena pemilik meminta animasi yang terasa, tetapi halus dan cepat: 150 sampai 250ms, tanpa gerakan pamer.
+
+## Koreksi pemilik (2026-12-11)
+
+Versi pertama dinilai pemilik terlalu oranye dan tidak clean setelah dilihat live: latar cream dan tint oranye di mana-mana, kartu besar berborder, tipografi terlalu besar, avatar story oval, teks terpotong di HP. Arah dikoreksi total: putih dan netral yang dominan, oranye hanya aksen sekitar 10 persen. Dokumen ini adalah arah yang berlaku sekarang, menggantikan arah cream dan oranye dominan sebelumnya.
 
 ## Palette
 
 | Token | Nilai | Pakai |
 | --- | --- | --- |
-| cream | `#FFF7EA` | latar utama, terasa seperti kertas menu warung dan signage lama |
-| paper | `#FFFDF8` | permukaan kartu |
-| ink | `#26160D` | teks utama |
-| muted | `#6E5546` | teks sekunder |
-| orange | `#E85D04` | identitas, status aktif, aksen |
-| orange-deep | `#B93E02` | tombol utama agar teks putih lolos kontras |
-| peach | `#FFE3C2` | bidang pendukung dan chip terpilih |
-| line | `#EAD9C4` | garis pemisah |
+| bg dan surface | `#FFFFFF` | latar dan permukaan utama |
+| surface-soft | `#FAFAFA` | bidang pendukung sangat tipis, hover, input pencarian |
+| ink | `#111111` | teks utama |
+| muted | `#6B7280` | teks sekunder |
+| faint | `#9CA3AF` | teks tersier dan ikon pasif |
+| orange | `#F25C05` | aksen saja: logo, ring story, CTA utama, status aktif, badge |
+| orange-deep | `#D64E00` | teks aksen kecil dan hover CTA agar kontras aman |
+| orange-soft | `#FFF3EC` | bidang aksen sangat terbatas, misalnya nav aktif desktop dan pilihan report terpilih |
+| line | `#E7E7E7` | garis hairline pemisah |
 
-Palette dibatasi oranye, cream, dan ink. Peach hanya turunan oranye untuk bidang lembut, bukan warna identitas kedua.
+Aturan dosis oranye: oranye tidak pernah menjadi latar halaman, latar kartu, banner, atau chip. Chip aktif memakai hitam. Avatar inisial memakai abu netral. Kalau satu layar terasa oranye, dosisnya kebanyakan.
 
 ## Tipografi
 
-- Plus Jakarta Sans untuk UI dan isi: namanya memang Jakarta, bentuknya ramah, dan tetap terbaca pada ukuran kecil di HP.
-- Fraunces untuk judul editorial tertentu: serif hangatnya memberi rasa papan nama, menu, dan poster gigs, sehingga aplikasi tidak terasa seperti clone aplikasi sosial generik.
-- Huruf kapital lebar tidak dipakai sebagai dekorasi. Label kecil memakai kalimat biasa agar mudah dibaca.
+Satu keluarga huruf: Plus Jakarta Sans untuk semua teks. Judul halaman 22px, judul section 16 sampai 17px, body dan caption 14px, meta 12px, label navigasi bawah 10.5px. Tidak ada serif editorial dan tidak ada judul raksasa, karena ini aplikasi, bukan landing page.
+
+## Komposisi
+
+- Feed satu kolom maksimal 540px di tengah. Tiap postingan satu kotak kartu lembut radius 24px yang membungkus header pengirim, foto radius 18px, aksi, dan caption, dengan padding rapi dan shadow sangat lembut. Nama pengirim tidak pernah terpisah dari fotonya.
+- Story strip tanpa judul besar: avatar bulat 64px aspect ratio 1/1 object-cover, ring oranye 2.5px untuk belum dilihat, ring abu untuk sudah dilihat, label 11.5px satu baris ellipsis.
+- Header HP putih sticky dengan logo lengkap dua baris versi ringkas dan ikon kanan, tanpa toggle tema. Pengaturan tema ada di profil sendiri sebagai pilihan Terang/Gelap. Navigasi bawah sudut atas melengkung lembut, ikon dan label kecil, aktif oranye.
+- Banner onboarding dan demo adalah baris netral kecil dengan CTA teks oranye, bukan bidang oranye besar.
+- Semua halaman memakai bahasa yang sama dan tidak kaku: putih, hairline halus, radius besar 16 sampai 24px, tombol dan chip pill, input radius 16px, foto Explore radius 16px dengan gap kecil, shadow sangat lembut. Tombol utama oranye solid, tombol sekunder putih border abu.
+- Tidak ada overflow horizontal di HP: label panjang di-ellipsis atau dibatasi dua baris, baris story dan chip bisa digeser menyamping di dalam wadahnya.
 
 ## Motif identitas
 
-Motifnya adalah lengkung huruf M yang menyerupai atap terminal, lengkung jembatan penyeberangan, dan pintu masuk kawasan. Mark dibuat sendiri sebagai SVG sederhana satu warna oranye. Motif lengkung diulang hemat pada logo, penanda "Lagi rame", dan lengkung atas kartu event. Pengulangan ini membuat identitas tetap dikenali walau nama produk ditutup.
+Motifnya tetap lengkung huruf M pada logo, satu-satunya elemen oranye yang selalu terlihat. Identitas dikenali dari logo, ring story, dan aksen aktif, bukan dari membanjiri layar dengan warna.
 
 ## Alasan keputusan besar (R-31)
 
-- Oranye solid dipakai karena pemilik meminta warna dominan oranye dan warna ini cocok dengan suasana kuliner malam Blok M.
-- Background cream dipakai agar foto makanan dan jalanan terasa hangat, bukan steril seperti aplikasi kantor.
-- Bottom nav di HP dipakai karena target pengguna terbiasa memakai aplikasi sosial dengan satu tangan.
-- Sidebar di desktop dipakai karena ruang horizontal cukup untuk label lengkap tanpa mengorbankan feed.
-- Kartu postingan dibuat seperti kartu pos editorial dengan caption dan tag spot yang jelas, supaya fungsi mirip Instagram tetapi identitasnya tidak meniru Instagram.
-- Radius bervariasi: kartu besar 24px, tombol 14px, chip penuh hanya untuk filter dan status, agar tidak semua elemen menjadi pill.
-- Bayangan dipakai tipis hanya pada elemen melayang seperti bottom nav dan tombol posting, karena hierarki utama dibangun dengan garis dan bidang warna.
+- Putih dan netral dominan karena pemilik menilai versi cream terlalu oranye dan tidak clean; foto pengguna harus jadi warna utama feed.
+- Oranye dibatasi aksen agar status aktif dan CTA langsung terbaca tanpa berisik.
+- Postingan dalam satu kartu lembut karena pemilik meminta nama pengirim tidak terpisah dari foto; kartu radius besar dan shadow tipis menjaga rasa friendly tanpa terasa berat.
+- Satu keluarga huruf dan skala kecil karena aplikasi dipakai berulang tiap hari di HP, bukan dibaca sekali seperti poster.
+- Bottom nav rata dengan garis atas karena pill melayang besar memakan ruang dan terasa seperti template.
 - Ikon hanya Phosphor karena pemilik memintanya dan satu keluarga ikon membuat bahasa visual konsisten.
-- Animasi memakai pegas pendek dan stagger karena gerak harus terasa hidup tanpa membuat pengguna menunggu.
-- Data contoh selalu diberi label "Data contoh" karena kepercayaan lebih penting daripada terlihat ramai.
+- Data contoh selalu diberi label netral kecil karena kepercayaan lebih penting daripada terlihat ramai.
 
 ## Aturan gerak
 
-- Transisi halaman: isi naik 14px dan memudar masuk dalam 320ms.
-- Feed: kartu masuk berurutan dengan jeda 55ms.
-- Like: ikon membesar sesaat dan cincin oranye mekar satu kali, tidak berputar terus.
-- Navigasi: indikator aktif bergeser mengikuti rute.
-- Explore: grid muncul dengan skala 0.97 ke 1 saat filter berubah.
-- Tab profil: garis bawah dan panel bergeser mengikuti pilihan.
-- Skeleton: denyut lembut saat data dimuat, berhenti saat konten siap.
+- Transisi halaman: isi naik 8px dan memudar masuk dalam 220ms.
+- Feed: postingan masuk berurutan dengan jeda 40ms, durasi 250ms.
+- Like: ikon membesar sesaat dan cincin oranye mekar satu kali.
+- Navigasi bawah: warna aktif berpindah, tanpa pill geser. Tab profil: garis bawah oranye bergeser.
+- Explore: grid berubah halus saat filter berganti, hover gambar skala 1.03.
+- Skeleton abu netral dengan ukuran sama seperti konten asli.
+- Kurva utama `cubic-bezier(0.22, 1, 0.36, 1)`, durasi UI 150 sampai 250ms.
 - Semua gerak non-esensial dimatikan pada `prefers-reduced-motion: reduce`.
-
-## Sistem motion profesional
-
-Satu sistem gerak untuk seluruh aplikasi, bukan animasi tempelan per halaman:
-
-- Kurva utama: `cubic-bezier(0.22, 1, 0.36, 1)` untuk masuk dan berpindah. Keluar memakai durasi lebih pendek dari masuk.
-- Durasi UI: 150ms untuk hover dan tekan, 240 sampai 320ms untuk transisi halaman, tab, dan panel, maksimal 450ms untuk kartu feed yang masuk berurutan.
-- Pegas hanya untuk indikator navigasi, tab, dan micro-interaction like atau follow, dengan stiffness 380 sampai 420 dan damping 30 sampai 34 supaya terasa fisik tanpa memantul berlebihan.
-- Stagger dibatasi: jeda 35 sampai 60ms antar item dan hanya untuk item awal yang terlihat, supaya pengguna tidak menunggu konten.
-- Layout animation dipakai pada indikator nav, tab profil, dan grid Explore saat filter berubah, karena geraknya menjelaskan perubahan posisi.
-- Skeleton memakai ukuran yang sama dengan kartu asli dan aspect-ratio tetap, jadi konten tidak menggeser layout saat selesai dimuat.
-- Tidak ada animasi loop dekoratif. Satu-satunya denyut adalah skeleton loading, dan itu berhenti saat data siap.
-- `prefers-reduced-motion: reduce` mematikan gerak non-esensial di seluruh aplikasi.
 
 ## Admin, moderasi, dan story
 
-- Panel admin memakai kartu, bukan tabel lebar, karena admin komunitas sering moderasi dari HP. Di desktop kartu tersusun dua kolom, ringkasan enam angka nyata dari data yang sedang tampil, bukan statistik karangan.
-- Aksi destruktif selalu minta konfirmasi dan pilihan pertama yang ditawarkan adalah menyembunyikan, karena bisa dibatalkan. Hapus permanen adalah pilihan sadar berikutnya.
-- Status konten memakai pill kecil berwarna turunan palette yang sama: hijau lembut untuk tampil, oranye muda untuk disembunyikan atau dibatasi. Warna status tidak menambah identitas baru.
-- Story memakai ring lengkung oranye yang sama dengan motif M untuk belum dilihat, dan ring abu hangat untuk sudah dilihat. Viewer layar penuh memakai progress bar tipis, tap kanan dan kiri, tahan untuk jeda, dan tombol yang tetap terbaca di atas foto.
-- Animasi panel admin dan story mengikuti sistem motion yang sama: transisi tab 240ms, modal naik 280ms, viewer story membesar halus 280ms, semua berhenti pada prefers-reduced-motion.
-- Media disimpan di Cloudinary dan ditampilkan dengan transformasi otomatis, supaya foto tetap tajam tanpa membebani storage Supabase dan bandwidth HP pengguna.
+- Panel admin memakai kartu putih hairline dan angka hitam besar, bukan angka oranye. Di HP kartu bertumpuk, di desktop dua kolom.
+- Status konten memakai pill netral: hijau lembut untuk tampil, merah lembut untuk dibatasi, abu untuk sisanya.
+- Story viewer layar penuh tetap gelap karena foto yang jadi fokus, progress bar tipis, tap kanan dan kiri, tahan untuk jeda.
+- Aksi destruktif selalu minta konfirmasi, pilihan pertama menyembunyikan karena bisa dibatalkan.
+
+## Logo resmi dan mode gelap
+
+Logo resmi dari pemilik: kata Blok bold, huruf M oranye miring bold dengan tiga garis spark oranye di kanan atas M, kata Connect di bawahnya. File asli tersimpan di `public/brand/logo-original.png` sebagai referensi aset. Di aplikasi logo digambar ulang sebagai vektor teks dan SVG transparan: Blok dan Connect mengikuti warna teks tema (hitam di mode terang, putih di mode gelap), M dan spark selalu oranye identitas. Semua tempat memakai logo lengkap dua baris seperti aslinya, termasuk header HP versi ringkas, sidebar, dan login; tidak ada versi satu baris yang menabrak kata Connect. Favicon memakai mark M oranye dengan spark di atas hitam.
+
+Mode gelap adalah pasangan penuh mode terang: latar hitam netral `#0A0A0A`, permukaan `#111111`, garis `#262626`, teks `#F5F5F5`, oranye tetap hanya identitas dan aksen. Pilihan tema Terang/Gelap ada di halaman Pengaturan dari profil sendiri, tersimpan di localStorage, default mengikuti preferensi sistem. Kedua mode wajib clean dan lolos kontras AA.
+
+Sistem logo dua varian: logo lengkap dua baris (Blok M di atas, Connect di bawah) untuk login, sidebar, dan tempat yang muat, tersimpan sebagai `public/brand/logo-full.svg`; logo icon hasil crop huruf M oranye plus spark saja untuk favicon, ikon PWA, avatar brand, dan tempat sempit, tersimpan sebagai `public/brand/logo-icon.svg` dan dipakai di `app/icon.svg` serta manifest. Keduanya adaptif terang dan gelap: teks Blok dan Connect mengikuti tema, M dan spark selalu oranye, dan keduanya dilindungi aturan anti-copy media.
+
+## Layout ala Instagram
+
+Pola Instagram jadi acuan layout mobile: konten memenuhi lebar layar, tanpa ruang kosong besar di kanan kiri dan tanpa section pengantar sebelum feed. Home langsung story strip lalu postingan; kotak postingan nyaris tepi ke tepi dengan nama pengirim di dalam kotak yang sama dengan foto. Explore: search rapat, chip kategori, shortcut Spot/Circles/People/Event, lalu grid foto 3 kolom tepi ke tepi gap 3px sudut melengkung kecil. Profil: username dan ikon pengaturan di baris atas, avatar dan statistik sejajar tanpa kotak, tombol Edit profil dan Bagikan profil dua kolom, tab ikon dengan garis bawah aktif, grid foto tepi ke tepi. Pengaturan adalah daftar baris ikon, label, dan chevron ala Instagram, termasuk tema, Saved, Admin, dan Keluar. Header logo hanya di Home, bottom nav ikon saja, badge Demo kecil menggantikan banner demo. Desktop memakai sidebar ringkas dan kolom feed tengah sekitar 540px seperti Instagram web.

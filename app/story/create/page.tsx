@@ -7,6 +7,7 @@ import { ClockCountdown, ImageSquare, PaperPlaneTilt, UploadSimple } from "@phos
 import { validateMediaFile } from "@/lib/cloudinary";
 import { useStore } from "@/lib/store";
 import { DemoBanner, PageShell } from "@/components/ui";
+import { ImageCropper, STORY_ASPECT } from "@/components/image-cropper";
 
 export default function CreateStoryPage() {
   const router = useRouter();
@@ -18,6 +19,7 @@ export default function CreateStoryPage() {
   const [spotSlug, setSpotSlug] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [cropSrc, setCropSrc] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
 
   const onFile = (selected: File | null) => {
@@ -25,9 +27,15 @@ export default function CreateStoryPage() {
     const problem = validateMediaFile(selected, "any");
     if (problem) { setError(problem); return; }
     setError(null);
-    setFile(selected);
-    setMediaType(selected.type.startsWith("video/") ? "video" : "image");
-    setPreview(URL.createObjectURL(selected));
+    if (selected.type.startsWith("video/")) {
+      setFile(selected);
+      setMediaType("video");
+      setPreview(URL.createObjectURL(selected));
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => setCropSrc(String(reader.result));
+    reader.readAsDataURL(selected);
   };
 
   const submit = async (e: React.FormEvent) => {
@@ -47,7 +55,7 @@ export default function CreateStoryPage() {
   };
 
   return (
-    <PageShell title="Buat story" intro="Satu momen Blok M hari ini. Story hilang dari tampilan setelah 24 jam, file-nya dibersihkan otomatis.">
+    <PageShell title="Story baru">
       <DemoBanner />
       {isSuspended ? (
         <p className="form-error" role="alert">Akun kamu sedang dibatasi admin, jadi belum bisa membuat story. Hubungi admin komunitas kalau ini keliru.</p>
@@ -62,6 +70,14 @@ export default function CreateStoryPage() {
         <motion.section className="panel" initial={{ opacity: 0, x: -18 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.35 }}>
           <div className="field">
             <label htmlFor="story-media">Foto atau video story</label>
+            {cropSrc ? (
+              <ImageCropper
+                src={cropSrc}
+                options={[{ label: "9:16", aspect: STORY_ASPECT }]}
+                onCancel={() => setCropSrc("")}
+                onDone={(cropped, url) => { setFile(cropped); setMediaType("image"); setPreview(url); setCropSrc(""); }}
+              />
+            ) : (
             <div className="story-preview">
               {preview ? (
                 mediaType === "video" ? (
@@ -72,12 +88,13 @@ export default function CreateStoryPage() {
                 )
               ) : (
                 <div>
-                  <ImageSquare size={52} weight="duotone" color="#B93E02" aria-hidden="true" />
+                  <ImageSquare size={52} weight="duotone" color="#F25C05" aria-hidden="true" />
                   <p><strong>Belum ada media dipilih.</strong></p>
-                  <p className="muted">Foto tegak paling enak. Foto maks 10 MB, video pendek maks 50 MB.</p>
+                  <p className="muted">Foto dipotong 9:16.</p>
                 </div>
               )}
             </div>
+            )}
             <input
               ref={fileRef} id="story-media" type="file" accept="image/*,video/*" className="sr-only"
               onChange={(e) => onFile(e.target.files?.[0] ?? null)}
@@ -90,7 +107,7 @@ export default function CreateStoryPage() {
         <motion.section className="panel" initial={{ opacity: 0, x: 18 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.35, delay: 0.06 }}>
           <div className="field">
             <label htmlFor="story-caption">Caption singkat (boleh kosong)</label>
-            <input id="story-caption" value={caption} onChange={(e) => setCaption(e.target.value)} maxLength={120} placeholder="Contoh: antre kopi sore ini" />
+            <input id="story-caption" value={caption} onChange={(e) => setCaption(e.target.value)} maxLength={120} placeholder="Caption singkat" />
             <small className="muted">{caption.length}/120 karakter</small>
           </div>
           <div className="field">
@@ -100,7 +117,7 @@ export default function CreateStoryPage() {
               {spots.map((spot) => <option key={spot.id} value={spot.slug}>{spot.name}</option>)}
             </select>
           </div>
-          <p className="muted">Tidak ada reply DM di story. Orang bisa menyukai, lalu kenalan lewat komentar postingan, circle, atau event.</p>
+          
           {error ? <p className="form-error" role="alert">{error}</p> : null}
           <button type="submit" className="btn btn-primary full" disabled={submitting || isSuspended}>
             <PaperPlaneTilt size={20} weight="fill" aria-hidden="true" />

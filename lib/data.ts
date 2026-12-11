@@ -117,6 +117,7 @@ export interface Post {
   status?: ContentStatus;
   authorId?: string;
   mediaType?: "image" | "video";
+  aspectRatio?: number;
   cloudinaryPublicId?: string;
   demo?: boolean;
 }
@@ -215,6 +216,14 @@ export const spots: Spot[] = [
     mapsUrl: "https://www.google.com/maps/search/?api=1&query=Blok+M+Square",
   },
   {
+    id: "spot-plaza", slug: "blok-m-plaza", name: "Blok M Plaza", area: "Jl. Bulungan",
+    description: "Mal klasik di jantung Blok M, seberang terminal. Titik janjian yang gampang, sekalian kuliner dan belanja kebutuhan harian.",
+    hours: "Ikuti jam operasional mal",
+    image: img("photo-1441986300917-64674bd600d8"), imageAlt: "Interior pusat perbelanjaan dengan etalase toko",
+    tags: ["Belanja", "Kuliner", "Titik temu"],
+    mapsUrl: "https://www.google.com/maps/search/?api=1&query=Blok+M+Plaza+Jakarta",
+  },
+  {
     id: "spot-terminal", slug: "terminal-blok-m", name: "Terminal Blok M", area: "Jl. Sultan Hasanuddin",
     description: "Titik temu paling gampang disebut. Dari sini jalan ke Melawai, Pasaraya, dan stasiun MRT tinggal sebentar.",
     hours: "Area transit, ikuti layanan transportasi",
@@ -228,57 +237,57 @@ export const demoPosts: Post[] = [
   {
     id: "post-1", username: "rani.makan", displayName: "Rani (contoh)",
     image: img("photo-1555939594-58d7cb561ad1"), imageAlt: "Sate dibakar di atas arang dengan asap tipis",
-    caption: "Rute aman kalau lapar jam sembilan malam: mulai dari yang dibakar, tutup pakai es teh. Ini postingan contoh ya.",
-    spotSlug: "melawai-little-tokyo", category: "Kuliner", likes: 48, timeLabel: "2 jam lalu (contoh)", demo: true,
+    caption: "Sate malam ini, tutup es teh.",
+    spotSlug: "melawai-little-tokyo", category: "Kuliner", likes: 48, timeLabel: "2 jam lalu (contoh)", aspectRatio: 0.7500, demo: true,
     comments: [{ id: "c1", username: "bimo.jalan", text: "Setuju, tapi jangan lupa sisain ruang buat dessert." }],
   },
   {
     id: "post-2", username: "bimo.jalan", displayName: "Bimo (contoh)",
     image: img("photo-1509042239860-f550ce710b93"), imageAlt: "Secangkir kopi latte art di meja kayu",
-    caption: "Kerja dua jam, ngobrolnya tiga jam. Blok M memang susah diajak buru-buru. Postingan contoh.",
-    spotSlug: "taman-literasi", category: "Kopi", likes: 73, timeLabel: "4 jam lalu (contoh)", demo: true,
+    caption: "Kerja sebentar, ngobrol lama.",
+    spotSlug: "taman-literasi", category: "Kopi", likes: 73, timeLabel: "4 jam lalu (contoh)", aspectRatio: 1.0000, demo: true,
     comments: [{ id: "c2", username: "sinta.thrift", text: "Meja dekat jendela itu rebutan terus." }],
   },
   {
     id: "post-3", username: "sinta.thrift", displayName: "Sinta (contoh)",
     image: img("photo-1441986300917-64674bd600d8"), imageAlt: "Rak pakaian thrift dengan warna beragam",
-    caption: "Dapat jaket bagus setelah bongkar tiga rak. Sabar adalah strategi. Postingan contoh.",
-    spotSlug: "pasaraya-blok-m", category: "Thrift", likes: 96, timeLabel: "Kemarin (contoh)", demo: true,
+    caption: "Dapat jaket bagus hari ini.",
+    spotSlug: "pasaraya-blok-m", category: "Thrift", likes: 96, timeLabel: "Kemarin (contoh)", aspectRatio: 1.3333, demo: true,
     comments: [],
   },
   {
     id: "post-4", username: "bimo.jalan", displayName: "Bimo (contoh)",
     image: img("photo-1470229722913-7c0e2dbbafd3"), imageAlt: "Panggung gigs kecil dilihat dari kerumunan penonton",
-    caption: "Gigs kecil, suara dekat, pulangnya tinggal jalan ke MRT. Postingan contoh.",
-    spotSlug: "m-bloc-space", category: "Gigs", likes: 121, timeLabel: "Kemarin (contoh)", demo: true,
+    caption: "Gigs kecil, pulang jalan ke MRT.",
+    spotSlug: "m-bloc-space", category: "Gigs", likes: 121, timeLabel: "Kemarin (contoh)", aspectRatio: 1.7778, demo: true,
     comments: [{ id: "c3", username: "rani.makan", text: "Next time kabarin sebelum tiket habis dong." }],
   },
   {
     id: "post-5", username: "rani.makan", displayName: "Rani (contoh)",
     image: img("photo-1495474472287-4d71bcdd2085"), imageAlt: "Kopi dan biji kopi di atas meja",
-    caption: "Kopi kedua selalu terasa seperti keputusan yang sangat masuk akal. Postingan contoh.",
-    spotSlug: "blok-m-square", category: "Kopi", likes: 35, timeLabel: "2 hari lalu (contoh)", demo: true,
+    caption: "Kopi kedua.",
+    spotSlug: "blok-m-square", category: "Kopi", likes: 35, timeLabel: "2 hari lalu (contoh)", aspectRatio: 0.7500, demo: true,
     comments: [],
   },
   {
     id: "post-6", username: "sinta.thrift", displayName: "Sinta (contoh)",
     image: img("photo-1514933651103-005eec06c04b"), imageAlt: "Interior bar kecil dengan lampu gantung hangat",
-    caption: "Sudut Melawai yang fotogenik tanpa perlu filter berlebihan. Postingan contoh.",
-    spotSlug: "melawai-little-tokyo", category: "Foto", likes: 88, timeLabel: "2 hari lalu (contoh)", demo: true,
+    caption: "Melawai sore ini.",
+    spotSlug: "melawai-little-tokyo", category: "Foto", likes: 88, timeLabel: "2 hari lalu (contoh)", aspectRatio: 1.0000, demo: true,
     comments: [],
   },
   {
     id: "post-7", username: "bimo.jalan", displayName: "Bimo (contoh)",
     image: img("photo-1477959858617-67f85cf4f1df"), imageAlt: "Lampu jalan dan kendaraan di kota pada malam hari",
-    caption: "Pulang paling akhir, kota masih bunyi. Postingan contoh.",
-    spotSlug: "terminal-blok-m", category: "Nongkrong", likes: 64, timeLabel: "3 hari lalu (contoh)", demo: true,
+    caption: "Pulang paling akhir.",
+    spotSlug: "terminal-blok-m", category: "Nongkrong", likes: 64, timeLabel: "3 hari lalu (contoh)", aspectRatio: 1.3333, demo: true,
     comments: [],
   },
   {
     id: "post-8", username: "rani.makan", displayName: "Rani (contoh)",
     image: img("photo-1445116572660-236099ec97a0"), imageAlt: "Meja kafe dekat jendela dengan secangkir kopi",
-    caption: "Spot duduk favorit buat nunggu teman yang selalu bilang lima menit lagi. Postingan contoh.",
-    spotSlug: "taman-literasi", category: "Nongkrong", likes: 52, timeLabel: "3 hari lalu (contoh)", demo: true,
+    caption: "Spot nunggu teman.",
+    spotSlug: "taman-literasi", category: "Nongkrong", likes: 52, timeLabel: "3 hari lalu (contoh)", aspectRatio: 0.7500, demo: true,
     comments: [],
   },
 ];
@@ -306,17 +315,17 @@ export const demoEvents: CommunityEvent[] = [
 
 export const demoNotifications: AppNotification[] = [
   { id: "n1", kind: "like", text: "rani.makan menyukai postingan contohmu.", timeLabel: "Baru saja (contoh)", href: "/", demo: true },
-  { id: "n2", kind: "comment", text: "bimo.jalan berkomentar: meja dekat jendela itu rebutan terus.", timeLabel: "1 jam lalu (contoh)", href: "/", demo: true },
-  { id: "n3", kind: "event", text: "Pengingat contoh: Jalan sore Melawai mulai 16.30.", timeLabel: "Hari ini (contoh)", href: "/events", demo: true },
-  { id: "n4", kind: "follow", text: "sinta.thrift mulai mengikuti kamu. Ini notifikasi contoh.", timeLabel: "Kemarin (contoh)", href: "/profile/sinta.thrift", demo: true },
+  { id: "n2", kind: "comment", text: "bimo.jalan mengomentari postinganmu", timeLabel: "1 jam lalu (contoh)", href: "/", demo: true },
+  { id: "n3", kind: "event", text: "Jalan sore Melawai mulai 16.30", timeLabel: "Hari ini (contoh)", href: "/events", demo: true },
+  { id: "n4", kind: "follow", text: "sinta.thrift mulai mengikuti kamu", timeLabel: "Kemarin (contoh)", href: "/profile/sinta.thrift", demo: true },
 ];
 
 const storyNow = Date.now();
 export const demoStories: Story[] = [
-  { id: "story-demo-1", username: "rani.makan", displayName: "Rani (contoh)", mediaUrl: img("photo-1555939594-58d7cb561ad1"), mediaType: "image", caption: "Antre sate malam ini (contoh)", spotSlug: "melawai-little-tokyo", createdAt: storyNow - 2 * 3600_000, expiresAt: storyNow + 22 * 3600_000, likes: 14, demo: true },
-  { id: "story-demo-2", username: "bimo.jalan", displayName: "Bimo (contoh)", mediaUrl: img("photo-1477959858617-67f85cf4f1df"), mediaType: "image", caption: "Terminal jam pulang (contoh)", spotSlug: "terminal-blok-m", createdAt: storyNow - 5 * 3600_000, expiresAt: storyNow + 19 * 3600_000, likes: 9, demo: true },
-  { id: "story-demo-3", username: "sinta.thrift", displayName: "Sinta (contoh)", mediaUrl: img("photo-1441986300917-64674bd600d8"), mediaType: "image", caption: "Rak thrift hari ini (contoh)", spotSlug: "blok-m-square", createdAt: storyNow - 9 * 3600_000, expiresAt: storyNow + 15 * 3600_000, likes: 21, demo: true },
-  { id: "story-demo-4", username: "ayu.baca", displayName: "Ayu (contoh)", mediaUrl: img("photo-1521017432531-fbd92d768814"), mediaType: "image", caption: "Baca bareng sebentar lagi (contoh)", spotSlug: "taman-literasi", createdAt: storyNow - 12 * 3600_000, expiresAt: storyNow + 12 * 3600_000, likes: 7, demo: true },
+  { id: "story-demo-1", username: "rani.makan", displayName: "Rani (contoh)", mediaUrl: img("photo-1555939594-58d7cb561ad1"), mediaType: "image", caption: "Antre sate malam ini", spotSlug: "melawai-little-tokyo", createdAt: storyNow - 2 * 3600_000, expiresAt: storyNow + 22 * 3600_000, likes: 14, demo: true },
+  { id: "story-demo-2", username: "bimo.jalan", displayName: "Bimo (contoh)", mediaUrl: img("photo-1477959858617-67f85cf4f1df"), mediaType: "image", caption: "Terminal jam pulang", spotSlug: "terminal-blok-m", createdAt: storyNow - 5 * 3600_000, expiresAt: storyNow + 19 * 3600_000, likes: 9, demo: true },
+  { id: "story-demo-3", username: "sinta.thrift", displayName: "Sinta (contoh)", mediaUrl: img("photo-1441986300917-64674bd600d8"), mediaType: "image", caption: "Rak thrift hari ini", spotSlug: "blok-m-square", createdAt: storyNow - 9 * 3600_000, expiresAt: storyNow + 15 * 3600_000, likes: 21, demo: true },
+  { id: "story-demo-4", username: "ayu.baca", displayName: "Ayu (contoh)", mediaUrl: img("photo-1521017432531-fbd92d768814"), mediaType: "image", caption: "Baca bareng sebentar lagi", spotSlug: "taman-literasi", createdAt: storyNow - 12 * 3600_000, expiresAt: storyNow + 12 * 3600_000, likes: 7, demo: true },
 ];
 
 export const demoReports: Report[] = [

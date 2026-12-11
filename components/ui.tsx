@@ -7,10 +7,27 @@ import { useStore } from "@/lib/store";
 
 export function LogoMark({ size = 38 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 48 48" role="img" aria-label="Logo Blok M Connect">
-      <path d="M6 40V22c0-7 4-12 10-12 4.5 0 7.5 2.4 8 6 .5-3.6 3.5-6 8-6 6 0 10 5 10 12v18" fill="none" stroke="#E85D04" strokeWidth="6" strokeLinecap="round" />
-      <circle cx="24" cy="38" r="3.4" fill="#26160D" />
-    </svg>
+    // eslint-disable-next-line @next/next/no-img-element
+    <img className="logo-mark" src="/brand/logo-icon.svg" alt="" width={size} height={size} draggable={false} />
+  );
+}
+
+export function LogoWordmark({ size = "md" }: { size?: "sm" | "md" | "lg" }) {
+  if (size === "lg") {
+    return (
+      <span className="logo logo-lg" role="img" aria-label="Blok M Connect">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img className="logo-img logo-img-light" src="/brand/logo-horizontal-light.svg" alt="" draggable={false} />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img className="logo-img logo-img-dark" src="/brand/logo-horizontal-dark.svg" alt="" draggable={false} />
+      </span>
+    );
+  }
+  return (
+    <span className={`logo logo-${size}`} role="img" aria-label="Blok M Connect">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img className="logo-img" src="/brand/logo-horizontal-on-orange.svg" alt="" draggable={false} />
+    </span>
   );
 }
 
@@ -32,25 +49,13 @@ export function Avatar({ name, size = 44, src }: { name: string; size?: number; 
 }
 
 export function DemoBanner() {
-  const { isDemoMode, supabaseConnected, dataError, retryLoad } = useStore();
-  if (dataError) {
-    return (
-      <div className="banner banner-error" role="alert">
-        <WarningCircle size={22} weight="duotone" aria-hidden="true" />
-        <p>{dataError}</p>
-        <button type="button" className="btn btn-small btn-outline" onClick={retryLoad}>Coba lagi</button>
-      </div>
-    );
-  }
-  if (!isDemoMode) return null;
+  const { dataError, retryLoad } = useStore();
+  if (!dataError) return null;
   return (
-    <div className="banner" role="note">
-      <span className="demo-dot" aria-hidden="true" />
-      <p>
-        {supabaseConnected
-          ? "Supabase tersambung, tapi belum ada postingan asli. Yang tampil di bawah adalah data contoh berlabel."
-          : "Mode demo: data contoh berlabel, interaksi tersimpan lokal di browser ini. Isi env Supabase untuk mode live."}
-      </p>
+    <div className="banner banner-error" role="alert">
+      <WarningCircle size={22} weight="duotone" aria-hidden="true" />
+      <p>{dataError}</p>
+      <button type="button" className="btn btn-small btn-outline" onClick={retryLoad}>Coba lagi</button>
     </div>
   );
 }
@@ -58,9 +63,10 @@ export function DemoBanner() {
 export function PageShell({ title, intro, children }: { title: string; intro?: string; children: React.ReactNode }) {
   return (
     <motion.div
-      initial={{ opacity: 0, y: 14 }}
+      className="page-shell"
+      initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+      transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
     >
       <header className="page-head">
         <h1>{title}</h1>

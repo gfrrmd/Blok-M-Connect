@@ -111,3 +111,27 @@ Aturan yang disentuh edit ini:
 - C-4 PASS: state kosong, loading, error, mobile, desktop, dan keyboard ditangani pada permukaan baru.
 
 Kesimpulan scoped: PASS, tidak ada FAIL yang dibiarkan. Batasan produk yang terbuka: moderasi manual tanpa kata terlarang otomatis, belum ada blokir antar-user, onboarding dan notifikasi UI masih lokal berlabel contoh.
+
+## Redesign clean (Delivery Gate scoped, 2026-12-11)
+
+Koreksi user atas versi live: terlalu oranye, tidak clean, UI kegedean, story oval, teks terpotong, kebanyakan copywriting.
+
+- Putih dominan di mode terang, hitam netral di mode gelap. Oranye hanya identitas: logo M dan spark, ring story, CTA, state aktif, badge.
+- Feed kolom tunggal maks 540px, postingan hairline tanpa kartu besar, story bulat 64px aspect 1/1, bottom nav bar rata, chip netral 34px, Explore grid 3 kolom rapat overlay label kecil, Notifikasi daftar baris ringkas.
+- Copy dipangkas: label pendek, banner demo satu baris, label Contoh kecil, tanpa paragraf pengantar.
+- Logo resmi user dua varian: lengkap dua baris (login, sidebar) dan icon M plus spark (favicon, PWA, tempat sempit). Adaptif terang/gelap, toggle Sun/Moon tersimpan di localStorage, default ikut sistem.
+- Anti-seleksi dan anti-copy media/logo, form tetap normal.
+- Spot Blok M Plaza ditambahkan ke data demo, seed schema, dan upgrade.
+- Crop foto beneran via canvas: postingan 1:1, 3:4, 4:3, 16:9 dengan rasio tersimpan (kolom aspect_ratio) dan feed menampilkan rasio asli; story terkunci 9:16; avatar 1:1. Geser, zoom slider, pinch.
+- Bukti: build Next.js lulus, screenshot mobile terang/gelap, desktop, Explore, Notifikasi, login di workspace, overflow horizontal 0 di semua screenshot, route utama HTTP 200.
+- Tanpa em dash di copy UI, ikon hanya Phosphor, tanpa chat/DM.
+
+## Revisi logo, tema di profil, desain lembut (2026-12-11)
+
+Feedback user atas screenshot redesign: logo satu baris beda dari aslinya dan nabrak Connect, foto Explore terlalu kotak, tema maunya di profil, desain jangan kaku, dan nama pengirim jangan terpisah dari foto.
+
+- Logo kembali dua baris setia aslinya di semua tempat, header HP versi ringkas. Blok dan Connect ikut tema, M dan spark oranye, jarak lega, tidak ada yang bertumpuk.
+- Toggle tema pindah dari header dan sidebar ke profil sendiri, pilihan Terang/Gelap dengan ikon Phosphor Sun/Moon, tersimpan, default ikut sistem.
+- Bahasa visual dilembutkan: radius media 18px, kartu dan panel 20 sampai 24px, tombol dan chip pill, input 16px, Explore radius 16px, bottom nav sudut atas melengkung, heading tidak terlalu berat.
+- Tiap postingan satu kotak kartu lembut membungkus header pengirim, foto, aksi, caption, dan komentar.
+- Fitur lama dipertahankan: crop rasio, story 9:16, anti-copy, Blok M Plaza, admin/report, copy pendek, tanpa em dash.

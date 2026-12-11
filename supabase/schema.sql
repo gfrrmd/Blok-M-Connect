@@ -38,6 +38,7 @@ create table if not exists public.posts (
   caption text not null check (char_length(caption) between 1 and 500),
   image_url text,
   image_alt text not null default 'Foto postingan Blok M Connect',
+  aspect_ratio double precision,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -310,6 +311,7 @@ insert into public.spots (slug, name, area, description, hours, image_url, image
   ('pasaraya-blok-m', 'Pasaraya Blok M', 'Jl. Iskandarsyah II', 'Pusat belanja lama yang hidup lagi lewat kuliner, acara komunitas, dan tenant anak muda.', 'Ikuti jam operasional mal', 'https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=1080&q=80&auto=format&fit=crop', 'Etalase toko pakaian dengan rak dan lampu hangat', array['Kuliner','Belanja','Event'], 'https://www.google.com/maps/search/?api=1&query=Pasaraya+Blok+M'),
   ('melawai-little-tokyo', 'Melawai / Little Tokyo', 'Jl. Melawai', 'Deretan restoran Jepang, bar kecil, dan gang yang paling terasa hidup setelah matahari turun.', 'Banyak tempat buka sore sampai malam', 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=1080&q=80&auto=format&fit=crop', 'Meja restoran dengan hidangan untuk dibagikan', array['Kuliner malam','Restoran Jepang','Jalan kaki'], 'https://www.google.com/maps/search/?api=1&query=Little+Tokyo+Melawai+Jakarta'),
   ('blok-m-square', 'Blok M Square', 'Jl. Melawai V', 'Surga berburu buku bekas, kaset, dan barang hobi. Siapkan waktu, jangan cuma mampir lima menit.', 'Ikuti jam operasional mal', 'https://images.unsplash.com/photo-1488459716781-31db52582fe9?w=1080&q=80&auto=format&fit=crop', 'Rak pasar dengan sayuran dan barang dagangan berwarna', array['Buku bekas','Kaset','Hobi'], 'https://www.google.com/maps/search/?api=1&query=Blok+M+Square'),
+  ('blok-m-plaza', 'Blok M Plaza', 'Jl. Bulungan', 'Mal klasik di jantung Blok M, seberang terminal. Titik janjian yang gampang, sekalian kuliner dan belanja kebutuhan harian.', 'Ikuti jam operasional mal', 'https://images.unsplash.com/photo-1567401893414-76b7b1e5a7b5?w=1080&q=80&auto=format&fit=crop', 'Interior pusat perbelanjaan dengan etalase toko', array['Belanja','Kuliner','Titik temu'], 'https://www.google.com/maps/search/?api=1&query=Blok+M+Plaza+Jakarta'),
   ('terminal-blok-m', 'Terminal Blok M', 'Jl. Sultan Hasanuddin', 'Titik temu paling gampang disebut. Dari sini jalan ke Melawai, Pasaraya, dan stasiun MRT tinggal sebentar.', 'Area transit, ikuti layanan transportasi', 'https://images.unsplash.com/photo-1477959858617-67f85cf4f1df?w=1080&q=80&auto=format&fit=crop', 'Jalan kota pada malam hari dengan lampu kendaraan', array['Transit','Titik temu','TransJakarta'], 'https://www.google.com/maps/search/?api=1&query=Terminal+Blok+M')
 on conflict (slug) do update set
   name = excluded.name, area = excluded.area, description = excluded.description,

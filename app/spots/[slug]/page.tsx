@@ -18,11 +18,11 @@ export default function SpotDetailPage({ params }: { params: Promise<{ slug: str
 
   if (!ready) return <FeedSkeleton />;
   if (!spot) {
-    return <EmptyState title="Spot tidak ditemukan" text="Spot ini belum ada di Blok M Connect. Balik ke daftar spot untuk lihat yang lain." href="/spots" action="Lihat semua spot" />;
+    return <EmptyState title="Spot tidak ditemukan" text="Spot ini belum ada." href="/spots" action="Lihat semua spot" />;
   }
 
   return (
-    <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.32 }}>
+    <motion.div className="page-shell" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.32 }}>
       <Link href="/spots" className="btn btn-outline btn-small" style={{ marginBottom: 16 }}>
         <ArrowLeft size={18} aria-hidden="true" /> Semua spot
       </Link>
@@ -69,7 +69,7 @@ export default function SpotDetailPage({ params }: { params: Promise<{ slug: str
           {spotPosts.map((post, i) => <PostCard key={post.id} post={post} index={i} />)}
         </div>
       ) : (
-        <EmptyState title="Belum ada postingan" text="Spot ini menunggu cerita pertama. Kamu yang mulai?" href={`/create?spot=${spot.slug}`} action="Buat postingan" />
+        <EmptyState title="Belum ada postingan" text="Jadi yang pertama posting di sini." href={`/create?spot=${spot.slug}`} action="Buat postingan" />
       )}
     </motion.div>
   );

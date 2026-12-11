@@ -10,7 +10,7 @@ import { Avatar, DemoBanner, EmptyState, PageShell } from "@/components/ui";
 export default function EventsPage() {
   const { events, spots, rsvps, toggleRsvp } = useStore();
   return (
-    <PageShell title="Event Blok M" intro="Meetup, gigs, jalan sore, baca bareng. RSVP di sini, ketemunya tetap langsung.">
+    <PageShell title="Event">
       <DemoBanner />
       {events.length ? (
         <div className="card-grid">
@@ -31,7 +31,7 @@ export default function EventsPage() {
                   <p>{event.description}</p>
                   <p className="meta-line"><Clock size={18} aria-hidden="true" /> {event.timeLabel}</p>
                   {spot ? (
-                    <Link href={`/spots/${spot.slug}`} className="meta-line" style={{ fontWeight: 800, color: "var(--orange-deep)", minHeight: 44 }}>
+                    <Link href={`/spots/${spot.slug}`} className="meta-line" style={{ fontWeight: 800, minHeight: 44 }}>
                       <MapPin size={18} weight="duotone" aria-hidden="true" /> {spot.name}
                     </Link>
                   ) : null}
@@ -61,7 +61,7 @@ export default function EventsPage() {
           })}
         </div>
       ) : (
-        <EmptyState title="Belum ada event" text="Kalender masih kosong. Event komunitas berikutnya akan muncul di sini." href="/spots" action="Lihat spot dulu" />
+        <EmptyState title="Belum ada event" text="Event berikutnya muncul di sini." href="/spots" action="Lihat spot dulu" />
       )}
     </PageShell>
   );

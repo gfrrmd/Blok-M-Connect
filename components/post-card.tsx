@@ -50,26 +50,26 @@ export function PostCard({ post, index = 0 }: { post: Post; index?: number }) {
   return (
     <motion.article
       className="post-card"
-      initial={{ opacity: 0, y: 26 }}
+      initial={{ opacity: 0, y: 10 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: "-40px" }}
-      transition={{ duration: 0.45, delay: Math.min(index, 4) * 0.055, ease: [0.22, 1, 0.36, 1] }}
+      transition={{ duration: 0.25, delay: Math.min(index, 4) * 0.04, ease: [0.22, 1, 0.36, 1] }}
     >
       <header className="post-head">
         <Link href={`/profile/${post.username}`} className="post-author">
-          <Avatar name={post.displayName} />
+          <Avatar name={post.displayName} size={34} />
           <span>
             <strong>{post.displayName}</strong>
             <small>@{post.username} · {post.timeLabel}</small>
           </span>
         </Link>
-        {post.demo ? <span className="demo-label">Data contoh</span> : null}
+        {post.demo ? <span className="demo-label">Contoh</span> : null}
         {post.username !== profile.username ? (
           <ReportButton targetType="post" targetId={post.id} targetLabel={`Postingan @${post.username}: ${post.caption.slice(0, 70)}`} compact />
         ) : null}
       </header>
 
-      <div className="post-media">
+      <div className="post-media" style={{ aspectRatio: post.aspectRatio ?? 3 / 4 }}>
         {post.mediaType === "video" ? (
           <video src={post.image} controls playsInline preload="metadata" aria-label={post.imageAlt} />
         ) : (
@@ -82,7 +82,7 @@ export function PostCard({ post, index = 0 }: { post: Post; index?: number }) {
         <button type="button" className={isLiked ? "action-btn liked" : "action-btn"} onClick={onLike} aria-pressed={isLiked} aria-label={isLiked ? "Batalkan suka" : "Sukai postingan"}>
           <span className="heart-wrap">
             <motion.span key={burst} initial={{ scale: 1 }} animate={burst ? { scale: [1, 1.45, 0.92, 1] } : { scale: 1 }} transition={{ duration: 0.42 }}>
-              <Heart size={27} weight={isLiked ? "fill" : "regular"} aria-hidden="true" />
+              <Heart size={25} weight={isLiked ? "fill" : "regular"} aria-hidden="true" />
             </motion.span>
             <AnimatePresence>
               {burst > 0 && isLiked ? (
@@ -90,18 +90,18 @@ export function PostCard({ post, index = 0 }: { post: Post; index?: number }) {
               ) : null}
             </AnimatePresence>
           </span>
-          <span>{post.likes + (isLiked ? 1 : 0)}</span>
+          <span className="action-count">{post.likes + (isLiked ? 1 : 0)}</span>
         </button>
         <button type="button" className="action-btn" onClick={() => setCommentOpen((v) => !v)} aria-expanded={commentOpen} aria-label="Lihat dan tulis komentar">
-          <ChatCircle size={27} weight={commentOpen ? "fill" : "regular"} aria-hidden="true" />
-          <span>{post.comments.length}</span>
+          <ChatCircle size={25} weight={commentOpen ? "fill" : "regular"} aria-hidden="true" />
+          <span className="action-count">{post.comments.length}</span>
         </button>
         <button type="button" className="action-btn" onClick={onShare} aria-label="Bagikan postingan">
-          <ShareNetwork size={26} aria-hidden="true" />
+          <ShareNetwork size={25} aria-hidden="true" />
         </button>
         <span className="spacer" />
         <button type="button" className={isSaved ? "action-btn saved" : "action-btn"} onClick={() => toggleSave(post)} aria-pressed={isSaved} aria-label={isSaved ? "Hapus dari Saved" : "Simpan postingan"}>
-          <BookmarkSimple size={26} weight={isSaved ? "fill" : "regular"} aria-hidden="true" />
+          <BookmarkSimple size={25} weight={isSaved ? "fill" : "regular"} aria-hidden="true" />
         </button>
       </div>
 
@@ -137,7 +137,7 @@ export function PostCard({ post, index = 0 }: { post: Post; index?: number }) {
                   <ReportButton targetType="comment" targetId={c.id} targetLabel={`Komentar @${c.username}: ${c.text.slice(0, 70)}`} compact />
                 ) : null}
               </div>
-            )) : <p className="muted">Belum ada komentar. Mulai duluan, santai saja.</p>}
+            )) : <p className="muted">Belum ada komentar.</p>}
             {isSuspended ? (
               <p className="form-error" role="alert">Akun kamu sedang dibatasi admin, jadi belum bisa berkomentar.</p>
             ) : (

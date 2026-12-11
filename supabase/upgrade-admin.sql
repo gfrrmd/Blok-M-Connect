@@ -330,3 +330,14 @@ create policy "admins delete media" on storage.objects
 
 -- Selesai. Jadikan dirimu admin dengan satu perintah ini (ganti username-nya):
 -- update public.profiles set role = 'admin' where username = 'username_kamu';
+
+-- Seed tambahan: Blok M Plaza sebagai spot resmi.
+insert into public.spots (slug, name, area, description, hours, image_url, image_alt, tags, maps_url) values
+  ('blok-m-plaza', 'Blok M Plaza', 'Jl. Bulungan', 'Mal klasik di jantung Blok M, seberang terminal. Titik janjian yang gampang, sekalian kuliner dan belanja kebutuhan harian.', 'Ikuti jam operasional mal', 'https://images.unsplash.com/photo-1567401893414-76b7b1e5a7b5?w=1080&q=80&auto=format&fit=crop', 'Interior pusat perbelanjaan dengan etalase toko', array['Belanja','Kuliner','Titik temu'], 'https://www.google.com/maps/search/?api=1&query=Blok+M+Plaza+Jakarta')
+on conflict (slug) do update set
+  name = excluded.name, area = excluded.area, description = excluded.description,
+  hours = excluded.hours, image_url = excluded.image_url, image_alt = excluded.image_alt,
+  tags = excluded.tags, maps_url = excluded.maps_url;
+
+-- Rasio crop postingan (1:1, 3:4, 4:3, 16:9)
+alter table public.posts add column if not exists aspect_ratio double precision;

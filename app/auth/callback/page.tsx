@@ -46,8 +46,8 @@ function CallbackInner() {
   return (
     <PageShell title="Menyelesaikan login">
       <section className="panel" style={{ textAlign: "center", display: "grid", justifyItems: "center", gap: 10 }}>
-        {state === "ok" ? <CheckCircle size={52} weight="duotone" color="#B93E02" aria-hidden="true" /> : null}
-        {state === "error" ? <WarningCircle size={52} weight="duotone" color="#B93E02" aria-hidden="true" /> : null}
+        {state === "ok" ? <CheckCircle size={52} weight="duotone" color="#F25C05" aria-hidden="true" /> : null}
+        {state === "error" ? <WarningCircle size={52} weight="duotone" color="#F25C05" aria-hidden="true" /> : null}
         <p role={state === "error" ? "alert" : "status"} style={{ margin: 0 }}>{message}</p>
         {state === "error" ? <Link href="/login" className="btn btn-primary">Balik ke login</Link> : null}
       </section>

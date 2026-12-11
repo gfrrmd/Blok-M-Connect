@@ -1,36 +1,52 @@
 import type { Metadata, Viewport } from "next";
-import { Fraunces, Plus_Jakarta_Sans } from "next/font/google";
+import { Plus_Jakarta_Sans } from "next/font/google";
 import { StoreProvider } from "@/lib/store";
 import { Shell } from "@/components/shell";
 import "./globals.css";
 
-const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-jakarta", display: "swap" });
-const fraunces = Fraunces({ subsets: ["latin"], variable: "--font-fraunces", display: "swap" });
+const jakarta = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800"],
+  style: ["normal", "italic"],
+  variable: "--font-jakarta",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: "Blok M Connect",
   description: "People, places, and moments in Blok M. Feed, explore, spot, event, circles, dan profil komunitas Blok M.",
   keywords: ["Blok M", "komunitas Jakarta Selatan", "kuliner Blok M", "event Blok M", "Melawai", "M Bloc"],
+  icons: {
+    icon: [{ url: "/icon.svg", type: "image/svg+xml" }],
+    apple: [{ url: "/brand/app-icon.svg", type: "image/svg+xml" }],
+  },
   openGraph: {
     title: "Blok M Connect",
     description: "People, places, and moments in Blok M.",
     type: "website",
     locale: "id_ID",
     siteName: "Blok M Connect",
+    images: [{ url: "/brand/og-image.svg", width: 1200, height: 630, alt: "Blok M Connect" }],
   },
-  twitter: { card: "summary", title: "Blok M Connect", description: "People, places, and moments in Blok M." },
+  twitter: {
+    card: "summary_large_image",
+    title: "Blok M Connect",
+    description: "People, places, and moments in Blok M.",
+    images: ["/brand/og-image.svg"],
+  },
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#FFF7EA",
+  themeColor: [{ media: "(prefers-color-scheme: light)", color: "#FFFFFF" }, { media: "(prefers-color-scheme: dark)", color: "#0A0A0A" }],
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="id" className={`${jakarta.variable} ${fraunces.variable}`}>
+    <html lang="id" className={jakarta.variable} suppressHydrationWarning>
       <body>
+        <script dangerouslySetInnerHTML={{ __html: `(function(){try{var q=new URLSearchParams(location.search).get('theme');var t=(q==='dark'||q==='light')?q:localStorage.getItem('bmc-theme');if(t!=='dark'&&t!=='light'){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}document.documentElement.dataset.theme=t;}catch(e){document.documentElement.dataset.theme='light';}})();` }} />
         <StoreProvider>
           <Shell>{children}</Shell>
         </StoreProvider>

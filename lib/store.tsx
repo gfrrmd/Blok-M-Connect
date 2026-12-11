@@ -78,7 +78,7 @@ interface Store {
   addComment: (postId: string, text: string) => void;
   toggleFollow: (username: string) => void;
   toggleRsvp: (eventId: string) => void;
-  createPost: (input: { caption: string; spotSlug: string; category: Category; image: string; file?: File | null; mentions?: string[] }) => Promise<void>;
+  createPost: (input: { caption: string; spotSlug: string; category: Category; image: string; file?: File | null; mentions?: string[]; aspectRatio?: number }) => Promise<void>;
   deleteOwnPost: (post: Post) => Promise<void>;
   updateProfile: (input: { displayName: string; username: string; bio: string }) => Promise<void>;
   uploadAvatar: (file: File) => Promise<void>;
@@ -237,7 +237,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           })),
           status: (p.status ?? "visible") as ContentStatus,
           mediaType: p.media_type === "video" ? "video" : "image",
-          cloudinaryPublicId: p.cloudinary_public_id ? String(p.cloudinary_public_id) : undefined,
+          cloudinaryPublicId: p.cloudinary_public_id ? String(p.cloudinary_public_id) : undefined, aspectRatio: typeof p.aspect_ratio === "number" ? p.aspect_ratio : undefined,
         })));
       }
       if (eventsRes.data?.length) {
@@ -487,7 +487,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         ? s.from("event_rsvps").insert({ event_id: eventId, user_id: uid })
         : s.from("event_rsvps").delete().eq("event_id", eventId).eq("user_id", uid));
     },
-    createPost: async ({ caption, spotSlug, category, image, file, mentions }) => {
+    createPost: async ({ caption, spotSlug, category, image, file, mentions, aspectRatio }) => {
       if (isSuspended) throw new Error("Akun kamu sedang dibatasi admin, jadi belum bisa posting. Hubungi admin komunitas kalau ini keliru.");
       const supabase = getSupabase();
       if (supabase && userId) {
@@ -509,7 +509,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const { error } = await supabase.from("posts").insert({
           author_id: userId, caption, category, image_url: imageUrl,
           image_alt: "Media postingan Blok M Connect", spot_id: spot && !spot.id.startsWith("spot-") ? spot.id : null,
-          media_type: mediaType, cloudinary_public_id: publicId ?? null,
+          media_type: mediaType, cloudinary_public_id: publicId ?? null, aspect_ratio: aspectRatio ?? null,
         });
         if (error) throw new Error("Postingan belum terkirim ke Supabase. Cek tabel posts dan RLS, atau akunmu sedang dibatasi.");
         await loadRemote();
@@ -520,7 +520,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         displayName: profile.displayName, image,
         imageAlt: "Media postingan yang baru kamu buat", caption, spotSlug, category,
         likes: 0, timeLabel: "Baru saja (lokal)", comments: [], mentions: mentions ?? [], demo: true,
-        mediaType: file?.type.startsWith("video/") ? "video" : "image", status: "visible",
+        mediaType: file?.type.startsWith("video/") ? "video" : "image", status: "visible", aspectRatio: aspectRatio ?? 3 / 4,
       };
       setPersisted((prev) => ({ ...prev, localPosts: [post, ...prev.localPosts] }));
     },

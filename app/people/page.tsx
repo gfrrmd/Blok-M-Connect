@@ -24,7 +24,7 @@ export default function PeoplePage() {
   }, [profiles, profile, query, interest]);
 
   return (
-    <PageShell title="Kenalan di Blok M" intro="Orang-orang dengan minat yang mirip sama kamu. Follow, balas komentarnya, lalu ketemu di event atau circle yang sama. Tanpa DM, memang sengaja.">
+    <PageShell title="People">
       <DemoBanner />
       {!onboarded ? (
         <div className="banner" role="note">
@@ -61,7 +61,7 @@ export default function PeoplePage() {
                 <p className="muted" style={{ margin: 0 }}>{person.bio}</p>
                 {shared.length ? <p className="shared-note">Minat sama: {shared.join(", ")}</p> : null}
                 <div className="tag-row">{person.interests.map((item) => <span className="tag" key={item}>{item}</span>)}</div>
-                {spot ? <Link href={`/spots/${spot.slug}`} className="meta-line" style={{ fontWeight: 800, color: "var(--orange-deep)", minHeight: 44 }}><MapPin size={18} weight="duotone" aria-hidden="true" /> Sering di {spot.name}</Link> : null}
+                {spot ? <Link href={`/spots/${spot.slug}`} className="meta-line" style={{ fontWeight: 800, minHeight: 44 }}><MapPin size={18} weight="duotone" aria-hidden="true" /> Sering di {spot.name}</Link> : null}
                 <button type="button" className={isFollowing ? "btn btn-outline full" : "btn btn-primary full"} onClick={() => toggleFollow(person.username)} aria-pressed={isFollowing}>
                   <UserPlus size={19} weight={isFollowing ? "fill" : "regular"} aria-hidden="true" />
                   {isFollowing ? "Diikuti" : "Ikuti"}
@@ -71,7 +71,7 @@ export default function PeoplePage() {
           })}
         </div>
       ) : (
-        <EmptyState title="Belum ada yang cocok" text="Coba minat lain, atau kosongkan pencarian. Komunitasnya tumbuh dari orang pertama yang berani follow." href="/circles" action="Lihat circles" />
+        <EmptyState title="Belum ada yang cocok" text="Coba minat atau kata lain." href="/circles" action="Lihat circles" />
       )}
     </PageShell>
   );

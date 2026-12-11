@@ -8,6 +8,7 @@ import { categories, type Category } from "@/lib/data";
 import { validateMediaFile } from "@/lib/cloudinary";
 import { useStore } from "@/lib/store";
 import { DemoBanner, PageShell } from "@/components/ui";
+import { ImageCropper } from "@/components/image-cropper";
 
 const fallbackImage = "https://images.unsplash.com/photo-1477959858617-67f85cf4f1df?w=1080&q=80&auto=format&fit=crop";
 
@@ -23,6 +24,8 @@ function CreateInner() {
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [mentions, setMentions] = useState<string[]>([]);
+  const [cropSrc, setCropSrc] = useState("");
+  const [aspect, setAspect] = useState(3 / 4);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const onFile = (selected: File | null) => {
@@ -33,16 +36,20 @@ function CreateInner() {
       return;
     }
     setError(null);
-    setFile(selected);
+    if (selected.type.startsWith("video/")) {
+      setFile(selected);
+      setImage(URL.createObjectURL(selected));
+      return;
+    }
     const reader = new FileReader();
-    reader.onload = () => setImage(String(reader.result));
+    reader.onload = () => setCropSrc(String(reader.result));
     reader.readAsDataURL(selected);
   };
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (caption.trim().length < 3) {
-      setError("Caption minimal 3 karakter. Ceritain sedikit saja.");
+      setError("Caption minimal 3 karakter.");
       return;
     }
     setSubmitting(true);
@@ -50,7 +57,7 @@ function CreateInner() {
     try {
       await createPost({
         caption: caption.trim(), spotSlug, category,
-        image: image || fallbackImage, file, mentions,
+        image: image || fallbackImage, file, mentions, aspectRatio: aspect,
       });
       showToast(userEmail && !isDemoMode ? "Postingan terkirim ke Supabase." : "Postingan demo tersimpan lokal dan muncul di feed.");
       router.push("/profile");
@@ -62,7 +69,7 @@ function CreateInner() {
   };
 
   return (
-    <PageShell title="Posting momen Blok M" intro="Foto atau video pendek, caption, spot, kategori. Selesai. Tidak perlu hashtag tiga puluh baris.">
+    <PageShell title="Posting baru">
       <DemoBanner />
       {isSuspended ? (
         <p className="form-error" role="alert">Akun kamu sedang dibatasi admin, jadi belum bisa posting. Hubungi admin komunitas kalau ini keliru.</p>
@@ -71,22 +78,31 @@ function CreateInner() {
         <motion.section className="panel" initial={{ opacity: 0, x: -18 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.35 }}>
           <div className="field">
             <label htmlFor="post-photo">Foto atau video postingan</label>
+            {cropSrc ? (
+              <ImageCropper
+                src={cropSrc}
+                options={[{ label: "1:1", aspect: 1 }, { label: "3:4", aspect: 3 / 4 }, { label: "4:3", aspect: 4 / 3 }, { label: "16:9", aspect: 16 / 9 }]}
+                onCancel={() => setCropSrc("")}
+                onDone={(cropped, url, a) => { setFile(cropped); setImage(url); setAspect(a); setCropSrc(""); }}
+              />
+            ) : (
             <div className="preview-box">
               {image ? (
                 file?.type.startsWith("video/") ? (
                   <video src={image} controls playsInline aria-label="Preview video yang akan diposting" style={{ width: "100%", maxHeight: 460, borderRadius: 14 }} />
                 ) : (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={image} alt="Preview foto yang akan diposting" width={800} height={600} />
+                  <img src={image} alt="Preview foto yang akan diposting" width={800} height={600} style={{ aspectRatio: aspect }} />
                 )
               ) : (
                 <div>
-                  <ImageSquare size={52} weight="duotone" color="#B93E02" aria-hidden="true" />
+                  <ImageSquare size={52} weight="duotone" color="#F25C05" aria-hidden="true" />
                   <p><strong>Belum ada media dipilih.</strong></p>
-                  <p className="muted">Foto maks 10 MB, video pendek maks 50 MB. Media disimpan di Cloudinary, bukan Supabase.</p>
+                  <p className="muted">Foto dipotong 1:1, 3:4, 4:3, atau 16:9.</p>
                 </div>
               )}
             </div>
+            )}
             <input
               ref={fileRef} id="post-photo" type="file" accept="image/*,video/*" className="sr-only"
               onChange={(e) => onFile(e.target.files?.[0] ?? null)}
@@ -100,7 +116,7 @@ function CreateInner() {
         <motion.section className="panel" initial={{ opacity: 0, x: 18 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.35, delay: 0.06 }}>
           <div className="field">
             <label htmlFor="caption">Caption</label>
-            <textarea id="caption" value={caption} onChange={(e) => setCaption(e.target.value)} maxLength={500} placeholder="Contoh: sate langganan masih juara, antreannya juga masih juara." required />
+            <textarea id="caption" value={caption} onChange={(e) => setCaption(e.target.value)} maxLength={500} placeholder="Tulis caption..." required />
             <small className="muted">{caption.length}/500 karakter</small>
           </div>
           <div className="field">
@@ -116,7 +132,7 @@ function CreateInner() {
             </select>
           </div>
           <fieldset className="field" style={{ border: 0, padding: 0 }}>
-            <legend style={{ fontWeight: 800, marginBottom: 9 }}>Tag orang (publik, bukan DM)</legend>
+            <legend style={{ fontWeight: 700, marginBottom: 9 }}>Tag orang</legend>
             <div className="chip-row" style={{ flexWrap: "wrap", overflow: "visible", paddingBottom: 2 }}>
               {profiles.filter((person) => person.username !== profile.username).slice(0, 8).map((person) => {
                 const active = mentions.includes(person.username);

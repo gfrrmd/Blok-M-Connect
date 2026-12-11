@@ -13,7 +13,7 @@ export default function CirclesPage() {
     return score(b) - score(a);
   });
   return (
-    <PageShell title="Circles Blok M" intro="Komunitas kecil per minat. Join circle-nya, ikut postingannya, lalu datang ke eventnya dan kenalan langsung.">
+    <PageShell title="Circles">
       <DemoBanner />
       <div className="card-grid">
         {sorted.map((circle, i) => {
@@ -23,7 +23,7 @@ export default function CirclesPage() {
           return (
             <motion.article key={circle.id} className="person-card" initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.32, delay: (i % 3) * 0.05 }}>
               <div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "start" }}>
-                <h2 style={{ margin: 0, fontFamily: "var(--font-fraunces), Georgia, serif" }}>{circle.name}</h2>
+                <h2 style={{ margin: 0, fontWeight: 750 }}>{circle.name}</h2>
                 {relevant ? <span className="demo-label">Sesuai minatmu</span> : null}
               </div>
               <p className="muted" style={{ margin: 0 }}>{circle.description}</p>
@@ -32,7 +32,7 @@ export default function CirclesPage() {
                 {circle.memberUsernames.slice(0, 4).map((username) => <Avatar key={username} name={username} size={34} />)}
                 <span><UsersThree size={17} aria-hidden="true" /> {circle.memberUsernames.length + (joined ? 1 : 0)} anggota{circle.demo ? " (contoh)" : ""}</span>
               </div>
-              {spot ? <Link href={`/spots/${spot.slug}`} className="meta-line" style={{ fontWeight: 800, color: "var(--orange-deep)", minHeight: 44 }}><MapPin size={18} weight="duotone" aria-hidden="true" /> Basis: {spot.name}</Link> : null}
+              {spot ? <Link href={`/spots/${spot.slug}`} className="meta-line" style={{ fontWeight: 800, minHeight: 44 }}><MapPin size={18} weight="duotone" aria-hidden="true" /> Basis: {spot.name}</Link> : null}
               <div className="card-actions">
                 <Link href={`/circles/${circle.slug}`} className="btn btn-outline">Lihat circle</Link>
                 <button type="button" className={joined ? "btn btn-outline" : "btn btn-primary"} onClick={() => toggleCircle(circle.slug)} aria-pressed={joined}>

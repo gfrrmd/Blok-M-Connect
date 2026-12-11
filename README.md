@@ -22,7 +22,7 @@ Buka http://localhost:3000
 ## Setup Supabase (sekali saja)
 
 1. Buat project baru di https://supabase.com, pilih region terdekat (Singapore).
-2. Buka **SQL Editor**, paste seluruh isi `supabase/schema.sql`, lalu Run. Ini membuat tabel `profiles` (termasuk role admin dan status akun), `posts`, `likes`, `comments`, `saves`, `follows`, `spots`, `events`, `event_rsvps`, `notifications`, `circles`, `circle_members`, `post_mentions`, `reports`, `moderation_actions`, `stories`, `story_views`, `story_likes`, index, Row Level Security, trigger profil otomatis saat signup, trigger notifikasi, trigger pelindung role dan status moderasi, bucket storage `avatars` dan `post-media` sebagai fallback, seed 6 spot asli Blok M, circle contoh, dan event contoh berlabel. Pengguna lama yang sudah menjalankan schema versi sebelumnya cukup menjalankan `supabase/upgrade-admin.sql` sekali.
+2. Buka **SQL Editor**, paste seluruh isi `supabase/schema.sql`, lalu Run. Ini membuat tabel `profiles` (termasuk role admin dan status akun), `posts`, `likes`, `comments`, `saves`, `follows`, `spots`, `events`, `event_rsvps`, `notifications`, `circles`, `circle_members`, `post_mentions`, `reports`, `moderation_actions`, `stories`, `story_views`, `story_likes`, index, Row Level Security, trigger profil otomatis saat signup, trigger notifikasi, trigger pelindung role dan status moderasi, bucket storage `avatars` dan `post-media` sebagai fallback, seed 7 spot asli Blok M, circle contoh, dan event contoh berlabel. Pengguna lama yang sudah menjalankan schema versi sebelumnya cukup menjalankan `supabase/upgrade-admin.sql` sekali.
 3. Buka **Project Settings > API**. Salin **Project URL** dan **anon public key**.
 4. Buat file `.env.local` dari `.env.example`, isi dua nilai itu:
 
@@ -71,7 +71,7 @@ Kalau env belum diisi di Vercel, situs tetap online dalam mode demo berlabel. Ja
 
 - `/` Feed dengan strip "Lagi rame" (spot dan event), kartu postingan, like dengan animasi, komentar, save, share, tag spot dan kategori.
 - `/explore` Grid explore dengan pencarian dan filter kategori (Kuliner, Kopi, Thrift, Gigs, Foto, Nongkrong).
-- `/spots` dan `/spots/[slug]` Daftar dan detail 6 spot Blok M, link Google Maps, postingan dan event per spot.
+- `/spots` dan `/spots/[slug]` Daftar dan detail 7 spot Blok M, link Google Maps, postingan dan event per spot.
 - `/events` Daftar event dengan RSVP dan daftar siapa yang datang, supaya orang berani datang dan kenalan di tempat.
 - `/create` Form posting dengan preview foto, validasi, pilihan spot dan kategori, dan tag orang secara publik.
 - `/profile` Profil sendiri: statistik, grid postingan, tab Saved, edit profil.

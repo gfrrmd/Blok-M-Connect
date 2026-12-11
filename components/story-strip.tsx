@@ -106,31 +106,29 @@ export function StoryStrip() {
   const isLiked = activeStory ? likedStories.has(activeStory.id) : false;
 
   return (
-    <section className="lagi-rame story-strip" aria-label="Story 24 jam komunitas">
-      <h2>Story Blok M</h2>
-      <p>Hilang setelah 24 jam. Tap untuk lihat, tahan untuk jeda.</p>
-      <div className="rame-row">
-        <Link href="/story/create" className="rame-item story-add" aria-label="Buat story kamu">
+    <section className="story-strip" aria-label="Story 24 jam komunitas">
+      <div className="story-row">
+        <Link href="/story/create" className="story-item" aria-label="Buat story kamu">
           <span className="story-add-ring">
-            <Avatar name={profile.displayName} size={62} />
+            <Avatar name={profile.displayName} size={64} />
             <span className="story-plus"><Plus size={16} weight="bold" aria-hidden="true" /></span>
           </span>
-          <span>Story kamu</span>
+          <span className="story-label">Story kamu</span>
         </Link>
         {groups.map((group) => (
           <button
-            key={group.username} type="button" className="rame-item story-item"
+            key={group.username} type="button" className="story-item"
             onClick={() => { setViewer({ username: group.username, index: 0 }); setProgress(0); }}
             aria-label={`Lihat story ${group.displayName}${group.allViewed ? ", sudah dilihat" : ""}`}
           >
-            <span className={group.allViewed ? "rame-ring viewed" : "rame-ring"}>
+            <span className={group.allViewed ? "story-ring viewed" : "story-ring"}>
               {group.stories[0].mediaType === "video" ? (
-                <span className="story-thumb-video"><Avatar name={group.displayName} size={62} /></span>
+                <span className="story-thumb-video"><Avatar name={group.displayName} size={54} /></span>
               ) : (
                 <Image src={optimizedMediaUrl(group.stories[0].mediaUrl, 200)} alt="" width={160} height={160} />
               )}
             </span>
-            <span>@{group.username}{group.demo ? " (contoh)" : ""}</span>
+            <span className="story-label">@{group.username}</span>
           </button>
         ))}
         {!groups.length ? <p className="muted" style={{ margin: "auto 0" }}>Belum ada story aktif. Jadi yang pertama hari ini.</p> : null}
@@ -207,8 +205,8 @@ export function StoryStrip() {
                     onClick={() => toggleStoryLike(activeStory)} aria-pressed={isLiked}
                     aria-label={isLiked ? "Batalkan suka story" : "Sukai story"}
                   >
-                    <Heart size={24} weight={isLiked ? "fill" : "regular"} aria-hidden="true" />
-                    <span>{activeStory.likes + (isLiked ? 1 : 0)}</span>
+                    <Heart size={25} weight={isLiked ? "fill" : "regular"} aria-hidden="true" />
+                    <span className="action-count">{activeStory.likes + (isLiked ? 1 : 0)}</span>
                   </button>
                   {isOwn ? (
                     <button

@@ -8,7 +8,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { MagnifyingGlass } from "@phosphor-icons/react";
 import { categories, type Category } from "@/lib/data";
 import { useStore } from "@/lib/store";
-import { DemoBanner, EmptyState, FeedSkeleton, PageShell } from "@/components/ui";
+import { DemoBanner, EmptyState, FeedSkeleton } from "@/components/ui";
 
 function ExploreInner() {
   const params = useSearchParams();
@@ -27,8 +27,9 @@ function ExploreInner() {
   }, [posts, spots, query, category]);
 
   return (
-    <PageShell title="Explore Blok M" intro="Cari kuliner, kopi, thrift, gigs, atau spot foto. Filter saja, tidak perlu scroll tanpa arah.">
+    <div className="explore-wrap">
       <DemoBanner />
+      <div className="explore-head">
       <div className="search-box">
         <MagnifyingGlass size={22} aria-hidden="true" />
         <label className="sr-only" htmlFor="explore-search">Cari postingan, orang, atau spot</label>
@@ -41,6 +42,13 @@ function ExploreInner() {
           </button>
         ))}
       </div>
+      <nav className="explore-shortcuts" aria-label="Jelajahi Blok M">
+        <Link href="/spots" className="chip">Spot</Link>
+        <Link href="/circles" className="chip">Circles</Link>
+        <Link href="/people" className="chip">People</Link>
+        <Link href="/events" className="chip">Event</Link>
+      </nav>
+      </div>
 
       {!ready ? <FeedSkeleton /> : results.length ? (
         <motion.div className="explore-grid" layout>
@@ -51,14 +59,11 @@ function ExploreInner() {
                 initial={{ opacity: 0, scale: 0.94 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.94 }}
-                transition={{ duration: 0.3, delay: Math.min(i, 8) * 0.035 }}
+                transition={{ duration: 0.2, delay: Math.min(i, 8) * 0.025 }}
               >
                 <Link href={`/spots/${post.spotSlug}`} className="explore-tile" aria-label={`${post.category} di ${spots.find((s) => s.slug === post.spotSlug)?.name ?? "Blok M"} oleh @${post.username}`}>
-                  <Image src={post.image} alt={post.imageAlt} width={640} height={640} sizes="(max-width: 640px) 50vw, 33vw" />
-                  <span className="explore-caption">
-                    {post.category}{post.demo ? " · contoh" : ""}
-                    <small>@{post.username} · {spots.find((s) => s.slug === post.spotSlug)?.name}</small>
-                  </span>
+                  <Image src={post.image} alt={post.imageAlt} width={640} height={640} sizes="(max-width: 640px) 33vw, 320px" />
+                  <span className="explore-caption">{post.category}</span>
                 </Link>
               </motion.div>
             ))}
@@ -70,7 +75,7 @@ function ExploreInner() {
           text={`Belum ada hasil untuk "${query}"${category !== "Semua" ? ` di kategori ${category}` : ""}. Coba kata yang lebih umum, misalnya kopi atau Melawai.`}
         />
       )}
-    </PageShell>
+    </div>
   );
 }
 
