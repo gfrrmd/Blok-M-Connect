@@ -41,7 +41,7 @@ export function ProfileView({ person, isSelf, initialTab = "posts" }: {
   return (
     <motion.div
       className="profile-wrap"
-      initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.22 }}
+      initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.22 }}
     >
       <DemoBanner />
       <header className="profile-topbar">

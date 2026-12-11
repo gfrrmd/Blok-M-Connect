@@ -50,7 +50,7 @@ export default function PeoplePage() {
             const spot = spots.find((s) => s.slug === person.favoriteSpotSlug);
             const isFollowing = following.has(person.username);
             return (
-              <motion.article key={person.id} className="person-card" initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.32, delay: (i % 3) * 0.05 }}>
+              <motion.article key={person.id} className="person-card" initial={{ opacity: 0, x: 20 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ duration: 0.32, delay: (i % 3) * 0.05 }}>
                 <div className="person-top">
                   <Link href={`/profile/${person.username}`} aria-label={`Profil ${person.displayName}`}><Avatar name={person.displayName} size={58} /></Link>
                   <div>

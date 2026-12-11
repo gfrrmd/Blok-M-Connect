@@ -64,8 +64,8 @@ export function PageShell({ title, intro, children }: { title: string; intro?: s
   return (
     <motion.div
       className="page-shell"
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
+      initial={{ opacity: 0, x: 14 }}
+      animate={{ opacity: 1, x: 0 }}
       transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
     >
       <header className="page-head">

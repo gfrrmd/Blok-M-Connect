@@ -3,7 +3,7 @@
 import { use } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import { ArrowLeft, Trash } from "@phosphor-icons/react";
+import { ArrowLeft } from "@phosphor-icons/react";
 import { PostCard } from "@/components/post-card";
 import { DemoBanner, EmptyState, FeedSkeleton } from "@/components/ui";
 import { useStore } from "@/lib/store";
@@ -11,7 +11,7 @@ import { useStore } from "@/lib/store";
 export default function PostDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const router = useRouter();
-  const { ready, posts, profile, deleteOwnPost } = useStore();
+  const { ready, posts } = useStore();
   const post = posts.find((item) => item.id === id);
 
   const goBack = () => {
@@ -28,8 +28,8 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
   return (
     <motion.div
       className="page-shell"
-      initial={{ opacity: 0, y: 14 }}
-      animate={{ opacity: 1, y: 0 }}
+      initial={{ opacity: 0, x: 18 }}
+      animate={{ opacity: 1, x: 0 }}
       transition={{ duration: 0.32 }}
     >
       <button
@@ -45,22 +45,7 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
 
       {post ? (
         <div className="feed-column">
-          <PostCard post={post} />
-          {post.username === profile.username ? (
-            <button
-              type="button"
-              className="btn btn-outline"
-              style={{ marginTop: 14, color: "var(--danger, #d92d20)" }}
-              onClick={async () => {
-                if (window.confirm("Hapus postingan ini? File medianya juga dihapus dari Cloudinary.")) {
-                  await deleteOwnPost(post);
-                  router.push("/profile");
-                }
-              }}
-            >
-              <Trash size={18} aria-hidden="true" /> Hapus postingan
-            </button>
-          ) : null}
+          <PostCard post={post} onDeleted={() => router.push("/profile")} />
         </div>
       ) : (
         <EmptyState

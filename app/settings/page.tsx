@@ -21,7 +21,7 @@ export default function SettingsPage() {
   return (
     <motion.div
       className="settings-wrap"
-      initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.22 }}
+      initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.22 }}
     >
       <header className="settings-topbar">
         <Link href="/profile" className="icon-btn" aria-label="Kembali ke profil">

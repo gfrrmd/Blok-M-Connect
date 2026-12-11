@@ -66,7 +66,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
             const Icon = item.icon;
             return (
               <Link key={item.href} href={item.href} className={active ? "nav-link active" : "nav-link"} aria-current={active ? "page" : undefined}>
-                {active ? <motion.span className="nav-pill" layoutId="sidebar-pill" transition={{ type: "spring", stiffness: 420, damping: 34 }} /> : null}
+                {active ? <motion.span className="nav-pill" initial={{ opacity: 0, scale: 0.82 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }} /> : null}
                 <Icon size={23} weight={active ? "fill" : "regular"} aria-hidden="true" />
                 <span>{item.label}</span>
                 {item.href === "/notifications" && unreadCount > 0 ? <span className="badge-count">{unreadCount}</span> : null}
@@ -127,7 +127,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           }
           return (
             <Link key={item.href} href={item.href} className={active ? "bottom-link active" : "bottom-link"} aria-label={item.label} aria-current={active ? "page" : undefined}>
-              {active ? <motion.span className="bottom-pill" layoutId="bottom-pill" transition={{ type: "spring", stiffness: 420, damping: 34 }} /> : null}
+              {active ? <motion.span className="bottom-pill" initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }} /> : null}
               <Icon size={27} weight={active ? "fill" : "regular"} aria-hidden="true" />
               <span className="bottom-label">{item.label}</span>
             </Link>

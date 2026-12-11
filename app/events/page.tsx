@@ -20,7 +20,7 @@ export default function EventsPage() {
             return (
               <motion.article
                 key={event.id} className="event-card"
-                initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
+                initial={{ opacity: 0, x: 20 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }}
                 transition={{ duration: 0.4, delay: (i % 3) * 0.07 }}
               >
                 <div className="card-media">

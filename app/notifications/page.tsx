@@ -28,7 +28,7 @@ export default function NotificationsPage() {
             {notifications.map((item, i) => {
               const Icon = icons[item.kind];
               return (
-                <motion.div key={item.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.04, duration: 0.2 }}>
+                <motion.div key={item.id} initial={{ opacity: 0, x: 14 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.04, duration: 0.2 }}>
                   <Link href={item.href} className="notif-item">
                     <span className="notif-icon"><Icon size={20} weight="regular" aria-hidden="true" /></span>
                     <span>

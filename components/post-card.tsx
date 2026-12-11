@@ -1,28 +1,88 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { BookmarkSimple, ChatCircle, Heart, MapPin, PaperPlaneTilt, ShareNetwork } from "@phosphor-icons/react";
+import { BookmarkSimple, ChatCircle, DotsThreeVertical, Heart, MapPin, PaperPlaneTilt, ShareNetwork, Trash } from "@phosphor-icons/react";
 import type { Post } from "@/lib/data";
 import { optimizedMediaUrl } from "@/lib/cloudinary";
 import { useStore } from "@/lib/store";
 import { Avatar } from "./ui";
 import { ReportButton } from "./report-button";
 
-export function PostCard({ post, index = 0 }: { post: Post; index?: number }) {
-  const { liked, saved, toggleLike, toggleSave, addComment, spots, showToast, isSuspended, profile } = useStore();
+export function PostCard({ post, index = 0, onDeleted }: { post: Post; index?: number; onDeleted?: () => void }) {
+  const { liked, saved, toggleLike, toggleSave, addComment, spots, showToast, isSuspended, profile, deleteOwnPost } = useStore();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
   const [commentOpen, setCommentOpen] = useState(false);
   const [draft, setDraft] = useState("");
   const [burst, setBurst] = useState(0);
+  const [bigHeart, setBigHeart] = useState(0);
+  const lastTapRef = useRef<{ time: number; x: number; y: number } | null>(null);
+  const downPosRef = useRef<{ x: number; y: number } | null>(null);
+  const lastDoubleLikeRef = useRef(0);
   const isLiked = liked.has(post.id);
   const isSaved = saved.has(post.id);
   const spot = spots.find((s) => s.slug === post.spotSlug);
+  const isOwn = post.username === profile.username;
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onPointer = (e: PointerEvent) => {
+      if (!menuRef.current?.contains(e.target as Node)) setMenuOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setMenuOpen(false); };
+    document.addEventListener("pointerdown", onPointer);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onPointer);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [menuOpen]);
+
+  const onDelete = async () => {
+    setMenuOpen(false);
+    if (window.confirm("Hapus postingan ini? File medianya juga dihapus dari Cloudinary.")) {
+      await deleteOwnPost(post);
+      onDeleted?.();
+    }
+  };
 
   const onLike = () => {
     if (!isLiked) setBurst((b) => b + 1);
     toggleLike(post);
+  };
+
+  // Double tap ala Instagram: hanya memberi like, tidak pernah unlike.
+  const onDoubleTapLike = () => {
+    const now = Date.now();
+    if (now - lastDoubleLikeRef.current < 450) return;
+    lastDoubleLikeRef.current = now;
+    setBigHeart((b) => b + 1);
+    if (!isLiked) {
+      setBurst((b) => b + 1);
+      toggleLike(post);
+    }
+  };
+
+  const onMediaPointerDown = (e: React.PointerEvent) => {
+    downPosRef.current = { x: e.clientX, y: e.clientY };
+  };
+
+  const onMediaPointerUp = (e: React.PointerEvent) => {
+    if (e.pointerType === "mouse") return; // desktop lewat onDoubleClick
+    const down = downPosRef.current;
+    downPosRef.current = null;
+    if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 12) return; // gerakan scroll
+    const now = Date.now();
+    const last = lastTapRef.current;
+    if (last && now - last.time < 320 && Math.hypot(e.clientX - last.x, e.clientY - last.y) < 48) {
+      lastTapRef.current = null;
+      onDoubleTapLike();
+    } else {
+      lastTapRef.current = { time: now, x: e.clientX, y: e.clientY };
+    }
   };
 
   const onShare = async () => {
@@ -50,8 +110,8 @@ export function PostCard({ post, index = 0 }: { post: Post; index?: number }) {
   return (
     <motion.article
       className="post-card"
-      initial={{ opacity: 0, y: 10 }}
-      whileInView={{ opacity: 1, y: 0 }}
+      initial={{ opacity: 0, x: 18 }}
+      whileInView={{ opacity: 1, x: 0 }}
       viewport={{ once: true, margin: "-40px" }}
       transition={{ duration: 0.25, delay: Math.min(index, 4) * 0.04, ease: [0.22, 1, 0.36, 1] }}
     >
@@ -64,17 +124,68 @@ export function PostCard({ post, index = 0 }: { post: Post; index?: number }) {
           </span>
         </Link>
         {post.demo ? <span className="demo-label">Contoh</span> : null}
-        {post.username !== profile.username ? (
-          <ReportButton targetType="post" targetId={post.id} targetLabel={`Postingan @${post.username}: ${post.caption.slice(0, 70)}`} compact />
-        ) : null}
+        <div className="post-menu" ref={menuRef}>
+          <button
+            type="button"
+            className="icon-btn post-menu-btn"
+            onClick={() => setMenuOpen((v) => !v)}
+            aria-haspopup="menu"
+            aria-expanded={menuOpen}
+            aria-label="Menu postingan"
+          >
+            <DotsThreeVertical size={22} weight="bold" aria-hidden="true" />
+          </button>
+          <AnimatePresence>
+            {menuOpen ? (
+              <motion.div
+                className="post-menu-pop"
+                role="menu"
+                initial={{ opacity: 0, y: -4, scale: 0.98 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -4, scale: 0.98 }}
+                transition={{ duration: 0.16 }}
+              >
+                {isOwn ? (
+                  <button type="button" role="menuitem" className="post-menu-item danger" onClick={() => void onDelete()}>
+                    <Trash size={18} aria-hidden="true" /> Hapus postingan
+                  </button>
+                ) : (
+                  <ReportButton targetType="post" targetId={post.id} targetLabel={`Postingan @${post.username}: ${post.caption.slice(0, 70)}`} compact />
+                )}
+              </motion.div>
+            ) : null}
+          </AnimatePresence>
+        </div>
       </header>
 
-      <div className="post-media" style={{ aspectRatio: post.aspectRatio ?? 3 / 4 }}>
+      <div
+        className="post-media"
+        style={{ aspectRatio: post.aspectRatio ?? 3 / 4 }}
+        onDoubleClick={post.mediaType === "video" ? undefined : onDoubleTapLike}
+        onPointerDown={post.mediaType === "video" ? undefined : onMediaPointerDown}
+        onPointerUp={post.mediaType === "video" ? undefined : onMediaPointerUp}
+      >
         {post.mediaType === "video" ? (
           <video src={post.image} controls playsInline preload="metadata" aria-label={post.imageAlt} />
         ) : (
-          <Image src={optimizedMediaUrl(post.image, 900)} alt={post.imageAlt} width={1080} height={810} sizes="(max-width: 760px) 100vw, 620px" />
+          <Image src={optimizedMediaUrl(post.image, 900)} alt={post.imageAlt} width={1080} height={810} sizes="(max-width: 760px) 100vw, 620px" draggable={false} />
         )}
+        <AnimatePresence>
+          {bigHeart > 0 ? (
+            <motion.span
+              key={bigHeart}
+              className="post-big-heart"
+              initial={{ scale: 0.3, opacity: 0, rotate: -8 }}
+              animate={{ scale: [0.3, 1.15, 0.95, 1], opacity: [0, 1, 1, 0], rotate: 0 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.85, times: [0, 0.3, 0.55, 1], ease: "easeOut" }}
+              onAnimationComplete={() => setBigHeart(0)}
+              aria-hidden="true"
+            >
+              <Heart size={96} weight="fill" aria-hidden="true" />
+            </motion.span>
+          ) : null}
+        </AnimatePresence>
         <span className="post-category">{post.category}</span>
       </div>
 

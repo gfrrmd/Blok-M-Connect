@@ -42,7 +42,7 @@ export default function OnboardingPage() {
     <div className="login-wrap" style={{ maxWidth: 640 }}>
       <PageShell title="Kenalan dulu">
         <DemoBanner />
-        <motion.form className="panel" onSubmit={submit} noValidate initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.32 }}>
+        <motion.form className="panel" onSubmit={submit} noValidate initial={{ opacity: 0, x: 18 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.32 }}>
           <div className="field">
             <label htmlFor="ob-name">Nama tampilan</label>
             <input id="ob-name" value={displayName} onChange={(e) => setDisplayName(e.target.value)} placeholder="Nama yang orang kenal" maxLength={60} required />

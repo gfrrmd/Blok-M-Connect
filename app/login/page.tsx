@@ -72,7 +72,7 @@ export default function LoginPage() {
   return (
     <div className="login-wrap">
       <PageShell title="Masuk">
-        <motion.section className="panel" initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }}>
+        <motion.section className="panel" initial={{ opacity: 0, x: 18 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.35 }}>
           <div style={{ display: "grid", justifyItems: "center", marginBottom: 18 }}>
             <LogoWordmark size="lg" />
             <p className="muted" style={{ margin: "8px 0 0", textAlign: "center" }}></p>

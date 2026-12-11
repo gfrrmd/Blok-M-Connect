@@ -22,7 +22,7 @@ export default function CircleDetailPage({ params }: { params: Promise<{ slug: s
   const relatedEvents = events.filter((e) => e.circleSlug === circle.slug || e.spotSlug === circle.spotSlug);
 
   return (
-    <motion.div className="page-shell" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }}>
+    <motion.div className="page-shell" initial={{ opacity: 0, x: 18 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.3 }}>
       <Link href="/circles" className="btn btn-outline btn-small" style={{ marginBottom: 16 }}><ArrowLeft size={18} aria-hidden="true" /> Semua circles</Link>
       <section className="panel" style={{ marginBottom: 18 }}>
         <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap", alignItems: "start" }}>
