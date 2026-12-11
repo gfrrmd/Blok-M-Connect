@@ -80,7 +80,7 @@ export function PageShell({ title, intro, children }: { title: string; intro?: s
 export function EmptyState({ title, text, href, action }: { title: string; text: string; href?: string; action?: string }) {
   return (
     <div className="empty">
-      <LogoMark size={44} />
+      <LogoMark size={80} />
       <h2>{title}</h2>
       <p>{text}</p>
       {href && action ? <Link className="btn btn-primary" href={href}>{action}</Link> : null}

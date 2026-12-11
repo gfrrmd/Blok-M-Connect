@@ -19,6 +19,7 @@ export function PostCard({ post, index = 0, onDeleted }: { post: Post; index?: n
   const [draft, setDraft] = useState("");
   const [burst, setBurst] = useState(0);
   const [bigHeart, setBigHeart] = useState(0);
+  const [heartPos, setHeartPos] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const lastTapRef = useRef<{ time: number; x: number; y: number } | null>(null);
   const downPosRef = useRef<{ x: number; y: number } | null>(null);
   const lastDoubleLikeRef = useRef(0);
@@ -55,10 +56,19 @@ export function PostCard({ post, index = 0, onDeleted }: { post: Post; index?: n
   };
 
   // Double tap ala Instagram: hanya memberi like, tidak pernah unlike.
-  const onDoubleTapLike = () => {
+  const onDoubleTapLike = (e?: { clientX: number; clientY: number; currentTarget: Element }) => {
     const now = Date.now();
     if (now - lastDoubleLikeRef.current < 450) return;
     lastDoubleLikeRef.current = now;
+    if (e) {
+      // Hati muncul di posisi tap kedua, dijaga tidak keluar batas foto.
+      const rect = e.currentTarget.getBoundingClientRect();
+      const margin = 52;
+      setHeartPos({
+        x: Math.min(Math.max(e.clientX - rect.left, margin), Math.max(rect.width - margin, margin)),
+        y: Math.min(Math.max(e.clientY - rect.top, margin), Math.max(rect.height - margin, margin)),
+      });
+    }
     setBigHeart((b) => b + 1);
     if (!isLiked) {
       setBurst((b) => b + 1);
@@ -79,7 +89,7 @@ export function PostCard({ post, index = 0, onDeleted }: { post: Post; index?: n
     const last = lastTapRef.current;
     if (last && now - last.time < 320 && Math.hypot(e.clientX - last.x, e.clientY - last.y) < 48) {
       lastTapRef.current = null;
-      onDoubleTapLike();
+      onDoubleTapLike(e);
     } else {
       lastTapRef.current = { time: now, x: e.clientX, y: e.clientY };
     }
@@ -175,6 +185,7 @@ export function PostCard({ post, index = 0, onDeleted }: { post: Post; index?: n
             <motion.span
               key={bigHeart}
               className="post-big-heart"
+              style={{ left: heartPos.x, top: heartPos.y }}
               initial={{ scale: 0.3, opacity: 0, rotate: -8 }}
               animate={{ scale: [0.3, 1.15, 0.95, 1], opacity: [0, 1, 1, 0], rotate: 0 }}
               exit={{ opacity: 0 }}

@@ -37,14 +37,19 @@ export function StoryStrip() {
       map.set(story.username, list);
     }
     for (const list of map.values()) list.sort((a, b) => a.createdAt - b.createdAt);
-    return [...map.entries()].map(([username, list]) => ({
+    const all = [...map.entries()].map(([username, list]) => ({
       username,
       displayName: list[0].displayName,
       stories: list,
       allViewed: list.every((s) => viewedStories.has(s.id)),
       demo: list.some((s) => s.demo),
     }));
-  }, [stories, viewedStories]);
+    // Story sendiri selalu pertama agar menyatu dengan item "Story kamu".
+    return all.sort((a, b) => Number(b.username === profile.username) - Number(a.username === profile.username));
+  }, [stories, viewedStories, profile.username]);
+
+  const ownGroup = groups.find((g) => g.username === profile.username);
+  const otherGroups = groups.filter((g) => g.username !== profile.username);
 
   const activeGroup = viewer ? groups.find((g) => g.username === viewer.username) : undefined;
   const activeStory = activeGroup && viewer ? activeGroup.stories[viewer.index] : undefined;
@@ -108,14 +113,35 @@ export function StoryStrip() {
   return (
     <section className="story-strip" aria-label="Story 24 jam komunitas">
       <div className="story-row">
-        <Link href="/story/create" className="story-item" aria-label="Buat story kamu">
-          <span className="story-add-ring">
-            <Avatar name={profile.displayName} size={64} />
-            <span className="story-plus"><Plus size={16} weight="bold" aria-hidden="true" /></span>
-          </span>
-          <span className="story-label">Story kamu</span>
-        </Link>
-        {groups.map((group) => (
+        <div className="story-item story-own">
+          {ownGroup ? (
+            <button
+              type="button" className="story-own-main"
+              onClick={() => { setViewer({ username: ownGroup.username, index: 0 }); setProgress(0); }}
+              aria-label="Lihat story kamu"
+            >
+              <span className="story-ring">
+                {ownGroup.stories[0].mediaType === "video" ? (
+                  <span className="story-thumb-video"><Avatar name={profile.displayName} size={54} src={profile.avatarUrl ? optimizedMediaUrl(profile.avatarUrl, 200) : undefined} /></span>
+                ) : (
+                  <Image src={optimizedMediaUrl(ownGroup.stories[0].mediaUrl, 200)} alt="" width={160} height={160} />
+                )}
+              </span>
+              <span className="story-label">Story kamu</span>
+            </button>
+          ) : (
+            <Link href="/story/create" className="story-own-main" aria-label="Buat story kamu">
+              <span className="story-add-ring">
+                <Avatar name={profile.displayName} size={64} src={profile.avatarUrl ? optimizedMediaUrl(profile.avatarUrl, 200) : undefined} />
+              </span>
+              <span className="story-label">Story kamu</span>
+            </Link>
+          )}
+          <Link href="/story/create" className="story-plus" aria-label="Tambah story">
+            <Plus size={16} weight="bold" aria-hidden="true" />
+          </Link>
+        </div>
+        {otherGroups.map((group) => (
           <button
             key={group.username} type="button" className="story-item"
             onClick={() => { setViewer({ username: group.username, index: 0 }); setProgress(0); }}

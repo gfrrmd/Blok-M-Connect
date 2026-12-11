@@ -3,11 +3,13 @@
 import { Suspense, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
-import { ImageSquare, MagnifyingGlass, PaperPlaneTilt, UploadSimple, X } from "@phosphor-icons/react";
+import {
+  CaretRight, ImageSquare, MagnifyingGlass, MapPin, Tag, UploadSimple, UserPlus, X,
+} from "@phosphor-icons/react";
 import { categories, type Category } from "@/lib/data";
 import { validateMediaFile } from "@/lib/cloudinary";
 import { useStore } from "@/lib/store";
-import { Avatar, DemoBanner, PageShell } from "@/components/ui";
+import { Avatar, DemoBanner } from "@/components/ui";
 import { ImageCropper } from "@/components/image-cropper";
 
 const fallbackImage = "https://images.unsplash.com/photo-1477959858617-67f85cf4f1df?w=1080&q=80&auto=format&fit=crop";
@@ -79,120 +81,151 @@ function CreateInner() {
   };
 
   return (
-    <PageShell title="Posting baru">
-      <DemoBanner />
-      {isSuspended ? (
-        <p className="form-error" role="alert">Akun kamu sedang dibatasi admin, jadi belum bisa posting. Hubungi admin komunitas kalau ini keliru.</p>
-      ) : null}
-      <form onSubmit={submit} className="create-grid" noValidate>
-        <motion.section className="panel" initial={{ opacity: 0, x: -18 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.35 }}>
-          <div className="field">
-            <label htmlFor="post-photo">Foto atau video postingan</label>
-            {cropSrc ? (
+    <motion.div
+      className="create-wrap"
+      initial={{ opacity: 0, x: 14 }} animate={{ opacity: 1, x: 0 }}
+      transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+    >
+      <form onSubmit={submit} noValidate>
+        <header className="create-topbar">
+          <button
+            type="button" className="create-close" aria-label="Batal posting"
+            onClick={() => { if (window.history.length > 1) router.back(); else router.push("/"); }}
+          >
+            <X size={26} aria-hidden="true" />
+          </button>
+          <h1>Posting baru</h1>
+          <button type="submit" className="create-share" disabled={submitting || isSuspended}>
+            {submitting ? "Mengirim..." : "Bagikan"}
+          </button>
+        </header>
+
+        <DemoBanner />
+        {isSuspended ? (
+          <p className="form-error create-alert" role="alert">Akun kamu sedang dibatasi admin, jadi belum bisa posting. Hubungi admin komunitas kalau ini keliru.</p>
+        ) : null}
+
+        <section className="create-media" aria-label="Foto atau video postingan">
+          {cropSrc ? (
+            <div className="create-cropper">
               <ImageCropper
                 src={cropSrc}
                 options={[{ label: "1:1", aspect: 1 }, { label: "3:4", aspect: 3 / 4 }, { label: "4:3", aspect: 4 / 3 }, { label: "16:9", aspect: 16 / 9 }]}
                 onCancel={() => setCropSrc("")}
                 onDone={(cropped, url, a) => { setFile(cropped); setImage(url); setAspect(a); setCropSrc(""); }}
               />
-            ) : (
-            <div className="preview-box">
-              {image ? (
-                file?.type.startsWith("video/") ? (
-                  <video src={image} controls playsInline aria-label="Preview video yang akan diposting" style={{ width: "100%", maxHeight: 460, borderRadius: 14 }} />
-                ) : (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={image} alt="Preview foto yang akan diposting" width={800} height={600} style={{ aspectRatio: aspect }} />
-                )
-              ) : (
-                <div>
-                  <ImageSquare size={52} weight="duotone" color="#F25C05" aria-hidden="true" />
-                  <p><strong>Belum ada media dipilih.</strong></p>
-                  <p className="muted">Foto dipotong 1:1, 3:4, 4:3, atau 16:9.</p>
-                </div>
-              )}
             </div>
-            )}
-            <input
-              ref={fileRef} id="post-photo" type="file" accept="image/*,video/*" className="sr-only"
-              onChange={(e) => onFile(e.target.files?.[0] ?? null)}
-            />
-            <button type="button" className="btn btn-outline" onClick={() => fileRef.current?.click()}>
-              <UploadSimple size={20} aria-hidden="true" /> Pilih foto atau video
+          ) : image ? (
+            <div className="create-preview">
+              {file?.type.startsWith("video/") ? (
+                <video src={image} controls playsInline aria-label="Preview video yang akan diposting" />
+              ) : (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={image} alt="Preview foto yang akan diposting" width={800} height={600} style={{ aspectRatio: aspect }} />
+              )}
+              <button type="button" className="create-change" onClick={() => fileRef.current?.click()}>
+                <UploadSimple size={17} aria-hidden="true" /> Ganti
+              </button>
+            </div>
+          ) : (
+            <button type="button" className="create-empty" onClick={() => fileRef.current?.click()}>
+              <ImageSquare size={54} weight="duotone" color="#F25C05" aria-hidden="true" />
+              <strong>Pilih foto atau video</strong>
+              <span>Foto dipotong 1:1, 3:4, 4:3, atau 16:9.</span>
             </button>
-          </div>
-        </motion.section>
+          )}
+          <input
+            ref={fileRef} id="post-photo" type="file" accept="image/*,video/*" className="sr-only"
+            aria-label="Pilih foto atau video postingan"
+            onChange={(e) => onFile(e.target.files?.[0] ?? null)}
+          />
+        </section>
 
-        <motion.section className="panel" initial={{ opacity: 0, x: 18 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.35, delay: 0.06 }}>
-          <div className="field">
-            <label htmlFor="caption">Caption</label>
-            <textarea id="caption" value={caption} onChange={(e) => setCaption(e.target.value)} maxLength={500} placeholder="Tulis caption..." required />
-            <small className="muted">{caption.length}/500 karakter</small>
-          </div>
-          <div className="field">
+        <div className="create-caption">
+          <Avatar name={profile.displayName} size={38} src={profile.avatarUrl || undefined} />
+          <label className="sr-only" htmlFor="caption">Caption</label>
+          <textarea
+            id="caption" value={caption} onChange={(e) => setCaption(e.target.value)}
+            maxLength={500} placeholder="Tulis caption..." required rows={3}
+          />
+          <small aria-hidden="true">{caption.length}/500</small>
+        </div>
+
+        <div className="create-list">
+          <div className="create-row">
+            <MapPin size={23} aria-hidden="true" />
             <label htmlFor="spot">Spot</label>
-            <select id="spot" value={spotSlug} onChange={(e) => setSpotSlug(e.target.value)}>
-              {spots.map((spot) => <option key={spot.id} value={spot.slug}>{spot.name}</option>)}
-            </select>
+            <span className="create-row-value">
+              <select id="spot" value={spotSlug} onChange={(e) => setSpotSlug(e.target.value)}>
+                {spots.map((spot) => <option key={spot.id} value={spot.slug}>{spot.name}</option>)}
+              </select>
+              <CaretRight size={17} aria-hidden="true" />
+            </span>
           </div>
-          <div className="field">
+
+          <div className="create-row">
+            <Tag size={23} aria-hidden="true" />
             <label htmlFor="category">Kategori</label>
-            <select id="category" value={category} onChange={(e) => setCategory(e.target.value as Category)}>
-              {categories.map((item) => <option key={item} value={item}>{item}</option>)}
-            </select>
+            <span className="create-row-value">
+              <select id="category" value={category} onChange={(e) => setCategory(e.target.value as Category)}>
+                {categories.map((item) => <option key={item} value={item}>{item}</option>)}
+              </select>
+              <CaretRight size={17} aria-hidden="true" />
+            </span>
           </div>
-          <div className="field">
+
+          <div className="create-row create-row-tag">
+            <UserPlus size={23} aria-hidden="true" />
             <label htmlFor="tag-search">Tag orang</label>
-            <div className="tag-search">
-              <MagnifyingGlass size={18} aria-hidden="true" />
+            <span className="create-tag-field">
+              <MagnifyingGlass size={17} aria-hidden="true" />
               <input
                 id="tag-search" type="search" autoComplete="off" value={tagQuery}
                 onChange={(e) => setTagQuery(e.target.value)}
-                placeholder="Cari username atau nama..."
+                placeholder="Cari username atau nama"
                 aria-label="Cari orang untuk ditag"
               />
-              {tagQuery.trim() ? (
-                <div className="tag-results" role="listbox" aria-label="Hasil pencarian orang">
-                  {tagResults.length ? tagResults.map((person) => (
-                    <button
-                      key={person.id} type="button" className="tag-result" role="option" aria-selected="false"
-                      onClick={() => { setMentions((prev) => [...prev, person.username]); setTagQuery(""); }}
-                    >
-                      <Avatar name={person.displayName} size={36} src={person.avatarUrl || undefined} />
-                      <span>
-                        <strong>{person.displayName}</strong>
-                        <small>@{person.username}</small>
-                      </span>
-                    </button>
-                  )) : <p className="tag-empty">Tidak ditemukan. Coba username atau nama lain.</p>}
-                </div>
-              ) : null}
-            </div>
-            {mentions.length ? (
-              <div className="tag-selected">
-                {mentions.map((username) => (
-                  <button
-                    key={username} type="button" className="chip active"
-                    onClick={() => setMentions((prev) => prev.filter((u) => u !== username))}
-                    aria-label={`Hapus tag @${username}`}
-                  >
-                    @{username} <X size={13} weight="bold" aria-hidden="true" />
-                  </button>
-                ))}
-              </div>
-            ) : null}
+            </span>
           </div>
-          {error ? <p className="form-error" role="alert">{error}</p> : null}
-          <button type="submit" className="btn btn-primary full" disabled={submitting || isSuspended}>
-            <PaperPlaneTilt size={20} weight="fill" aria-hidden="true" />
-            {submitting ? "Mengirim..." : "Posting sekarang"}
-          </button>
-          <p className="muted" style={{ marginBottom: 0 }}>
-            {userEmail ? `Login sebagai ${userEmail}.` : "Belum login: postingan tersimpan lokal sebagai demo."}
-          </p>
-        </motion.section>
+
+          {tagQuery.trim() ? (
+            <div className="create-tag-results" role="listbox" aria-label="Hasil pencarian orang">
+              {tagResults.length ? tagResults.map((person) => (
+                <button
+                  key={person.id} type="button" className="tag-result" role="option" aria-selected="false"
+                  onClick={() => { setMentions((prev) => [...prev, person.username]); setTagQuery(""); }}
+                >
+                  <Avatar name={person.displayName} size={36} src={person.avatarUrl || undefined} />
+                  <span>
+                    <strong>{person.displayName}</strong>
+                    <small>@{person.username}</small>
+                  </span>
+                </button>
+              )) : <p className="tag-empty">Tidak ditemukan. Coba username atau nama lain.</p>}
+            </div>
+          ) : null}
+
+          {mentions.length ? (
+            <div className="create-tag-selected">
+              {mentions.map((username) => (
+                <button
+                  key={username} type="button"
+                  onClick={() => setMentions((prev) => prev.filter((u) => u !== username))}
+                  aria-label={`Hapus tag @${username}`}
+                >
+                  @{username} <X size={13} weight="bold" aria-hidden="true" />
+                </button>
+              ))}
+            </div>
+          ) : null}
+        </div>
+
+        {error ? <p className="form-error create-alert" role="alert">{error}</p> : null}
+        <p className="create-note">
+          {userEmail ? `Login sebagai ${userEmail}.` : "Belum login: postingan tersimpan lokal sebagai demo."}
+        </p>
       </form>
-    </PageShell>
+    </motion.div>
   );
 }
 
