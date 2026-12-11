@@ -90,7 +90,7 @@ export function ProfileView({ person, isSelf, initialTab = "posts" }: {
             <img src="/brand/logo-icon.svg" alt="" aria-hidden="true" className="profile-m-logo" draggable={false} />
           ) : (
             <button
-              type="button" className="icon-btn" aria-label="Kembali"
+              type="button" className="icon-btn back-icon" aria-label="Kembali"
               onClick={() => { if (window.history.length > 1) router.back(); else router.push("/explore"); }}
             >
               <ArrowLeft size={25} aria-hidden="true" />
@@ -226,6 +226,8 @@ export function ProfileView({ person, isSelf, initialTab = "posts" }: {
                       src={post.image}
                       alt={post.imageAlt}
                       durationSeconds={post.videoDurationSeconds}
+                      trimStartSeconds={post.videoTrimStartSeconds}
+                      trimEndSeconds={post.videoTrimEndSeconds}
                       framing={{ focusX: post.videoFocusX, focusY: post.videoFocusY, zoom: post.videoZoom }}
                     />
                   ) : (

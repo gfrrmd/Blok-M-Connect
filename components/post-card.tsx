@@ -10,11 +10,14 @@ import { optimizedMediaUrl } from "@/lib/cloudinary";
 import { useStore } from "@/lib/store";
 import { Avatar } from "./ui";
 import { ReportButton } from "./report-button";
+import { useConfirm } from "./confirm-dialog";
 import { MusicLine, useMusic } from "./music";
 import { videoFramingStyle } from "@/lib/video";
+import { useVideoSegment } from "./video-media";
 
 export function PostCard({ post, index = 0, onDeleted }: { post: Post; index?: number; onDeleted?: () => void }) {
-  const { liked, saved, toggleLike, toggleSave, addComment, spots, showToast, isSuspended, profile, deleteOwnPost } = useStore();
+  const { liked, saved, toggleLike, toggleSave, addComment, spots, showToast, isSuspended, profile, profiles, deleteOwnPost } = useStore();
+  const confirm = useConfirm();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const mediaRef = useRef<HTMLDivElement>(null);
@@ -34,7 +37,9 @@ export function PostCard({ post, index = 0, onDeleted }: { post: Post; index?: n
   const isLiked = liked.has(post.id);
   const isSaved = saved.has(post.id);
   const spot = spots.find((s) => s.slug === post.spotSlug);
+  useVideoSegment(videoRef, post.videoTrimStartSeconds, post.videoTrimEndSeconds);
   const isOwn = post.username === profile.username;
+  const authorAvatarUrl = isOwn ? profile.avatarUrl : profiles.find((person) => person.username === post.username)?.avatarUrl;
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -80,12 +85,19 @@ export function PostCard({ post, index = 0, onDeleted }: { post: Post; index?: n
     registerVideoCandidate, unregisterVideoCandidate,
   ]);
 
-  const onDelete = async () => {
+  const onDelete = () => {
     setMenuOpen(false);
-    if (window.confirm("Hapus postingan ini? File medianya juga dihapus dari Cloudinary.")) {
-      await deleteOwnPost(post);
-      onDeleted?.();
-    }
+    confirm({
+      title: "Hapus postingan ini?",
+      description: "Postingan akan dihapus permanen dan tidak bisa dikembalikan.",
+      confirmLabel: "Hapus",
+      loadingLabel: "Menghapus...",
+      icon: "trash",
+      onConfirm: async () => {
+        await deleteOwnPost(post);
+        onDeleted?.();
+      },
+    });
   };
 
   const onLike = () => {
@@ -136,7 +148,7 @@ export function PostCard({ post, index = 0, onDeleted }: { post: Post; index?: n
   const onShare = async () => {
     const url = `${window.location.origin}/post/${encodeURIComponent(post.id)}`;
     try {
-      if (navigator.share) await navigator.share({ title: "Blok M Connect", text: post.caption, url });
+      if (navigator.share) await navigator.share({ title: "Blok M Connect", text: post.caption || "Lihat postingan ini di Blok M Connect", url });
       else {
         await navigator.clipboard.writeText(url);
         showToast("Link postingan tersalin.");
@@ -165,7 +177,7 @@ export function PostCard({ post, index = 0, onDeleted }: { post: Post; index?: n
     >
       <header className="post-head">
         <Link href={`/profile/${post.username}`} className="post-author">
-          <Avatar name={post.displayName} size={34} />
+          <Avatar name={post.displayName} size={34} src={authorAvatarUrl ? optimizedMediaUrl(authorAvatarUrl, 160) : undefined} />
           <span>
             <strong>{post.displayName}</strong>
             {post.music ? <MusicLine track={post.music} /> : <small>@{post.username} · {post.timeLabel}</small>}
@@ -194,7 +206,7 @@ export function PostCard({ post, index = 0, onDeleted }: { post: Post; index?: n
                 transition={{ duration: 0.16 }}
               >
                 {isOwn ? (
-                  <button type="button" role="menuitem" className="post-menu-item danger" onClick={() => void onDelete()}>
+                  <button type="button" role="menuitem" className="post-menu-item danger" onClick={onDelete}>
                     <Trash size={18} aria-hidden="true" /> Hapus postingan
                   </button>
                 ) : (
@@ -220,7 +232,6 @@ export function PostCard({ post, index = 0, onDeleted }: { post: Post; index?: n
             src={post.image}
             autoPlay
             muted={muted}
-            loop
             playsInline
             preload="auto"
             draggable={false}
@@ -298,7 +309,7 @@ export function PostCard({ post, index = 0, onDeleted }: { post: Post; index?: n
       </div>
 
       <div className="post-body">
-        <p><strong>@{post.username}</strong> {post.caption}</p>
+        {post.caption.trim() ? <p><strong>@{post.username}</strong> {post.caption}</p> : null}
         {post.mentions?.length ? (
           <div className="mention-row" aria-label="Orang yang ditag">
             {post.mentions.map((username) => (

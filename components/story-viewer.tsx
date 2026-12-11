@@ -10,8 +10,10 @@ import { optimizedMediaUrl } from "@/lib/cloudinary";
 import { useStore } from "@/lib/store";
 import { Avatar } from "./ui";
 import { ReportButton } from "./report-button";
+import { useConfirm } from "./confirm-dialog";
 import { MusicLine, useMusic } from "./music";
 import { videoFramingStyle } from "@/lib/video";
+import { useVideoSegment } from "./video-media";
 
 const STORY_MS = 15000;
 
@@ -45,13 +47,13 @@ export function useStoryGroups() {
 }
 
 export function StoryViewer({ initialUsername, onClose }: { initialUsername: string; onClose: () => void }) {
-  const { stories, viewedStories, profile, spots, likedStories, toggleStoryLike, viewStory, deleteStory } = useStore();
+  const { stories, viewedStories, profile, profiles, spots, likedStories, toggleStoryLike, viewStory, deleteStory } = useStore();
+  const confirm = useConfirm();
   const [viewer, setViewer] = useState<{ username: string; index: number } | null>({ username: initialUsername, index: 0 });
   const [progress, setProgress] = useState(0);
   const [paused, setPaused] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const [deleting, setDeleting] = useState(false);
   const [dragY, setDragY] = useState(0);
   const draggingDownRef = useRef(false);
   const {
@@ -181,6 +183,7 @@ export function StoryViewer({ initialUsername, onClose }: { initialUsername: str
     return () => window.removeEventListener("keydown", onKey);
   }, [viewer, close, step]);
 
+  useVideoSegment(storyVideoRef, activeStory?.videoTrimStartSeconds, activeStory?.videoTrimEndSeconds);
   const spot = activeStory?.spotSlug ? spots.find((s) => s.slug === activeStory.spotSlug) : undefined;
   const isOwn = activeStory?.username === profile.username;
   const isLiked = activeStory ? likedStories.has(activeStory.id) : false;
@@ -211,7 +214,7 @@ export function StoryViewer({ initialUsername, onClose }: { initialUsername: str
                 // Swipe hanya dari area media/tap; tombol like/report/close dan
                 // tautan profil/spot tidak ikut memicu swipe.
                 const target = e.target as HTMLElement;
-                swipeRef.current = target.closest(".story-foot, .story-head, .story-confirm-backdrop")
+                swipeRef.current = target.closest(".story-foot, .story-head, .confirm-backdrop")
                   ? null
                   : { id: e.pointerId, startX: e.clientX, startY: e.clientY };
               }}
@@ -270,7 +273,6 @@ export function StoryViewer({ initialUsername, onClose }: { initialUsername: str
                     autoPlay
                     muted={muted}
                     playsInline
-                    loop
                     preload="auto"
                     draggable={false}
                     style={videoFramingStyle({
@@ -301,7 +303,7 @@ export function StoryViewer({ initialUsername, onClose }: { initialUsername: str
               </div>
               <header className="story-head">
                 <Link href={`/profile/${activeStory.username}`} className="story-author">
-                  <Avatar name={activeStory.displayName} size={38} />
+                  <Avatar name={activeStory.displayName} size={38} src={(activeStory.username === profile.username ? profile.avatarUrl : profiles.find((person) => person.username === activeStory.username)?.avatarUrl) ? optimizedMediaUrl(activeStory.username === profile.username ? profile.avatarUrl! : profiles.find((person) => person.username === activeStory.username)!.avatarUrl!, 160) : undefined} />
                   <span>
                     <strong>{activeStory.displayName}</strong>
                     <small>@{activeStory.username} · {agoLabel(activeStory.createdAt)}{activeStory.demo ? " · contoh" : ""}</small>
@@ -367,7 +369,22 @@ export function StoryViewer({ initialUsername, onClose }: { initialUsername: str
                           {isOwn ? (
                             <button
                               type="button" role="menuitem" className="story-menu-item danger"
-                              onClick={() => { setMenuOpen(false); setConfirmDelete(true); }}
+                              onClick={() => {
+                                setMenuOpen(false);
+                                setConfirmDelete(true);
+                                confirm({
+                                  title: "Hapus story ini?",
+                                  description: "Story akan dihapus permanen dan tidak bisa dikembalikan.",
+                                  confirmLabel: "Hapus",
+                                  loadingLabel: "Menghapus...",
+                                  icon: "trash",
+                                  onCancel: () => setConfirmDelete(false),
+                                  onConfirm: async () => {
+                                    await deleteStory(activeStory);
+                                    close();
+                                  },
+                                });
+                              }}
                             >
                               <Trash size={19} aria-hidden="true" /> Hapus story
                             </button>
@@ -386,48 +403,6 @@ export function StoryViewer({ initialUsername, onClose }: { initialUsername: str
                   </div>
                 </div>
               </footer>
-              <AnimatePresence>
-                {confirmDelete ? (
-                  <motion.div
-                    className="story-confirm-backdrop"
-                    initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-                    transition={{ duration: 0.18 }}
-                    onClick={() => { if (!deleting) setConfirmDelete(false); }}
-                  >
-                    <motion.div
-                      className="story-confirm" role="alertdialog" aria-modal="true"
-                      aria-labelledby="story-delete-title" aria-describedby="story-delete-desc"
-                      initial={{ opacity: 0, y: 18, scale: 0.98 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                      exit={{ opacity: 0, y: 12, scale: 0.98 }}
-                      transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <h2 id="story-delete-title">Hapus story ini?</h2>
-                      <p id="story-delete-desc">Story langsung hilang dan tidak bisa dikembalikan.</p>
-                      <div className="story-confirm-actions">
-                        <button type="button" className="btn btn-outline" disabled={deleting} onClick={() => setConfirmDelete(false)}>
-                          Batal
-                        </button>
-                        <button
-                          type="button" className="btn story-confirm-delete" disabled={deleting}
-                          onClick={async () => {
-                            setDeleting(true);
-                            try {
-                              await deleteStory(activeStory);
-                              close();
-                            } finally {
-                              setDeleting(false);
-                            }
-                          }}
-                        >
-                          {deleting ? "Menghapus..." : "Hapus"}
-                        </button>
-                      </div>
-                    </motion.div>
-                  </motion.div>
-                ) : null}
-              </AnimatePresence>
             </motion.div>
           </motion.div>
         ) : null}

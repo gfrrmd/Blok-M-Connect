@@ -23,7 +23,7 @@ export default function CircleDetailPage({ params }: { params: Promise<{ slug: s
 
   return (
     <motion.div className="page-shell" initial={{ opacity: 0, x: 18 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.3 }}>
-      <Link href="/community?tab=circles" className="btn btn-outline btn-small" style={{ marginBottom: 16 }}><ArrowLeft size={18} aria-hidden="true" /> Semua circles</Link>
+      <Link href="/community?tab=circles" className="back-link" style={{ marginBottom: 8 }}><ArrowLeft size={18} aria-hidden="true" /> Semua circles</Link>
       <section className="panel" style={{ marginBottom: 18 }}>
         <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap", alignItems: "start" }}>
           <div>
@@ -49,7 +49,7 @@ export default function CircleDetailPage({ params }: { params: Promise<{ slug: s
         {members.map((member) => (
           <article className="person-card" key={member.id}>
             <div className="person-top">
-              <Link href={`/profile/${member.username}`} aria-label={`Profil ${member.displayName}`}><Avatar name={member.displayName} size={52} /></Link>
+              <Link href={`/profile/${member.username}`} aria-label={`Profil ${member.displayName}`}><Avatar name={member.displayName} size={52} src={member.avatarUrl || undefined} /></Link>
               <div>
                 <Link href={`/profile/${member.username}`}><strong>{member.displayName}</strong></Link>
                 <p>@{member.username} · {member.badge}</p>

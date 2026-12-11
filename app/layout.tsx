@@ -27,13 +27,13 @@ export const metadata: Metadata = {
     type: "website",
     locale: "id_ID",
     siteName: "Blok M Connect",
-    images: [{ url: "/brand/og-image.svg", width: 1200, height: 630, alt: "Blok M Connect" }],
+    // Gambar preview PNG dari app/opengraph-image.tsx (SVG tidak tampil di WhatsApp/Telegram).
   },
   twitter: {
     card: "summary_large_image",
     title: "Blok M Connect",
     description: "People, places, and moments in Blok M.",
-    images: ["/brand/og-image.svg"],
+    // Gambar preview PNG dari app/twitter-image.tsx.
   },
 };
 

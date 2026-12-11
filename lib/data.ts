@@ -20,6 +20,7 @@ export interface Profile {
   role?: UserRole;
   status?: AccountStatus;
   avatarUrl?: string;
+  avatarPublicId?: string;
   demo?: boolean;
 }
 
@@ -38,6 +39,8 @@ export interface Story {
   cloudinaryPublicId?: string;
   music?: MusicTrack | null;
   videoDurationSeconds?: number;
+  videoTrimStartSeconds?: number;
+  videoTrimEndSeconds?: number;
   videoFocusX?: number;
   videoFocusY?: number;
   videoZoom?: number;
@@ -129,6 +132,8 @@ export interface Post {
   cloudinaryPublicId?: string;
   music?: MusicTrack | null;
   videoDurationSeconds?: number;
+  videoTrimStartSeconds?: number;
+  videoTrimEndSeconds?: number;
   videoFocusX?: number;
   videoFocusY?: number;
   videoZoom?: number;
@@ -168,7 +173,7 @@ export const demoProfiles: Profile[] = [
   { id: "demo-rani", username: "rani.makan", displayName: "Rani (contoh)", bio: "Pemburu sate dan kopi susu di sekitar Melawai. Akun contoh untuk preview.", badge: "Food hunter", followers: 128, following: 86, interests: ["Kuliner", "Kopi", "Film"], favoriteSpotSlug: "melawai-little-tokyo", demo: true },
   { id: "demo-bimo", username: "bimo.jalan", displayName: "Bimo (contoh)", bio: "Sering foto signage lama dan sudut terminal. Akun contoh untuk preview.", badge: "Anak M", followers: 342, following: 119, interests: ["Foto", "Kopi", "Lari pagi"], favoriteSpotSlug: "terminal-blok-m", demo: true },
   { id: "demo-sinta", username: "sinta.thrift", displayName: "Sinta (contoh)", bio: "Thrift, kaset, dan konser kecil. Akun contoh untuk preview.", badge: "Thrift hunter", followers: 517, following: 204, interests: ["Thrift", "Konser", "Musik", "Buku"], favoriteSpotSlug: "blok-m-square", demo: true },
-  { id: "demo-you", username: "kamu", displayName: "Kamu", bio: "Profil demo lokal. Login untuk memakai profil Supabase kamu.", badge: "Baru gabung", followers: 0, following: 3, interests: ["Kopi", "Kuliner"], favoriteSpotSlug: "taman-literasi", demo: true },
+  { id: "demo-you", username: "kamu", displayName: "Kamu", bio: "Profil demo. Login untuk memakai profil kamu.", badge: "Baru gabung", followers: 0, following: 3, interests: ["Kopi", "Kuliner"], favoriteSpotSlug: "taman-literasi", demo: true },
 ];
 
 demoProfiles.push(
@@ -343,13 +348,13 @@ export const demoEvents: CommunityEvent[] = [
   {
     id: "event-1", title: "Jalan sore Melawai (contoh)", spotSlug: "melawai-little-tokyo",
     dateLabel: "Sabtu ini (contoh)", timeLabel: "16.30 sampai selesai",
-    description: "Contoh event komunitas: jalan santai, foto signage, lalu makan bareng. Ganti dengan event aslimu di Supabase.",
+    description: "Contoh event komunitas: jalan santai, foto signage, lalu makan bareng.",
     image: img("photo-1555396273-367ea4eb4db5"), imageAlt: "Hidangan restoran di meja bersama", attendees: 18, attendeeUsernames: ["rani.makan", "bimo.jalan", "sinta.thrift"], circleSlug: "kuliner-malam", demo: true,
   },
   {
     id: "event-2", title: "Bongkar kaset dan buku bekas (contoh)", spotSlug: "blok-m-square",
     dateLabel: "Minggu depan (contoh)", timeLabel: "13.00 sampai 16.00",
-    description: "Contoh event komunitas untuk berburu kaset, buku, dan cerita di baliknya. Ganti dengan event aslimu di Supabase.",
+    description: "Contoh event komunitas untuk berburu kaset, buku, dan cerita di baliknya.",
     image: img("photo-1511671782779-c97d3d27a1d4"), imageAlt: "Mikrofon studio dengan latar gelap", attendees: 11, attendeeUsernames: ["sinta.thrift", "ayu.baca", "fajar.konser"], circleSlug: "thrift-kaset", demo: true,
   },
   {

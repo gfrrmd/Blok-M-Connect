@@ -17,7 +17,8 @@ import { VideoEditor } from "@/components/video-media";
 import {
   MAX_POST_VIDEO_SECONDS,
   defaultVideoFraming,
-  validateVideoDuration,
+  initialVideoSegment,
+  readVideoMetadata,
   type VideoFraming,
 } from "@/lib/video";
 
@@ -64,12 +65,12 @@ function CreateInner() {
     if (selected.type.startsWith("video/")) {
       setValidatingVideo(true);
       try {
-        const metadata = await validateVideoDuration(selected, MAX_POST_VIDEO_SECONDS, "postingan");
+        const metadata = await readVideoMetadata(selected);
         cropPendingRef.current = null;
         setCropSrc("");
         setFile(selected);
         setImage(URL.createObjectURL(selected));
-        setVideoFraming({ ...defaultVideoFraming, durationSeconds: metadata.durationSeconds });
+        setVideoFraming({ ...defaultVideoFraming, sourceDurationSeconds: metadata.durationSeconds, ...initialVideoSegment(metadata.durationSeconds, MAX_POST_VIDEO_SECONDS) });
       } catch (err) {
         setError(err instanceof Error ? err.message : "Video belum bisa dibaca. Coba file lain.");
       } finally {
@@ -86,10 +87,6 @@ function CreateInner() {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (caption.trim().length < 3) {
-      setError("Caption minimal 3 karakter.");
-      return;
-    }
     setSubmitting(true);
     setError(null);
     try {
@@ -100,11 +97,13 @@ function CreateInner() {
         file: crop?.file ?? file, mentions,
         aspectRatio: crop?.aspect ?? aspect, music,
         videoDurationSeconds: file?.type.startsWith("video/") ? videoFraming.durationSeconds : undefined,
+        videoTrimStartSeconds: file?.type.startsWith("video/") ? videoFraming.trimStartSeconds : undefined,
+        videoTrimEndSeconds: file?.type.startsWith("video/") ? videoFraming.trimEndSeconds : undefined,
         videoFocusX: file?.type.startsWith("video/") ? videoFraming.focusX : undefined,
         videoFocusY: file?.type.startsWith("video/") ? videoFraming.focusY : undefined,
         videoZoom: file?.type.startsWith("video/") ? videoFraming.zoom : undefined,
       });
-      showToast(userEmail && !isDemoMode ? "Postingan terkirim ke Supabase." : "Postingan demo tersimpan lokal dan muncul di feed.");
+      showToast(userEmail && !isDemoMode ? "Postingan berhasil dibagikan." : "Postingan berhasil dibagikan.");
       router.push("/profile");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Postingan gagal dikirim. Coba lagi.");
@@ -158,6 +157,7 @@ function CreateInner() {
                 aspect={aspect}
                 options={[{ label: "1:1", aspect: 1 }, { label: "3:4", aspect: 3 / 4 }, { label: "4:3", aspect: 4 / 3 }, { label: "16:9", aspect: 16 / 9 }]}
                 framing={videoFraming}
+                maxSegmentSeconds={MAX_POST_VIDEO_SECONDS}
                 onAspectChange={setAspect}
                 onFramingChange={setVideoFraming}
                 onReplace={() => fileRef.current?.click()}
@@ -175,7 +175,7 @@ function CreateInner() {
             <button type="button" className="create-empty" onClick={() => fileRef.current?.click()}>
               <ImageSquare size={54} weight="duotone" color="currentColor" aria-hidden="true" />
               <strong>{validatingVideo ? "Mengecek video..." : "Pilih foto atau video"}</strong>
-              <span>Video maksimal 60 detik.</span>
+              <span>Pilih potongan video maksimal 60 detik.</span>
             </button>
           )}
           <input
@@ -190,7 +190,7 @@ function CreateInner() {
           <label className="sr-only" htmlFor="caption">Caption</label>
           <textarea
             id="caption" value={caption} onChange={(e) => setCaption(e.target.value)}
-            maxLength={500} placeholder="Tulis caption..." required rows={3}
+            maxLength={500} placeholder="Tulis caption (opsional)..." rows={3}
           />
           <small aria-hidden="true">{caption.length}/500</small>
         </div>
@@ -268,7 +268,7 @@ function CreateInner() {
 
         {error ? <p className="form-error create-alert" role="alert">{error}</p> : null}
         <p className="create-note">
-          {userEmail ? `Login sebagai ${userEmail}.` : "Belum login: postingan tersimpan lokal sebagai demo."}
+          {userEmail ? `Login sebagai ${userEmail}.` : "Belum login: kamu sedang memakai mode demo."}
         </p>
       </form>
     </motion.div>

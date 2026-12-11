@@ -7,6 +7,7 @@ import { SignOut, UserCircle } from "@phosphor-icons/react";
 import { getSupabase, isSupabaseConfigured } from "@/lib/supabase";
 import { useStore } from "@/lib/store";
 import { LogoWordmark, PageShell } from "@/components/ui";
+import { useConfirm } from "@/components/confirm-dialog";
 
 function GoogleG() {
   return (
@@ -21,6 +22,7 @@ function GoogleG() {
 
 export default function LoginPage() {
   const { userEmail, signOut } = useStore();
+  const confirm = useConfirm();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -30,7 +32,7 @@ export default function LoginPage() {
   const google = async () => {
     const supabase = getSupabase();
     if (!supabase) {
-      setError("Supabase belum disambungkan. Isi env Supabase dulu, atau lanjut mode demo.");
+      setError("Login belum tersedia saat ini. Kamu bisa lanjut memakai mode demo.");
       return;
     }
     setBusy(true);
@@ -41,7 +43,7 @@ export default function LoginPage() {
     });
     if (authError) {
       setBusy(false);
-      setError("Login Google belum aktif. Aktifkan provider Google di Supabase Auth.");
+      setError("Login Google belum tersedia. Coba lagi nanti.");
     }
   };
 
@@ -58,8 +60,8 @@ export default function LoginPage() {
             <div style={{ display: "grid", gap: 12 }}>
               <p className="form-ok">Kamu login sebagai {userEmail}.</p>
               <Link href="/profile" className="btn btn-primary full"><UserCircle size={20} aria-hidden="true" /> Buka profilku</Link>
-              <button type="button" className="btn btn-outline full" onClick={() => void signOut()}>
-                <SignOut size={20} aria-hidden="true" /> Logout
+              <button type="button" className="btn btn-outline full" onClick={() => confirm({ title: "Keluar dari akun?", description: "Kamu perlu masuk lagi untuk memakai akun ini.", confirmLabel: "Keluar", loadingLabel: "Mengeluarkan...", icon: "logout", onConfirm: signOut })}>
+                <SignOut size={20} aria-hidden="true" /> Keluar
               </button>
             </div>
           ) : (

@@ -19,7 +19,7 @@ function CallbackInner() {
       const code = params.get("code");
       if (!supabase) {
         setState("error");
-        setMessage("Supabase belum disambungkan, jadi login belum bisa diselesaikan.");
+        setMessage("Login belum bisa diselesaikan. Coba lagi nanti.");
         return;
       }
       if (code) {

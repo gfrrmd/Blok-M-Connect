@@ -18,7 +18,7 @@ export async function GET(request: Request) {
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !serviceKey) {
     return NextResponse.json(
-      { error: "SUPABASE_SERVICE_ROLE_KEY belum diisi di Vercel, pembersihan file dilewati. Story tetap hilang dari tampilan setelah 24 jam." },
+      { error: "Pembersihan story belum tersedia." },
       { status: 503 },
     );
   }
@@ -45,6 +45,6 @@ export async function GET(request: Request) {
     .from("stories")
     .delete()
     .in("id", expired.map((s) => s.id));
-  if (deleteError) return NextResponse.json({ error: "File dibersihkan, baris database gagal dihapus." }, { status: 500 });
+  if (deleteError) return NextResponse.json({ error: "Pembersihan story belum selesai." }, { status: 500 });
   return NextResponse.json({ ok: true, deleted: expired.length, assetsDeleted });
 }

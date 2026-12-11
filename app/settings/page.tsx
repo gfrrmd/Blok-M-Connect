@@ -4,18 +4,41 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import {
-  ArrowLeft, BookmarkSimple, CaretRight, PencilSimple, ShieldCheck, SignIn, SignOut, Sparkle,
+  ArrowLeft, BookmarkSimple, CaretRight, PencilSimple, ShieldCheck, SignIn, SignOut, Sparkle, Trash,
 } from "@phosphor-icons/react";
 import { ThemeSetting } from "@/components/theme-toggle";
+import { useConfirm } from "@/components/confirm-dialog";
 import { useStore } from "@/lib/store";
 
 export default function SettingsPage() {
   const router = useRouter();
-  const { isAdmin, isDemoMode, onboarded, signOut, userEmail } = useStore();
+  const { deleteAvatar, isAdmin, isDemoMode, onboarded, profile, signOut, userEmail } = useStore();
+  const confirm = useConfirm();
 
-  const logout = async () => {
-    await signOut();
-    router.push("/login");
+  const removeAvatar = () => {
+    if (!profile.avatarUrl) return;
+    confirm({
+      title: "Hapus foto profil ini?",
+      description: "Foto profil akan dihapus dan diganti inisial namamu.",
+      confirmLabel: "Hapus",
+      loadingLabel: "Menghapus...",
+      icon: "trash",
+      onConfirm: deleteAvatar,
+    });
+  };
+
+  const logout = () => {
+    confirm({
+      title: "Keluar dari akun?",
+      description: "Kamu perlu masuk lagi untuk memakai akun ini.",
+      confirmLabel: "Keluar",
+      loadingLabel: "Mengeluarkan...",
+      icon: "logout",
+      onConfirm: async () => {
+        await signOut();
+        router.push("/login");
+      },
+    });
   };
 
   return (
@@ -24,7 +47,7 @@ export default function SettingsPage() {
       initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.22 }}
     >
       <header className="settings-topbar">
-        <Link href="/profile" className="icon-btn" aria-label="Kembali ke profil">
+        <Link href="/profile" className="icon-btn back-icon" aria-label="Kembali ke profil">
           <ArrowLeft size={24} aria-hidden="true" />
         </Link>
         <h1>Pengaturan</h1>
@@ -38,6 +61,18 @@ export default function SettingsPage() {
           <span className="spacer" />
           <CaretRight size={18} className="settings-chevron" aria-hidden="true" />
         </Link>
+        <button
+          type="button"
+          className="settings-row"
+          onClick={removeAvatar}
+          disabled={!profile.avatarUrl}
+          aria-disabled={!profile.avatarUrl}
+        >
+          <Trash size={23} aria-hidden="true" />
+          <span>Hapus foto profil</span>
+          <span className="spacer" />
+          {!profile.avatarUrl ? <small>Belum ada foto</small> : null}
+        </button>
         <Link href="/profile?tab=saved" className="settings-row">
           <BookmarkSimple size={23} aria-hidden="true" />
           <span>Saved</span>
@@ -84,7 +119,7 @@ export default function SettingsPage() {
         )}
       </div>
 
-      {isDemoMode ? <p className="settings-note">Mode demo. Data contoh, tersimpan lokal di browser ini.</p> : null}
+      {isDemoMode ? <p className="settings-note">Mode demo dengan data contoh.</p> : null}
     </motion.div>
   );
 }

@@ -10,7 +10,7 @@ import { Avatar } from "./ui";
 import { StoryViewer, useStoryGroups } from "./story-viewer";
 
 export function StoryStrip() {
-  const { profile } = useStore();
+  const { profile, profiles } = useStore();
   const groups = useStoryGroups();
   const [viewerUsername, setViewerUsername] = useState<string | null>(null);
   const ownGroup = groups.find((g) => g.username === profile.username);
@@ -55,7 +55,7 @@ export function StoryStrip() {
           >
             <span className={group.allViewed ? "story-ring viewed" : "story-ring"}>
               {group.stories[0].mediaType === "video" ? (
-                <span className="story-thumb-video"><Avatar name={group.displayName} size={54} /></span>
+                <span className="story-thumb-video"><Avatar name={group.displayName} size={54} src={profiles.find((person) => person.username === group.username)?.avatarUrl ? optimizedMediaUrl(profiles.find((person) => person.username === group.username)!.avatarUrl!, 200) : undefined} /></span>
               ) : (
                 <Image src={optimizedMediaUrl(group.stories[0].mediaUrl, 200)} alt="" width={160} height={160} />
               )}

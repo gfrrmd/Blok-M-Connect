@@ -369,3 +369,38 @@ alter table public.stories add column if not exists video_duration_seconds doubl
 alter table public.stories add column if not exists video_focus_x double precision check (video_focus_x is null or (video_focus_x >= 0 and video_focus_x <= 100));
 alter table public.stories add column if not exists video_focus_y double precision check (video_focus_y is null or (video_focus_y >= 0 and video_focus_y <= 100));
 alter table public.stories add column if not exists video_zoom double precision check (video_zoom is null or (video_zoom >= 1 and video_zoom <= 3));
+
+-- Caption postingan dan story opsional: boleh kosong atau satu karakter.
+alter table public.posts drop constraint if exists posts_caption_check;
+alter table public.posts drop constraint if exists posts_caption_length_check;
+alter table public.posts alter column caption set default '';
+alter table public.posts add constraint posts_caption_length_check check (char_length(caption) <= 500);
+alter table public.stories drop constraint if exists stories_caption_check;
+alter table public.stories drop constraint if exists stories_caption_length_check;
+alter table public.stories alter column caption set default '';
+alter table public.stories add constraint stories_caption_length_check check (char_length(caption) <= 120);
+
+-- Trimmer video: file sumber boleh lebih panjang, segmen terpilih dibatasi.
+alter table public.posts add column if not exists video_trim_start_seconds double precision check (video_trim_start_seconds is null or video_trim_start_seconds >= 0);
+alter table public.posts add column if not exists video_trim_end_seconds double precision check (video_trim_end_seconds is null or video_trim_end_seconds > 0);
+alter table public.stories add column if not exists video_trim_start_seconds double precision check (video_trim_start_seconds is null or video_trim_start_seconds >= 0);
+alter table public.stories add column if not exists video_trim_end_seconds double precision check (video_trim_end_seconds is null or video_trim_end_seconds > 0);
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'posts_video_trim_segment_check') then
+    alter table public.posts add constraint posts_video_trim_segment_check check (
+      (video_trim_start_seconds is null and video_trim_end_seconds is null)
+      or (video_trim_start_seconds is not null and video_trim_end_seconds is not null
+        and video_trim_end_seconds > video_trim_start_seconds
+        and video_trim_end_seconds - video_trim_start_seconds <= 60.25)
+    );
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'stories_video_trim_segment_check') then
+    alter table public.stories add constraint stories_video_trim_segment_check check (
+      (video_trim_start_seconds is null and video_trim_end_seconds is null)
+      or (video_trim_start_seconds is not null and video_trim_end_seconds is not null
+        and video_trim_end_seconds > video_trim_start_seconds
+        and video_trim_end_seconds - video_trim_start_seconds <= 15.25)
+    );
+  end if;
+end $$;

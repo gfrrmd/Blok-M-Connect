@@ -35,10 +35,10 @@ export interface CloudinaryUploadResult {
  * File tidak melewati Vercel, jadi tidak kena batas ukuran body serverless.
  */
 export async function uploadToCloudinary(file: File, folder: MediaFolder): Promise<CloudinaryUploadResult> {
-  if (!cloudinaryCloudName) throw new Error("Cloudinary belum disambungkan. Isi env Cloudinary di Vercel dulu.");
+  if (!cloudinaryCloudName) throw new Error("Upload media belum tersedia saat ini.");
   const supabase = getSupabase();
   const session = supabase ? (await supabase.auth.getSession()).data.session : null;
-  if (!session) throw new Error("Login dulu untuk upload media ke Cloudinary.");
+  if (!session) throw new Error("Login dulu untuk mengunggah media.");
 
   const signRes = await fetch("/api/cloudinary/sign", {
     method: "POST",
@@ -47,7 +47,7 @@ export async function uploadToCloudinary(file: File, folder: MediaFolder): Promi
   });
   if (!signRes.ok) {
     const body = (await signRes.json().catch(() => ({}))) as { error?: string };
-    throw new Error(body.error ?? "Server belum bisa memberi izin upload. Cek env Cloudinary di Vercel.");
+    throw new Error(body.error ?? "Upload media belum tersedia saat ini.");
   }
   const signed = (await signRes.json()) as { signature: string; timestamp: number; apiKey: string; folder: string };
 
@@ -63,7 +63,7 @@ export async function uploadToCloudinary(file: File, folder: MediaFolder): Promi
     method: "POST",
     body: form,
   });
-  if (!uploadRes.ok) throw new Error("Upload ke Cloudinary gagal. Cek koneksi dan ukuran file, lalu coba lagi.");
+  if (!uploadRes.ok) throw new Error("Upload media gagal. Cek koneksi dan ukuran file, lalu coba lagi.");
   const data = (await uploadRes.json()) as { secure_url: string; public_id: string };
   return { url: data.secure_url, publicId: data.public_id, resourceType };
 }

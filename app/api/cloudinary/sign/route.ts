@@ -6,7 +6,7 @@ const allowedFolders = new Set(["blok-m-connect/posts", "blok-m-connect/stories"
 export async function POST(request: Request) {
   if (!isCloudinaryServerConfigured()) {
     return NextResponse.json(
-      { error: "Cloudinary belum disambungkan di server. Isi env Cloudinary di Vercel, lalu redeploy." },
+      { error: "Upload media belum tersedia saat ini." },
       { status: 503 },
     );
   }
@@ -27,7 +27,7 @@ export async function POST(request: Request) {
   const body = (await request.json().catch(() => ({}))) as { folder?: string };
   const folder = body.folder ?? "";
   if (!allowedFolders.has(folder)) {
-    return NextResponse.json({ error: "Folder upload tidak dikenal." }, { status: 400 });
+    return NextResponse.json({ error: "Upload media tidak valid." }, { status: 400 });
   }
   const timestamp = Math.floor(Date.now() / 1000);
   const signature = signCloudinaryParams({ folder, timestamp });

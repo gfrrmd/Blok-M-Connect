@@ -35,7 +35,7 @@ create table if not exists public.posts (
   author_id uuid not null references public.profiles (id) on delete cascade,
   spot_id uuid references public.spots (id) on delete set null,
   category text not null check (category in ('Kuliner', 'Kopi', 'Thrift', 'Konser', 'Foto', 'Nongkrong')),
-  caption text not null check (char_length(caption) between 1 and 500),
+  caption text not null default '' check (char_length(caption) <= 500),
   image_url text,
   image_alt text not null default 'Foto postingan Blok M Connect',
   aspect_ratio double precision,
@@ -763,3 +763,28 @@ alter table public.stories add column if not exists video_duration_seconds doubl
 alter table public.stories add column if not exists video_focus_x double precision check (video_focus_x is null or (video_focus_x >= 0 and video_focus_x <= 100));
 alter table public.stories add column if not exists video_focus_y double precision check (video_focus_y is null or (video_focus_y >= 0 and video_focus_y <= 100));
 alter table public.stories add column if not exists video_zoom double precision check (video_zoom is null or (video_zoom >= 1 and video_zoom <= 3));
+
+-- Trimmer video: file sumber boleh lebih panjang, segmen terpilih dibatasi.
+alter table public.posts add column if not exists video_trim_start_seconds double precision check (video_trim_start_seconds is null or video_trim_start_seconds >= 0);
+alter table public.posts add column if not exists video_trim_end_seconds double precision check (video_trim_end_seconds is null or video_trim_end_seconds > 0);
+alter table public.stories add column if not exists video_trim_start_seconds double precision check (video_trim_start_seconds is null or video_trim_start_seconds >= 0);
+alter table public.stories add column if not exists video_trim_end_seconds double precision check (video_trim_end_seconds is null or video_trim_end_seconds > 0);
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'posts_video_trim_segment_check') then
+    alter table public.posts add constraint posts_video_trim_segment_check check (
+      (video_trim_start_seconds is null and video_trim_end_seconds is null)
+      or (video_trim_start_seconds is not null and video_trim_end_seconds is not null
+        and video_trim_end_seconds > video_trim_start_seconds
+        and video_trim_end_seconds - video_trim_start_seconds <= 60.25)
+    );
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'stories_video_trim_segment_check') then
+    alter table public.stories add constraint stories_video_trim_segment_check check (
+      (video_trim_start_seconds is null and video_trim_end_seconds is null)
+      or (video_trim_start_seconds is not null and video_trim_end_seconds is not null
+        and video_trim_end_seconds > video_trim_start_seconds
+        and video_trim_end_seconds - video_trim_start_seconds <= 15.25)
+    );
+  end if;
+end $$;

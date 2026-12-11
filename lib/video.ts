@@ -13,6 +13,9 @@ export interface VideoMetadata {
 
 export interface VideoFraming {
   durationSeconds?: number;
+  sourceDurationSeconds?: number;
+  trimStartSeconds?: number;
+  trimEndSeconds?: number;
   focusX: number;
   focusY: number;
   zoom: number;
@@ -69,25 +72,44 @@ export function readVideoMetadata(file: File): Promise<VideoMetadata> {
   });
 }
 
-export async function validateVideoDuration(
-  file: File,
+export function initialVideoSegment(sourceDurationSeconds: number, maxSeconds: number) {
+  const end = Math.min(sourceDurationSeconds, maxSeconds);
+  return { trimStartSeconds: 0, trimEndSeconds: end, durationSeconds: end };
+}
+
+export function normalizeVideoSegment(
+  sourceDurationSeconds: number,
   maxSeconds: number,
-  label: "postingan" | "story",
-): Promise<VideoMetadata> {
-  const metadata = await readVideoMetadata(file);
-  // Toleransi kecil untuk pembulatan metadata encoder, bukan untuk video yang jelas lebih panjang.
-  if (metadata.durationSeconds > maxSeconds + 0.25) {
-    throw new Error(
-      `Video ${label} maksimal ${maxSeconds} detik. Video ini ${formatVideoDuration(metadata.durationSeconds) ?? `${Math.ceil(metadata.durationSeconds)} detik`}, potong dulu lalu coba lagi.`,
-    );
+  start: number,
+  end: number,
+) {
+  const source = Math.max(0.1, sourceDurationSeconds || maxSeconds);
+  const minLength = Math.min(1, source);
+  let nextStart = Math.min(Math.max(0, start), Math.max(0, source - minLength));
+  let nextEnd = Math.min(Math.max(nextStart + minLength, end), source);
+  if (nextEnd - nextStart > maxSeconds) nextEnd = nextStart + maxSeconds;
+  if (nextEnd > source) {
+    nextEnd = source;
+    nextStart = Math.max(0, nextEnd - maxSeconds);
   }
-  return metadata;
+  return {
+    trimStartSeconds: nextStart,
+    trimEndSeconds: nextEnd,
+    durationSeconds: nextEnd - nextStart,
+  };
+}
+
+export function formatVideoTimestamp(seconds?: number | null): string {
+  if (!seconds || !Number.isFinite(seconds) || seconds <= 0) return "0:00";
+  const total = Math.round(seconds);
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
 }
 
 /** Poster diam dari Cloudinary; URL non-Cloudinary memakai frame video yang dijeda. */
-export function cloudinaryVideoPoster(url: string): string | undefined {
+export function cloudinaryVideoPoster(url: string, startSeconds = 0): string | undefined {
   if (!url.includes("res.cloudinary.com") || !url.includes("/video/upload/")) return undefined;
-  const transformed = url.replace("/video/upload/", "/video/upload/so_0,f_jpg,q_auto,w_640,c_limit/");
+  const offset = Math.max(0, Number.isFinite(startSeconds) ? startSeconds : 0).toFixed(2);
+  const transformed = url.replace("/video/upload/", `/video/upload/so_${offset},f_jpg,q_auto,w_640,c_limit/`);
   return transformed.replace(/\.(mp4|mov|webm|m4v)(\?.*)?$/i, ".jpg$2");
 }
 

@@ -23,7 +23,7 @@ export default function SpotDetailPage({ params }: { params: Promise<{ slug: str
 
   return (
     <motion.div className="page-shell" initial={{ opacity: 0, x: 18 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.32 }}>
-      <Link href="/community?tab=spots" className="btn btn-outline btn-small" style={{ marginBottom: 16 }}>
+      <Link href="/community?tab=spots" className="back-link" style={{ marginBottom: 8 }}>
         <ArrowLeft size={18} aria-hidden="true" /> Semua spot
       </Link>
       <section className="spot-hero">

@@ -10,6 +10,7 @@ import {
 import { useStore } from "@/lib/store";
 import { LogoMark, LogoWordmark } from "./ui";
 import { ReportProvider } from "./report-button";
+import { ConfirmProvider } from "./confirm-dialog";
 
 const nav = [
   { href: "/", label: "Home", icon: House },
@@ -176,6 +177,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const sidebarNav = isAdmin ? [...nav, { href: "/admin", label: "Admin", icon: ShieldCheck }] : nav;
 
   return (
+    <ConfirmProvider>
     <ReportProvider>
     <div className="app">
       <a className="skip-link" href="#main">Lewati ke konten utama</a>
@@ -282,5 +284,6 @@ export function Shell({ children }: { children: React.ReactNode }) {
       </AnimatePresence>
     </div>
     </ReportProvider>
+    </ConfirmProvider>
   );
 }

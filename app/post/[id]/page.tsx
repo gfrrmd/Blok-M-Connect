@@ -34,7 +34,7 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
     >
       <button
         type="button"
-        className="btn btn-outline btn-small"
+        className="back-link"
         style={{ marginBottom: 16 }}
         onClick={goBack}
       >

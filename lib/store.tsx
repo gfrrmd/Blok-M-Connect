@@ -79,10 +79,11 @@ interface Store {
   addComment: (postId: string, text: string) => void;
   toggleFollow: (username: string) => void;
   toggleRsvp: (eventId: string) => void;
-  createPost: (input: { caption: string; spotSlug: string; category: Category; image: string; file?: File | null; mentions?: string[]; aspectRatio?: number; music?: MusicTrack | null; videoDurationSeconds?: number; videoFocusX?: number; videoFocusY?: number; videoZoom?: number }) => Promise<void>;
+  createPost: (input: { caption: string; spotSlug: string; category: Category; image: string; file?: File | null; mentions?: string[]; aspectRatio?: number; music?: MusicTrack | null; videoDurationSeconds?: number; videoTrimStartSeconds?: number; videoTrimEndSeconds?: number; videoFocusX?: number; videoFocusY?: number; videoZoom?: number }) => Promise<void>;
   deleteOwnPost: (post: Post) => Promise<void>;
   updateProfile: (input: { displayName: string; username: string; bio: string; interests?: string[]; favoriteSpotSlug?: string }) => Promise<void>;
   uploadAvatar: (file: File) => Promise<void>;
+  deleteAvatar: () => Promise<void>;
   markAllNotificationsRead: () => void;
   signOut: () => Promise<void>;
   // Admin dan moderasi
@@ -110,7 +111,7 @@ interface Store {
   allStories: Story[];
   viewedStories: Set<string>;
   likedStories: Set<string>;
-  createStory: (input: { file?: File | null; previewUrl: string; mediaType: "image" | "video"; caption: string; spotSlug?: string; music?: MusicTrack | null; videoDurationSeconds?: number; videoFocusX?: number; videoFocusY?: number; videoZoom?: number }) => Promise<void>;
+  createStory: (input: { file?: File | null; previewUrl: string; mediaType: "image" | "video"; caption: string; spotSlug?: string; music?: MusicTrack | null; videoDurationSeconds?: number; videoTrimStartSeconds?: number; videoTrimEndSeconds?: number; videoFocusX?: number; videoFocusY?: number; videoZoom?: number }) => Promise<void>;
   viewStory: (story: Story) => void;
   toggleStoryLike: (story: Story) => void;
   deleteStory: (story: Story) => Promise<void>;
@@ -216,6 +217,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           role: p.role === "admin" ? "admin" : "member",
           status: p.status === "suspended" ? "suspended" : "active",
           avatarUrl: p.avatar_url ? String(p.avatar_url) : undefined,
+          avatarPublicId: p.avatar_public_id ? String(p.avatar_public_id) : undefined,
         }));
         setRemoteProfiles(mapped);
         const mine = mapped.find((p) => p.id === session?.user.id);
@@ -240,6 +242,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           mediaType: p.media_type === "video" ? "video" : "image",
           cloudinaryPublicId: p.cloudinary_public_id ? String(p.cloudinary_public_id) : undefined, music: musicFromRow(p), aspectRatio: typeof p.aspect_ratio === "number" ? p.aspect_ratio : undefined,
           videoDurationSeconds: typeof p.video_duration_seconds === "number" ? p.video_duration_seconds : undefined,
+          videoTrimStartSeconds: typeof p.video_trim_start_seconds === "number" ? p.video_trim_start_seconds : undefined,
+          videoTrimEndSeconds: typeof p.video_trim_end_seconds === "number" ? p.video_trim_end_seconds : undefined,
           videoFocusX: typeof p.video_focus_x === "number" ? p.video_focus_x : undefined,
           videoFocusY: typeof p.video_focus_y === "number" ? p.video_focus_y : undefined,
           videoZoom: typeof p.video_zoom === "number" ? p.video_zoom : undefined,
@@ -278,6 +282,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           cloudinaryPublicId: s.cloudinary_public_id ? String(s.cloudinary_public_id) : undefined,
           music: musicFromRow(s),
           videoDurationSeconds: typeof s.video_duration_seconds === "number" ? s.video_duration_seconds : undefined,
+          videoTrimStartSeconds: typeof s.video_trim_start_seconds === "number" ? s.video_trim_start_seconds : undefined,
+          videoTrimEndSeconds: typeof s.video_trim_end_seconds === "number" ? s.video_trim_end_seconds : undefined,
           videoFocusX: typeof s.video_focus_x === "number" ? s.video_focus_x : undefined,
           videoFocusY: typeof s.video_focus_y === "number" ? s.video_focus_y : undefined,
           videoZoom: typeof s.video_zoom === "number" ? s.video_zoom : undefined,
@@ -310,7 +316,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         }
       }
     } catch {
-      setDataError("Supabase belum bisa dibaca. Cek schema.sql dan env, atau lanjut pakai data contoh berlabel di bawah.");
+      setDataError("Data belum bisa dimuat. Kamu bisa lanjut melihat data contoh di bawah.");
     }
   }, []);
 
@@ -343,7 +349,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       return { ...p, role: mod.role ?? p.role ?? "member", status: mod.status ?? p.status ?? "active" };
     }), [persisted.profileMods]);
 
-  const profiles = useMemo(() => applyProfileMods(remoteProfiles ?? demoProfiles), [remoteProfiles, applyProfileMods]);
+  const profiles = useMemo(() => applyProfileMods(remoteProfiles ?? demoProfiles).map((person) =>
+    person.username === profile.username || person.id === profile.id
+      ? { ...person, displayName: profile.displayName, avatarUrl: profile.avatarUrl, avatarPublicId: profile.avatarPublicId }
+      : person,
+  ), [remoteProfiles, applyProfileMods, profile]);
 
   const allPosts = useMemo(() => {
     const base = remotePosts ?? demoPosts;
@@ -395,7 +405,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const remoteWrite = async (fn: (supabase: NonNullable<ReturnType<typeof getSupabase>>, uid: string) => PromiseLike<unknown>) => {
     const supabase = getSupabase();
     if (!supabase || !userId) return;
-    try { await fn(supabase, userId); } catch { showToast("Perubahan tersimpan lokal, tapi belum terkirim ke Supabase."); }
+    try { await fn(supabase, userId); } catch { showToast("Perubahan belum tersimpan. Coba lagi nanti."); }
   };
 
   const logAction = async (action: string, targetType: string, targetId: string, targetLabel: string, reason = "") => {
@@ -497,7 +507,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         ? s.from("event_rsvps").insert({ event_id: eventId, user_id: uid })
         : s.from("event_rsvps").delete().eq("event_id", eventId).eq("user_id", uid));
     },
-    createPost: async ({ caption, spotSlug, category, image, file, mentions, aspectRatio, music, videoDurationSeconds, videoFocusX, videoFocusY, videoZoom }) => {
+    createPost: async ({ caption, spotSlug, category, image, file, mentions, aspectRatio, music, videoDurationSeconds, videoTrimStartSeconds, videoTrimEndSeconds, videoFocusX, videoFocusY, videoZoom }) => {
       if (isSuspended) throw new Error("Akun kamu sedang dibatasi admin, jadi belum bisa posting. Hubungi admin komunitas kalau ini keliru.");
       const supabase = getSupabase();
       if (supabase && userId) {
@@ -512,7 +522,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         } else if (file) {
           const path = `${userId}/${Date.now()}-${file.name.replace(/[^a-zA-Z0-9.]/g, "-")}`;
           const upload = await supabase.storage.from("post-media").upload(path, file);
-          if (upload.error) throw new Error("Upload media gagal. Sambungkan Cloudinary (direkomendasikan) atau cek bucket post-media di Supabase.");
+          if (upload.error) throw new Error("Upload media gagal. Coba lagi nanti.");
           imageUrl = supabase.storage.from("post-media").getPublicUrl(path).data.publicUrl;
         }
         const spot = spots.find((s) => s.slug === spotSlug);
@@ -521,11 +531,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           image_alt: "Media postingan Blok M Connect", spot_id: spot && !spot.id.startsWith("spot-") ? spot.id : null,
           media_type: mediaType, cloudinary_public_id: publicId ?? null, aspect_ratio: aspectRatio ?? null, ...musicToRow(music),
           video_duration_seconds: mediaType === "video" ? videoDurationSeconds ?? null : null,
+          video_trim_start_seconds: mediaType === "video" ? videoTrimStartSeconds ?? 0 : null,
+          video_trim_end_seconds: mediaType === "video" ? videoTrimEndSeconds ?? videoDurationSeconds ?? null : null,
           video_focus_x: mediaType === "video" ? videoFocusX ?? 50 : null,
           video_focus_y: mediaType === "video" ? videoFocusY ?? 50 : null,
           video_zoom: mediaType === "video" ? videoZoom ?? 1 : null,
         });
-        if (error) throw new Error("Postingan belum terkirim ke Supabase. Cek tabel posts dan RLS, atau akunmu sedang dibatasi.");
+        if (error) throw new Error("Postingan belum terkirim. Coba lagi nanti atau cek status akunmu.");
         await loadRemote();
         return;
       }
@@ -536,7 +548,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         likes: 0, timeLabel: "Baru saja (lokal)", comments: [], mentions: mentions ?? [], demo: true,
         mediaType: file?.type.startsWith("video/") ? "video" : "image", status: "visible", aspectRatio: aspectRatio ?? 3 / 4,
         music: music ? sanitizeMusicTrack(music) : null,
-        videoDurationSeconds, videoFocusX, videoFocusY, videoZoom,
+        videoDurationSeconds, videoTrimStartSeconds, videoTrimEndSeconds, videoFocusX, videoFocusY, videoZoom,
       };
       setPersisted((prev) => ({ ...prev, localPosts: [post, ...prev.localPosts] }));
     },
@@ -546,7 +558,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         if (supabase) {
           await deleteCloudinaryAsset(post.cloudinaryPublicId, post.mediaType ?? "image");
           const { error } = await supabase.from("posts").delete().eq("id", post.id);
-          if (error) { showToast("Postingan gagal dihapus dari Supabase."); return; }
+          if (error) { showToast("Postingan gagal dihapus. Coba lagi nanti."); return; }
           await loadRemote();
         }
       } else {
@@ -581,8 +593,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         if (supabase) {
           await supabase.from("profiles").update({ avatar_url: uploaded.url, avatar_public_id: uploaded.publicId }).eq("id", userId);
         }
-        setPersisted((prev) => ({ ...prev, profile: { ...prev.profile, avatarUrl: uploaded.url } }));
-        showToast("Foto profil tersimpan di Cloudinary.");
+        setPersisted((prev) => ({ ...prev, profile: { ...prev.profile, avatarUrl: uploaded.url, avatarPublicId: uploaded.publicId } }));
+        showToast("Foto profil berhasil diperbarui.");
         return;
       }
       const reader = new FileReader();
@@ -591,10 +603,33 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         reader.onerror = () => reject(new Error("Foto gagal dibaca."));
         reader.readAsDataURL(file);
       });
-      setPersisted((prev) => ({ ...prev, profile: { ...prev.profile, avatarUrl: dataUrl } }));
+      setPersisted((prev) => ({ ...prev, profile: { ...prev.profile, avatarUrl: dataUrl, avatarPublicId: undefined } }));
       showToast(isSupabaseConfigured
-        ? "Foto profil tersimpan lokal. Sambungkan Cloudinary supaya tersimpan permanen."
-        : "Foto profil demo tersimpan lokal di browser ini.");
+        ? "Foto profil berhasil diperbarui."
+        : "Foto profil berhasil diperbarui.");
+    },
+    deleteAvatar: async () => {
+      if (!profile.avatarUrl) return;
+      if (isSupabaseConfigured && userId) {
+        const supabase = getSupabase();
+        if (!supabase) throw new Error("Foto profil belum bisa dihapus. Coba lagi nanti.");
+        // Hapus aset saat baris profil masih menunjuk kepadanya agar
+        // pemeriksaan kepemilikan di server tetap bisa memverifikasi pemilik.
+        await deleteCloudinaryAsset(profile.avatarPublicId, "image");
+        const { error } = await supabase
+          .from("profiles")
+          .update({ avatar_url: null, avatar_public_id: null })
+          .eq("id", userId);
+        if (error) throw new Error("Foto profil belum bisa dihapus. Coba lagi nanti.");
+        setRemoteProfiles((prev) => prev?.map((person) =>
+          person.id === userId ? { ...person, avatarUrl: undefined, avatarPublicId: undefined } : person,
+        ) ?? prev);
+      }
+      setPersisted((prev) => ({
+        ...prev,
+        profile: { ...prev.profile, avatarUrl: undefined, avatarPublicId: undefined },
+      }));
+      showToast("Foto profil dihapus.");
     },
     markAllNotificationsRead: () => setPersisted((prev) => ({ ...prev, readNotifications: demoNotifications.map((n) => n.id) })),
     signOut: async () => {
@@ -611,7 +646,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     isAdmin, isSuspended, demoAdminAvailable,
     enterDemoAdmin: () => {
       setPersisted((prev) => ({ ...prev, demoAdmin: true }));
-      showToast("Mode admin demo aktif. Semua data contoh dan tersimpan lokal.");
+      showToast("Mode admin demo aktif.");
     },
     exitDemoAdmin: () => {
       setPersisted((prev) => ({ ...prev, demoAdmin: false }));
@@ -621,7 +656,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     submitReport: async ({ targetType, targetId, targetLabel, reason, note }) => {
       if (isSupabaseConfigured && userId) {
         const supabase = getSupabase();
-        if (!supabase) throw new Error("Supabase belum tersambung.");
+        if (!supabase) throw new Error("Layanan belum tersedia. Coba lagi nanti.");
         const { error } = await supabase.from("reports").insert({
           reporter_id: userId, target_type: targetType, target_id: targetId,
           target_label: targetLabel, reason, note,
@@ -682,7 +717,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         if (supabase) {
           if (status === "removed") await deleteCloudinaryAsset(post.cloudinaryPublicId, post.mediaType ?? "image");
           const { error } = await supabase.from("posts").update({ status }).eq("id", post.id);
-          if (error) { showToast("Gagal mengubah status postingan di Supabase."); return; }
+          if (error) { showToast("Status postingan gagal diubah. Coba lagi nanti."); return; }
         }
         await logAction(status === "visible" ? "Menampilkan lagi postingan" : status === "hidden" ? "Menyembunyikan postingan" : "Menghapus postingan", "post", post.id, `@${post.username}: ${post.caption.slice(0, 60)}`);
         await loadRemote();
@@ -698,7 +733,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const supabase = getSupabase();
         if (supabase) {
           const { error } = await supabase.from("comments").update({ status }).eq("id", commentId);
-          if (error) { showToast("Gagal mengubah status komentar di Supabase."); return; }
+          if (error) { showToast("Status komentar gagal diubah. Coba lagi nanti."); return; }
         }
         await logAction(status === "visible" ? "Menampilkan lagi komentar" : status === "hidden" ? "Menyembunyikan komentar" : "Menghapus komentar", "comment", commentId, `@${comment.username}: ${comment.text.slice(0, 60)}`);
         await loadRemote();
@@ -717,7 +752,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const supabase = getSupabase();
         if (supabase) {
           const { error } = await supabase.from("profiles").update({ role }).eq("id", person.id);
-          if (error) { showToast("Gagal mengubah role di Supabase."); return; }
+          if (error) { showToast("Role pengguna gagal diubah. Coba lagi nanti."); return; }
         }
         await logAction(role === "admin" ? "Menjadikan admin" : "Mencabut admin", "profile", person.id, `@${person.username}`);
         await loadRemote();
@@ -739,7 +774,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const supabase = getSupabase();
         if (supabase) {
           const { error } = await supabase.from("profiles").update({ status }).eq("id", person.id);
-          if (error) { showToast("Gagal mengubah status user di Supabase."); return; }
+          if (error) { showToast("Status pengguna gagal diubah. Coba lagi nanti."); return; }
         }
         await logAction(status === "suspended" ? "Membatasi akun user" : "Mengaktifkan lagi akun user", "profile", person.id, `@${person.username}`);
         await loadRemote();
@@ -760,7 +795,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const res = existing
           ? await supabase.from("spots").update(payload).eq("id", existing.id)
           : await supabase.from("spots").insert({ ...payload, slug: slugify(input.name), tags: [], maps_url: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${input.name} Blok M Jakarta`)}` });
-        if (res.error) { showToast("Spot gagal disimpan ke Supabase."); return; }
+        if (res.error) { showToast("Spot gagal disimpan. Coba lagi nanti."); return; }
         await logAction(existing ? "Mengedit spot" : "Menambah spot", "spot", existing?.id ?? input.name, input.name);
         await loadRemote();
       } else {
@@ -781,7 +816,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const supabase = getSupabase();
         if (supabase) {
           const { error } = await supabase.from("spots").delete().eq("id", spot.id);
-          if (error) { showToast("Spot gagal dihapus dari Supabase."); return; }
+          if (error) { showToast("Spot gagal dihapus. Coba lagi nanti."); return; }
         }
         await logAction("Menghapus spot", "spot", spot.id, spot.name);
         await loadRemote();
@@ -805,7 +840,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const res = existing
           ? await supabase.from("events").update(payload).eq("id", existing.id)
           : await supabase.from("events").insert({ ...payload, organizer_id: userId });
-        if (res.error) { showToast("Event gagal disimpan ke Supabase."); return; }
+        if (res.error) { showToast("Event gagal disimpan. Coba lagi nanti."); return; }
         await logAction(existing ? "Mengedit event" : "Menambah event", "event", existing?.id ?? input.title, input.title);
         await loadRemote();
       } else {
@@ -826,7 +861,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const supabase = getSupabase();
         if (supabase) {
           const { error } = await supabase.from("events").delete().eq("id", event.id);
-          if (error) { showToast("Event gagal dihapus dari Supabase."); return; }
+          if (error) { showToast("Event gagal dihapus. Coba lagi nanti."); return; }
         }
         await logAction("Menghapus event", "event", event.id, event.title);
         await loadRemote();
@@ -848,7 +883,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const res = existing
           ? await supabase.from("circles").update(payload).eq("id", existing.id)
           : await supabase.from("circles").insert({ ...payload, slug: slugify(input.name) });
-        if (res.error) { showToast("Circle gagal disimpan ke Supabase."); return; }
+        if (res.error) { showToast("Circle gagal disimpan. Coba lagi nanti."); return; }
         await logAction(existing ? "Mengedit circle" : "Menambah circle", "circle", existing?.id ?? input.name, input.name);
         await loadRemote();
       } else {
@@ -865,7 +900,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const supabase = getSupabase();
         if (supabase) {
           const { error } = await supabase.from("circles").delete().eq("id", circle.id);
-          if (error) { showToast("Circle gagal dihapus dari Supabase."); return; }
+          if (error) { showToast("Circle gagal dihapus. Coba lagi nanti."); return; }
         }
         await logAction("Menghapus circle", "circle", circle.id, circle.name);
         await loadRemote();
@@ -880,13 +915,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     stories, allStories,
     viewedStories: new Set(persisted.viewedStories),
     likedStories: new Set(persisted.likedStories),
-    createStory: async ({ file, previewUrl, mediaType, caption, spotSlug, music, videoDurationSeconds, videoFocusX, videoFocusY, videoZoom }) => {
+    createStory: async ({ file, previewUrl, mediaType, caption, spotSlug, music, videoDurationSeconds, videoTrimStartSeconds, videoTrimEndSeconds, videoFocusX, videoFocusY, videoZoom }) => {
       if (isSuspended) throw new Error("Akun kamu sedang dibatasi admin, jadi belum bisa membuat story.");
       const supabase = getSupabase();
       if (supabase && userId) {
         if (!file) throw new Error("Pilih foto atau video dulu untuk story.");
         if (!isCloudinaryConfigured) {
-          throw new Error("Story butuh Cloudinary supaya storage Supabase tidak penuh. Sambungkan Cloudinary di Vercel dulu, panduannya ada di SETUP-MUDAH.md.");
+          throw new Error("Story belum tersedia saat ini.");
         }
         const uploaded = await uploadToCloudinary(file, "stories");
         const spot = spotSlug ? spots.find((s) => s.slug === spotSlug) : undefined;
@@ -895,11 +930,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           media_type: uploaded.resourceType, caption,
           spot_id: spot && !spot.id.startsWith("spot-") ? spot.id : null, ...musicToRow(music),
           video_duration_seconds: mediaType === "video" ? videoDurationSeconds ?? null : null,
+          video_trim_start_seconds: mediaType === "video" ? videoTrimStartSeconds ?? 0 : null,
+          video_trim_end_seconds: mediaType === "video" ? videoTrimEndSeconds ?? videoDurationSeconds ?? null : null,
           video_focus_x: mediaType === "video" ? videoFocusX ?? 50 : null,
           video_focus_y: mediaType === "video" ? videoFocusY ?? 50 : null,
           video_zoom: mediaType === "video" ? videoZoom ?? 1 : null,
         });
-        if (error) throw new Error("Story gagal terkirim ke Supabase. Cek tabel stories dan RLS.");
+        if (error) throw new Error("Story belum terkirim. Coba lagi nanti.");
         await loadRemote();
         return;
       }
@@ -909,7 +946,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         mediaUrl: previewUrl, mediaType, caption, spotSlug,
         createdAt: Date.now(), expiresAt: Date.now() + 24 * 3600_000, likes: 0, status: "visible", demo: true,
         music: music ? sanitizeMusicTrack(music) : null,
-        videoDurationSeconds, videoFocusX, videoFocusY, videoZoom,
+        videoDurationSeconds, videoTrimStartSeconds, videoTrimEndSeconds, videoFocusX, videoFocusY, videoZoom,
       };
       setPersisted((prev) => ({ ...prev, localStories: [story, ...prev.localStories] }));
     },
@@ -929,7 +966,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         if (supabase) {
           await deleteCloudinaryAsset(story.cloudinaryPublicId, story.mediaType);
           const { error } = await supabase.from("stories").delete().eq("id", story.id);
-          if (error) { showToast("Story gagal dihapus dari Supabase."); return; }
+          if (error) { showToast("Story gagal dihapus. Coba lagi nanti."); return; }
           await loadRemote();
         }
       } else {
@@ -947,7 +984,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         if (supabase) {
           if (status === "removed") await deleteCloudinaryAsset(story.cloudinaryPublicId, story.mediaType);
           const { error } = await supabase.from("stories").update({ status }).eq("id", story.id);
-          if (error) { showToast("Gagal mengubah status story di Supabase."); return; }
+          if (error) { showToast("Status story gagal diubah. Coba lagi nanti."); return; }
         }
         await logAction(status === "visible" ? "Menampilkan lagi story" : status === "hidden" ? "Menyembunyikan story" : "Menghapus story", "story", story.id, `@${story.username}: ${story.caption.slice(0, 60)}`);
         await loadRemote();

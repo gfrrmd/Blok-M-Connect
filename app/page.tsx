@@ -38,7 +38,7 @@ export default function HomePage() {
           {profiles.filter((p) => p.username !== "kamu").slice(0, 4).map((person) => (
             <div className="people-row" key={person.id}>
               <Link href={`/profile/${person.username}`} aria-label={`Profil ${person.displayName}`}>
-                <Avatar name={person.displayName} size={38} />
+                <Avatar name={person.displayName} size={38} src={person.avatarUrl || undefined} />
               </Link>
               <span>
                 <Link href={`/profile/${person.username}`}><strong>@{person.username}</strong></Link>

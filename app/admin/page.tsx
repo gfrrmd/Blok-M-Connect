@@ -12,6 +12,7 @@ import { categories, type Category, type Circle, type CommunityEvent, type Spot 
 import { optimizedMediaUrl } from "@/lib/cloudinary";
 import { useStore } from "@/lib/store";
 import { Avatar, EmptyState, PageShell } from "@/components/ui";
+import { useConfirm, type ConfirmOptions } from "@/components/confirm-dialog";
 
 type Tab = "ringkasan" | "laporan" | "postingan" | "komentar" | "story" | "user" | "spot" | "event" | "circle" | "log";
 
@@ -33,6 +34,7 @@ const statusLabel = (status?: string) =>
 
 export default function AdminPage() {
   const store = useStore();
+  const confirm = useConfirm();
   const {
     ready, isAdmin, demoAdminAvailable, enterDemoAdmin, exitDemoAdmin, userEmail, profile,
     reports, moderationActions, allPosts, profiles, spots, events, circles, allStories,
@@ -71,8 +73,8 @@ export default function AdminPage() {
           <h2>{userEmail ? "Akun kamu belum jadi admin" : "Login dulu sebagai admin"}</h2>
           <p className="muted">
             {userEmail
-              ? `Kamu login sebagai ${userEmail} dengan username @${profile.username}. Minta pemilik komunitas menjadikan akun ini admin, atau ikuti panduan "Jadikan diri kamu admin" di SETUP-MUDAH.md.`
-              : "Panel moderasi hanya bisa dibuka akun admin yang sudah login. Kalau kamu pemilik komunitas, login dulu, lalu jadikan akunmu admin lewat panduan di SETUP-MUDAH.md."}
+              ? `Kamu login sebagai ${userEmail} dengan username @${profile.username}. Minta pemilik komunitas menjadikan akun ini admin.`
+              : "Panel moderasi hanya bisa dibuka oleh akun admin yang sudah login."}
           </p>
           <div className="card-actions" style={{ justifyContent: "center" }}>
             {!userEmail ? (
@@ -86,16 +88,17 @@ export default function AdminPage() {
             ) : null}
           </div>
           {demoAdminAvailable ? (
-            <p className="muted">Mode demo belum tersambung Supabase, jadi panel admin bisa dicoba dengan data contoh berlabel dan tersimpan lokal di browser ini.</p>
+            <p className="muted">Kamu sedang memakai mode demo dengan data contoh.</p>
           ) : null}
         </section>
       </PageShell>
     );
   }
 
-  const confirmThen = (message: string, fn: () => void) => {
-    if (window.confirm(message)) fn();
-  };
+  const confirmThen = (
+    options: Omit<ConfirmOptions, "onConfirm">,
+    fn: () => void | Promise<void>,
+  ) => confirm({ ...options, onConfirm: fn });
 
   return (
     <PageShell
@@ -104,8 +107,8 @@ export default function AdminPage() {
       {demoAdminAvailable ? (
         <div className="banner" role="note">
           <span className="demo-dot" aria-hidden="true" />
-          <p>Mode admin demo: data contoh berlabel, semua aksi tersimpan lokal di browser ini. Sambungkan Supabase dan jadikan akunmu admin untuk moderasi data asli.</p>
-          <button type="button" className="btn btn-small btn-outline" onClick={exitDemoAdmin}>Keluar demo</button>
+          <p>Mode admin demo dengan data contoh.</p>
+          <button type="button" className="btn btn-small btn-outline" onClick={() => confirm({ title: "Keluar dari mode demo?", description: "Kamu akan kembali ke tampilan biasa.", confirmLabel: "Keluar", loadingLabel: "Memproses...", icon: "logout", onConfirm: exitDemoAdmin })}>Keluar demo</button>
         </div>
       ) : null}
 
@@ -169,7 +172,7 @@ export default function AdminPage() {
                   <p className="muted">Tidak ada laporan terbuka. Komunitas lagi aman.</p>
                 )}
                 <p className="muted" style={{ marginBottom: 0 }}>
-                  Story hilang dari tampilan setelah 24 jam. File medianya dibersihkan cron harian dari Cloudinary.
+                  Story hilang dari tampilan setelah 24 jam.
                 </p>
               </section>
             </>
@@ -203,9 +206,21 @@ export default function AdminPage() {
                           type="button" className="btn btn-outline btn-small"
                           onClick={() => confirmThen(
                             report.targetType === "profile"
-                              ? "Batasi akun ini? Dia tidak bisa posting dan berkomentar."
-                              : "Hapus konten ini permanen? File medianya juga dihapus dari Cloudinary.",
-                            () => void store.resolveReport(report, "delete"),
+                              ? {
+                                  title: "Batasi akun ini?",
+                                  description: "Akun ini tidak bisa posting dan berkomentar.",
+                                  confirmLabel: "Batasi akun",
+                                  loadingLabel: "Memproses...",
+                                  icon: "shield",
+                                }
+                              : {
+                                  title: "Hapus konten ini?",
+                                  description: "Konten akan dihapus permanen dan tidak bisa dikembalikan.",
+                                  confirmLabel: "Hapus",
+                                  loadingLabel: "Menghapus...",
+                                  icon: "trash",
+                                },
+                            () => store.resolveReport(report, "delete"),
                           )}
                         >
                           <Trash size={17} aria-hidden="true" /> {report.targetType === "profile" ? "Batasi akun" : "Hapus konten"}
@@ -240,7 +255,7 @@ export default function AdminPage() {
                       <strong>@{post.username}</strong>
                       <span className={post.status === "visible" ? "status-pill ok" : "status-pill warn"}>{statusLabel(post.status)}</span>
                     </div>
-                    <p style={{ margin: 0 }}>{post.caption}</p>
+                    <p style={{ margin: 0 }}>{post.caption || "Tanpa caption"}</p>
                     <p className="muted" style={{ margin: 0 }}>{post.category} · {post.timeLabel}{post.demo ? " · contoh" : ""}</p>
                     <div className="card-actions">
                       {post.status !== "visible" ? (
@@ -255,7 +270,7 @@ export default function AdminPage() {
                       {post.status !== "removed" ? (
                         <button
                           type="button" className="btn btn-outline btn-small"
-                          onClick={() => confirmThen("Hapus postingan ini permanen? File medianya juga dihapus dari Cloudinary.", () => void store.adminSetPostStatus(post, "removed"))}
+                          onClick={() => confirmThen({ title: "Hapus postingan ini?", description: "Postingan akan dihapus permanen dan tidak bisa dikembalikan.", confirmLabel: "Hapus", loadingLabel: "Menghapus...", icon: "trash" }, () => store.adminSetPostStatus(post, "removed"))}
                         >
                           <Trash size={17} aria-hidden="true" /> Hapus
                         </button>
@@ -293,7 +308,7 @@ export default function AdminPage() {
                     {comment.status !== "removed" ? (
                       <button
                         type="button" className="btn btn-outline btn-small"
-                        onClick={() => confirmThen("Hapus komentar ini permanen?", () => void store.adminSetCommentStatus(post.id, comment.id, "removed"))}
+                        onClick={() => confirmThen({ title: "Hapus komentar ini?", description: "Komentar akan dihapus permanen dan tidak bisa dikembalikan.", confirmLabel: "Hapus", loadingLabel: "Menghapus...", icon: "trash" }, () => store.adminSetCommentStatus(post.id, comment.id, "removed"))}
                       >
                         <Trash size={17} aria-hidden="true" /> Hapus
                       </button>
@@ -339,7 +354,7 @@ export default function AdminPage() {
                       {story.status !== "removed" ? (
                         <button
                           type="button" className="btn btn-outline btn-small"
-                          onClick={() => confirmThen("Hapus story ini? File medianya juga dihapus dari Cloudinary.", () => void store.adminSetStoryStatus(story, "removed"))}
+                          onClick={() => confirmThen({ title: "Hapus story ini?", description: "Story akan dihapus permanen dan tidak bisa dikembalikan.", confirmLabel: "Hapus", loadingLabel: "Menghapus...", icon: "trash" }, () => store.adminSetStoryStatus(story, "removed"))}
                         >
                           <Trash size={17} aria-hidden="true" /> Hapus
                         </button>
@@ -379,7 +394,7 @@ export default function AdminPage() {
                         ) : (
                           <button
                             type="button" className="btn btn-outline btn-small"
-                            onClick={() => confirmThen(`Batasi @${person.username}? Dia tidak bisa posting, komentar, dan membuat story.`, () => void store.adminSetUserStatus(person, "suspended"))}
+                            onClick={() => confirmThen({ title: `Batasi @${person.username}?`, description: "Akun ini tidak bisa posting, komentar, dan membuat story.", confirmLabel: "Batasi akun", loadingLabel: "Memproses...", icon: "shield" }, () => store.adminSetUserStatus(person, "suspended"))}
                           >
                             <ShieldSlash size={17} aria-hidden="true" /> Batasi akun
                           </button>
@@ -387,14 +402,14 @@ export default function AdminPage() {
                         {person.role === "admin" ? (
                           <button
                             type="button" className="btn btn-outline btn-small"
-                            onClick={() => confirmThen(`Cabut admin @${person.username}?`, () => void store.adminSetUserRole(person, "member"))}
+                            onClick={() => confirmThen({ title: `Cabut admin @${person.username}?`, description: "Akun ini tidak lagi bisa membuka panel admin.", confirmLabel: "Cabut admin", loadingLabel: "Memproses...", icon: "shield" }, () => store.adminSetUserRole(person, "member"))}
                           >
                             <ShieldSlash size={17} aria-hidden="true" /> Cabut admin
                           </button>
                         ) : (
                           <button
                             type="button" className="btn btn-primary btn-small"
-                            onClick={() => confirmThen(`Jadikan @${person.username} admin? Dia bisa moderasi semua konten dan user.`, () => void store.adminSetUserRole(person, "admin"))}
+                            onClick={() => confirmThen({ title: `Jadikan @${person.username} admin?`, description: "Akun ini bisa memoderasi semua konten dan pengguna.", confirmLabel: "Jadikan admin", loadingLabel: "Memproses...", icon: "shield" }, () => store.adminSetUserRole(person, "admin"))}
                           >
                             <ShieldCheck size={17} weight="fill" aria-hidden="true" /> Jadikan admin
                           </button>
@@ -450,7 +465,7 @@ export default function AdminPage() {
                       <button type="button" className="btn btn-outline btn-small" onClick={() => setSpotForm({ existing: spot, name: spot.name, area: spot.area, description: spot.description, hours: spot.hours })}>
                         <PencilSimple size={16} aria-hidden="true" /> Edit
                       </button>
-                      <button type="button" className="btn btn-outline btn-small" onClick={() => confirmThen(`Hapus spot ${spot.name}? Postingan di spot ini tetap ada, hanya tag spotnya lepas.`, () => void store.adminDeleteSpot(spot))}>
+                      <button type="button" className="btn btn-outline btn-small" onClick={() => confirmThen({ title: `Hapus spot ${spot.name}?`, description: "Postingan di spot ini tetap ada, hanya tag spotnya yang dilepas.", confirmLabel: "Hapus", loadingLabel: "Menghapus...", icon: "trash" }, () => store.adminDeleteSpot(spot))}>
                         <Trash size={16} aria-hidden="true" /> Hapus
                       </button>
                     </div>
@@ -514,7 +529,7 @@ export default function AdminPage() {
                       <button type="button" className="btn btn-outline btn-small" onClick={() => setEventForm({ existing: event, title: event.title, description: event.description, spotSlug: event.spotSlug, dateLabel: event.dateLabel, timeLabel: event.timeLabel, startsAt: "" })}>
                         <PencilSimple size={16} aria-hidden="true" /> Edit
                       </button>
-                      <button type="button" className="btn btn-outline btn-small" onClick={() => confirmThen(`Hapus event ${event.title}?`, () => void store.adminDeleteEvent(event))}>
+                      <button type="button" className="btn btn-outline btn-small" onClick={() => confirmThen({ title: `Hapus event ${event.title}?`, description: "Event akan dihapus permanen dan tidak bisa dikembalikan.", confirmLabel: "Hapus", loadingLabel: "Menghapus...", icon: "trash" }, () => store.adminDeleteEvent(event))}>
                         <Trash size={16} aria-hidden="true" /> Hapus
                       </button>
                     </div>
@@ -575,7 +590,7 @@ export default function AdminPage() {
                       <button type="button" className="btn btn-outline btn-small" onClick={() => setCircleForm({ existing: circle, name: circle.name, interest: circle.interest, description: circle.description, category: circle.category, spotSlug: circle.spotSlug })}>
                         <PencilSimple size={16} aria-hidden="true" /> Edit
                       </button>
-                      <button type="button" className="btn btn-outline btn-small" onClick={() => confirmThen(`Hapus circle ${circle.name}? Anggotanya akan lepas dari circle ini.`, () => void store.adminDeleteCircle(circle))}>
+                      <button type="button" className="btn btn-outline btn-small" onClick={() => confirmThen({ title: `Hapus circle ${circle.name}?`, description: "Circle akan dihapus permanen dan anggotanya akan dilepas.", confirmLabel: "Hapus", loadingLabel: "Menghapus...", icon: "trash" }, () => store.adminDeleteCircle(circle))}>
                         <Trash size={16} aria-hidden="true" /> Hapus
                       </button>
                     </div>

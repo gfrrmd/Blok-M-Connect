@@ -13,7 +13,8 @@ import { VideoEditor } from "@/components/video-media";
 import {
   MAX_STORY_VIDEO_SECONDS,
   defaultVideoFraming,
-  validateVideoDuration,
+  initialVideoSegment,
+  readVideoMetadata,
   type VideoFraming,
 } from "@/lib/video";
 
@@ -42,13 +43,13 @@ export default function CreateStoryPage() {
     if (selected.type.startsWith("video/")) {
       setValidatingVideo(true);
       try {
-        const metadata = await validateVideoDuration(selected, MAX_STORY_VIDEO_SECONDS, "story");
+        const metadata = await readVideoMetadata(selected);
         cropPendingRef.current = null;
         setCropSrc("");
         setFile(selected);
         setMediaType("video");
         setPreview(URL.createObjectURL(selected));
-        setVideoFraming({ ...defaultVideoFraming, durationSeconds: metadata.durationSeconds });
+        setVideoFraming({ ...defaultVideoFraming, sourceDurationSeconds: metadata.durationSeconds, ...initialVideoSegment(metadata.durationSeconds, MAX_STORY_VIDEO_SECONDS) });
       } catch (err) {
         setError(err instanceof Error ? err.message : "Video belum bisa dibaca. Coba file lain.");
       } finally {
@@ -79,6 +80,8 @@ export default function CreateStoryPage() {
         file: finalFile, previewUrl: finalPreview, mediaType, caption: caption.trim(),
         spotSlug: spotSlug || undefined, music,
         videoDurationSeconds: mediaType === "video" ? videoFraming.durationSeconds : undefined,
+        videoTrimStartSeconds: mediaType === "video" ? videoFraming.trimStartSeconds : undefined,
+        videoTrimEndSeconds: mediaType === "video" ? videoFraming.trimEndSeconds : undefined,
         videoFocusX: mediaType === "video" ? videoFraming.focusX : undefined,
         videoFocusY: mediaType === "video" ? videoFraming.focusY : undefined,
         videoZoom: mediaType === "video" ? videoFraming.zoom : undefined,
@@ -118,7 +121,7 @@ export default function CreateStoryPage() {
         {!isDemoMode && userEmail && !cloudinaryConfigured ? (
           <p className="banner story-create-alert" role="note">
             <ClockCountdown size={20} weight="duotone" aria-hidden="true" />
-            <span>Story butuh Cloudinary. Admin perlu menyambungkannya dulu, panduannya di SETUP-MUDAH.md.</span>
+            <span>Story belum tersedia saat ini.</span>
           </p>
         ) : null}
 
@@ -142,6 +145,7 @@ export default function CreateStoryPage() {
                 aspect={STORY_ASPECT}
                 options={[{ label: "9:16", aspect: STORY_ASPECT }]}
                 framing={videoFraming}
+                maxSegmentSeconds={MAX_STORY_VIDEO_SECONDS}
                 onFramingChange={setVideoFraming}
                 onReplace={() => fileRef.current?.click()}
                 compact
@@ -159,7 +163,7 @@ export default function CreateStoryPage() {
             <button type="button" className="story-create-empty" onClick={() => fileRef.current?.click()}>
               <ImageSquare size={48} weight="duotone" color="currentColor" aria-hidden="true" />
               <strong>{validatingVideo ? "Mengecek video..." : "Pilih foto atau video"}</strong>
-              <span>Video maksimal 15 detik. Hilang setelah 24 jam.</span>
+              <span>Pilih potongan video maksimal 15 detik. Hilang setelah 24 jam.</span>
             </button>
           )}
           <input
@@ -176,7 +180,7 @@ export default function CreateStoryPage() {
             <span className="story-create-field">
               <input
                 id="story-caption" value={caption} onChange={(e) => setCaption(e.target.value)}
-                maxLength={120} placeholder="Tulis caption"
+                maxLength={120} placeholder="Tulis caption (opsional)"
               />
               <small aria-hidden="true">{caption.length}/120</small>
             </span>
@@ -196,7 +200,7 @@ export default function CreateStoryPage() {
         </div>
 
         {error ? <p className="form-error story-create-alert" role="alert">{error}</p> : null}
-        {isDemoMode && !cropSrc ? <p className="story-create-note">Mode demo: story tersimpan lokal.</p> : null}
+        {isDemoMode && !cropSrc ? <p className="story-create-note">Mode demo.</p> : null}
       </form>
     </motion.div>
   );

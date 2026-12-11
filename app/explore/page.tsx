@@ -62,6 +62,8 @@ function ExploreInner() {
                       src={post.image}
                       alt={post.imageAlt}
                       durationSeconds={post.videoDurationSeconds}
+                      trimStartSeconds={post.videoTrimStartSeconds}
+                      trimEndSeconds={post.videoTrimEndSeconds}
                       framing={{ focusX: post.videoFocusX, focusY: post.videoFocusY, zoom: post.videoZoom }}
                     />
                   ) : (

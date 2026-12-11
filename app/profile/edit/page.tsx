@@ -74,7 +74,7 @@ function EditProfileForm() {
       initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.22 }}
     >
       <header className="edit-profile-topbar">
-        <Link href="/profile" className="edit-profile-back" aria-label="Kembali ke profil">
+        <Link href="/profile" className="edit-profile-back back-icon" aria-label="Kembali ke profil">
           <ArrowLeft size={24} aria-hidden="true" />
         </Link>
         <h1>Edit profil</h1>

@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
-import { Play, SpeakerHigh, SpeakerSlash, UploadSimple } from "@phosphor-icons/react";
+import { useCallback, useEffect, useId, useRef, useState, type RefObject } from "react";
+import { Pause, Play, SpeakerHigh, SpeakerSlash, UploadSimple } from "@phosphor-icons/react";
 import {
   cloudinaryVideoPoster,
   formatVideoDuration,
+  formatVideoTimestamp,
+  normalizeVideoSegment,
   videoFramingStyle,
   type VideoFraming,
 } from "@/lib/video";
@@ -15,15 +17,51 @@ export interface VideoRatioOption {
   aspect: number;
 }
 
+/** Paksa playback hanya di segmen terpilih dan loop kembali ke awal segmen. */
+export function useVideoSegment(
+  videoRef: RefObject<HTMLVideoElement | null>,
+  startSeconds?: number,
+  endSeconds?: number,
+) {
+  const start = Math.max(0, startSeconds ?? 0);
+  const end = endSeconds && endSeconds > start ? endSeconds : undefined;
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    const seekToStart = () => {
+      if (video.currentTime < start || (end && video.currentTime >= end)) {
+        try { video.currentTime = start; } catch { /* metadata belum siap */ }
+      }
+    };
+    const onTimeUpdate = () => {
+      if (end && video.currentTime >= end - 0.03) {
+        try { video.currentTime = start; } catch { /* abaikan */ }
+        if (!video.paused) void video.play().catch(() => undefined);
+      }
+    };
+    video.addEventListener("loadedmetadata", seekToStart);
+    video.addEventListener("play", seekToStart);
+    video.addEventListener("timeupdate", onTimeUpdate);
+    if (video.readyState >= 1) seekToStart();
+    return () => {
+      video.removeEventListener("loadedmetadata", seekToStart);
+      video.removeEventListener("play", seekToStart);
+      video.removeEventListener("timeupdate", onTimeUpdate);
+    };
+  }, [videoRef, start, end]);
+}
+
 /**
- * Editor video ringan: rasio sama seperti foto, geser untuk fokus,
- * slider untuk zoom. Hasilnya disimpan sebagai framing, file asli tidak diubah.
+ * Editor video: rasio, fokus/zoom, dan trimmer segmen langsung di web.
+ * File sumber tidak diubah; yang disimpan hanya awal dan akhir segmen.
  */
 export function VideoEditor({
   src,
   aspect,
   options,
   framing,
+  maxSegmentSeconds,
   onAspectChange,
   onFramingChange,
   onReplace,
@@ -33,6 +71,7 @@ export function VideoEditor({
   aspect: number;
   options: VideoRatioOption[];
   framing: VideoFraming;
+  maxSegmentSeconds: number;
   onAspectChange?: (aspect: number) => void;
   onFramingChange: (framing: VideoFraming) => void;
   onReplace: () => void;
@@ -43,15 +82,75 @@ export function VideoEditor({
   const { muted, toggleMute, registerVideoCandidate, unregisterVideoCandidate } = useMusic();
   const reactId = useId().replace(/[^a-zA-Z0-9]/g, "");
   const candidateKey = `video-editor-${reactId}`;
+  const [playing, setPlaying] = useState(true);
+  const [playhead, setPlayhead] = useState(framing.trimStartSeconds ?? 0);
+  const sourceDuration = Math.max(
+    framing.sourceDurationSeconds ?? framing.trimEndSeconds ?? framing.durationSeconds ?? maxSegmentSeconds,
+    0.1,
+  );
+  const segment = normalizeVideoSegment(
+    sourceDuration,
+    maxSegmentSeconds,
+    framing.trimStartSeconds ?? 0,
+    framing.trimEndSeconds ?? Math.min(sourceDuration, maxSegmentSeconds),
+  );
+  const start = segment.trimStartSeconds;
+  const end = segment.trimEndSeconds;
+  const selectedDuration = segment.durationSeconds;
+
+  useVideoSegment(videoRef, start, end);
 
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
-    registerVideoCandidate(candidateKey, video, 1, 2);
+    registerVideoCandidate(candidateKey, video, playing ? 1 : 0, 2);
     return () => unregisterVideoCandidate(candidateKey);
-  }, [candidateKey, registerVideoCandidate, src, unregisterVideoCandidate]);
+  }, [candidateKey, playing, registerVideoCandidate, src, unregisterVideoCandidate]);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    const update = () => setPlayhead(video.currentTime);
+    video.addEventListener("timeupdate", update);
+    return () => video.removeEventListener("timeupdate", update);
+  }, [src]);
 
   const clampFocus = (value: number) => Math.min(100, Math.max(0, value));
+
+  const updateSegment = useCallback((nextStart: number, nextEnd: number, seekTo?: number) => {
+    const next = normalizeVideoSegment(sourceDuration, maxSegmentSeconds, nextStart, nextEnd);
+    onFramingChange({
+      ...framing,
+      sourceDurationSeconds: sourceDuration,
+      trimStartSeconds: next.trimStartSeconds,
+      trimEndSeconds: next.trimEndSeconds,
+      durationSeconds: next.durationSeconds,
+    });
+    const video = videoRef.current;
+    if (video) {
+      try { video.currentTime = seekTo ?? next.trimStartSeconds; } catch { /* abaikan */ }
+      setPlayhead(seekTo ?? next.trimStartSeconds);
+      setPlaying(true);
+      void video.play().catch(() => undefined);
+    }
+  }, [framing, maxSegmentSeconds, onFramingChange, sourceDuration]);
+
+  const togglePlay = () => {
+    const video = videoRef.current;
+    if (!video) return;
+    if (video.paused) {
+      if (video.currentTime < start || video.currentTime >= end) video.currentTime = start;
+      setPlaying(true);
+      void video.play().catch(() => undefined);
+    } else {
+      video.pause();
+      setPlaying(false);
+    }
+  };
+
+  const startPercent = (start / sourceDuration) * 100;
+  const endPercent = (end / sourceDuration) * 100;
+  const playheadPercent = Math.min(100, Math.max(0, (playhead / sourceDuration) * 100));
 
   return (
     <div className={compact ? "video-editor compact" : "video-editor"}>
@@ -88,7 +187,6 @@ export function VideoEditor({
           const drag = dragRef.current;
           if (!drag || drag.id !== event.pointerId) return;
           const rect = event.currentTarget.getBoundingClientRect();
-          // Menggeser video ke kanan berarti fokus bergerak ke kiri frame.
           onFramingChange({
             ...framing,
             focusX: clampFocus(drag.focusX - ((event.clientX - drag.x) / Math.max(rect.width, 1)) * 100),
@@ -103,14 +201,15 @@ export function VideoEditor({
           src={src}
           autoPlay
           muted={muted}
-          loop
           playsInline
           preload="auto"
           draggable={false}
           style={videoFramingStyle(framing)}
           aria-label="Preview video, geser untuk mengatur posisi"
+          onPlay={() => setPlaying(true)}
+          onPause={() => setPlaying(false)}
         />
-        <span className="video-editor-hint">Geser untuk atur posisi</span>
+        <span className="video-editor-hint">Geser posisi</span>
         <button
           type="button"
           className="post-mute-btn video-editor-mute"
@@ -123,6 +222,59 @@ export function VideoEditor({
             ? <SpeakerSlash size={18} weight="fill" aria-hidden="true" />
             : <SpeakerHigh size={18} weight="fill" aria-hidden="true" />}
         </button>
+      </div>
+
+      <div className="video-trimmer" data-no-swipe>
+        <div className="video-trimmer-head">
+          <button
+            type="button"
+            className="video-trimmer-play"
+            onClick={togglePlay}
+            aria-label={playing ? "Jeda preview segmen" : "Putar preview segmen"}
+          >
+            {playing
+              ? <Pause size={15} weight="fill" aria-hidden="true" />
+              : <Play size={15} weight="fill" aria-hidden="true" />}
+          </button>
+          <span className="video-trimmer-label">Potong video</span>
+          <span className="video-trimmer-time">
+            {formatVideoTimestamp(start)}–{formatVideoTimestamp(end)} · {formatVideoDuration(selectedDuration)}
+          </span>
+        </div>
+        <div
+          className="video-trimmer-track"
+          style={{
+            "--trim-start": `${startPercent}%`,
+            "--trim-end": `${endPercent}%`,
+            "--trim-playhead": `${playheadPercent}%`,
+          } as React.CSSProperties}
+        >
+          <span className="video-trimmer-selection" aria-hidden="true" />
+          <span className="video-trimmer-playhead" aria-hidden="true" />
+          <input
+            type="range"
+            min="0"
+            max={sourceDuration}
+            step="0.1"
+            value={start}
+            aria-label="Awal potongan video"
+            onChange={(event) => updateSegment(Number(event.target.value), end)}
+          />
+          <input
+            type="range"
+            min="0"
+            max={sourceDuration}
+            step="0.1"
+            value={end}
+            aria-label="Akhir potongan video"
+            onChange={(event) => updateSegment(start, Number(event.target.value), Math.max(start, Number(event.target.value) - 2))}
+          />
+        </div>
+        <div className="video-trimmer-scale" aria-hidden="true">
+          <span>0:00</span>
+          <span>maks {maxSegmentSeconds} detik</span>
+          <span>{formatVideoTimestamp(sourceDuration)}</span>
+        </div>
       </div>
 
       <div className="video-editor-controls">
@@ -146,21 +298,27 @@ export function VideoEditor({
   );
 }
 
-/** Thumbnail grid selalu diam: poster/frame pertama, ikon video, dan durasi. */
+/** Thumbnail grid selalu diam: frame awal segmen, ikon video, dan durasi segmen. */
 export function VideoThumbnail({
   src,
   alt,
   durationSeconds,
+  trimStartSeconds = 0,
+  trimEndSeconds,
   framing,
 }: {
   src: string;
   alt: string;
   durationSeconds?: number;
+  trimStartSeconds?: number;
+  trimEndSeconds?: number;
   framing?: Partial<VideoFraming> | null;
 }) {
   const [loadedDuration, setLoadedDuration] = useState<number | undefined>(durationSeconds);
-  const poster = cloudinaryVideoPoster(src);
-  const duration = formatVideoDuration(durationSeconds ?? loadedDuration);
+  const segmentDuration = durationSeconds
+    ?? (trimEndSeconds && trimEndSeconds > trimStartSeconds ? trimEndSeconds - trimStartSeconds : loadedDuration);
+  const poster = cloudinaryVideoPoster(src, trimStartSeconds + 0.1);
+  const duration = formatVideoDuration(segmentDuration);
 
   return (
     <span className="video-thumbnail">
@@ -179,9 +337,15 @@ export function VideoThumbnail({
           onLoadedMetadata={(event) => {
             const video = event.currentTarget;
             video.pause();
-            if (Number.isFinite(video.duration)) setLoadedDuration(video.duration);
-            // Frame sedikit setelah awal biasanya bukan frame hitam.
-            try { video.currentTime = Math.min(0.1, Math.max(0, video.duration - 0.05)); } catch { /* abaikan */ }
+            if (Number.isFinite(video.duration) && !durationSeconds && !trimEndSeconds) {
+              setLoadedDuration(video.duration);
+            }
+            try {
+              video.currentTime = Math.min(
+                trimStartSeconds + 0.1,
+                Math.max(0, video.duration - 0.05),
+              );
+            } catch { /* abaikan */ }
           }}
           onSeeked={(event) => event.currentTarget.pause()}
         />
