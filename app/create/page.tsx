@@ -103,8 +103,9 @@ function CreateInner() {
         videoFocusY: file?.type.startsWith("video/") ? videoFraming.focusY : undefined,
         videoZoom: file?.type.startsWith("video/") ? videoFraming.zoom : undefined,
       });
-      showToast(userEmail && !isDemoMode ? "Postingan berhasil dibagikan." : "Postingan berhasil dibagikan.");
-      router.push("/profile");
+      showToast("Postingan berhasil dibagikan.");
+      router.push("/");
+      router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Postingan gagal dikirim. Coba lagi.");
     } finally {

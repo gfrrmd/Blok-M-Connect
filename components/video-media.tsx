@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type RefObject } from "react";
 import { Pause, Play, SpeakerHigh, SpeakerSlash, UploadSimple } from "@phosphor-icons/react";
 import {
   cloudinaryVideoPoster,
@@ -35,7 +35,7 @@ export function useVideoSegment(
       }
     };
     const onTimeUpdate = () => {
-      if (end && video.currentTime >= end - 0.03) {
+      if (!video.paused && end && video.currentTime >= end - 0.03) {
         try { video.currentTime = start; } catch { /* abaikan */ }
         if (!video.paused) void video.play().catch(() => undefined);
       }
@@ -84,6 +84,7 @@ export function VideoEditor({
   const reactId = useId().replace(/[^a-zA-Z0-9]/g, "");
   const candidateKey = `video-editor-${reactId}`;
   const [playing, setPlaying] = useState(true);
+  const desiredPlayingRef = useRef(true);
   const sourceDuration = Math.max(
     framing.sourceDurationSeconds ?? framing.trimEndSeconds ?? framing.durationSeconds ?? maxSegmentSeconds,
     0.1,
@@ -99,6 +100,12 @@ export function VideoEditor({
   const selectedDuration = segment.durationSeconds;
 
   useVideoSegment(videoRef, start, end);
+  const videoStyle = useMemo(() => {
+    const style = videoFramingStyle(framing);
+    // Tanpa zoom, transform/layer GPU permanen membuat frame berkedip di
+    // sebagian Chrome Android saat pause/play. Zoom tetap memakai scale.
+    return framing.zoom > 1.001 ? style : { ...style, transform: "none" };
+  }, [framing]);
 
   // Daftarkan kandidat yang sama tanpa unregister setiap play/pause berubah.
   // Unregister menjeda elemen; cleanup di setiap perubahan playing membuat
@@ -106,7 +113,7 @@ export function VideoEditor({
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
-    registerVideoCandidate(candidateKey, video, playing ? 1 : 0, playing ? 2 : -1);
+    registerVideoCandidate(candidateKey, video, playing ? 1 : 0, playing ? 2 : -1, true);
   }, [candidateKey, playing, registerVideoCandidate, src]);
 
   useEffect(() => () => unregisterVideoCandidate(candidateKey), [candidateKey, unregisterVideoCandidate]);
@@ -118,24 +125,32 @@ export function VideoEditor({
     track.style.setProperty("--trim-playhead", `${percent}%`);
   }, [sourceDuration]);
 
-  useLayoutEffect(() => {
-    const video = videoRef.current;
-    if (video) paintPlayhead(video.currentTime || start);
-  });
-
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
     let frame = 0;
-    const update = () => {
+    const tick = () => {
+      paintPlayhead(video.currentTime);
+      if (!video.paused) frame = requestAnimationFrame(tick);
+    };
+    const startTick = () => {
       cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => paintPlayhead(video.currentTime));
+      frame = requestAnimationFrame(tick);
+    };
+    const stopTick = () => {
+      cancelAnimationFrame(frame);
+      paintPlayhead(video.currentTime);
     };
     paintPlayhead(video.currentTime || start);
-    video.addEventListener("timeupdate", update);
+    video.addEventListener("play", startTick);
+    video.addEventListener("pause", stopTick);
+    video.addEventListener("seeked", stopTick);
+    if (!video.paused) startTick();
     return () => {
       cancelAnimationFrame(frame);
-      video.removeEventListener("timeupdate", update);
+      video.removeEventListener("play", startTick);
+      video.removeEventListener("pause", stopTick);
+      video.removeEventListener("seeked", stopTick);
     };
   }, [paintPlayhead, src, start]);
 
@@ -154,21 +169,32 @@ export function VideoEditor({
     if (video) {
       try { video.currentTime = seekTo ?? next.trimStartSeconds; } catch { /* abaikan */ }
       paintPlayhead(seekTo ?? next.trimStartSeconds);
-      setPlaying(true);
-      void video.play().catch(() => undefined);
+      if (desiredPlayingRef.current) {
+        void video.play().catch(() => undefined);
+      }
     }
   }, [framing, maxSegmentSeconds, onFramingChange, paintPlayhead, sourceDuration]);
 
   const togglePlay = () => {
     const video = videoRef.current;
     if (!video) return;
-    if (video.paused) {
-      if (video.currentTime < start || video.currentTime >= end) video.currentTime = start;
-      setPlaying(true);
-      void video.play().catch(() => undefined);
-    } else {
-      video.pause();
+    if (desiredPlayingRef.current) {
+      desiredPlayingRef.current = false;
       setPlaying(false);
+      registerVideoCandidate(candidateKey, video, 0, -1, true);
+      video.pause();
+    } else {
+      desiredPlayingRef.current = true;
+      setPlaying(true);
+      registerVideoCandidate(candidateKey, video, 1, 2, true);
+      if (video.currentTime < start || video.currentTime >= end - 0.05) {
+        try { video.currentTime = start; } catch { /* abaikan */ }
+        paintPlayhead(start);
+      }
+      void video.play().catch(() => {
+        desiredPlayingRef.current = false;
+        setPlaying(false);
+      });
     }
   };
 
@@ -226,11 +252,13 @@ export function VideoEditor({
           muted={muted}
           playsInline
           preload="auto"
+          controls={false}
+          disablePictureInPicture
           draggable={false}
-          style={videoFramingStyle(framing)}
+          style={videoStyle}
           aria-label="Preview video, geser untuk mengatur posisi"
-          onPlay={() => setPlaying(true)}
-          onPause={() => setPlaying(false)}
+          onPlay={() => { if (desiredPlayingRef.current) setPlaying(true); }}
+          onPause={() => { if (!desiredPlayingRef.current) setPlaying(false); }}
         />
         <span className="video-editor-hint">Geser posisi</span>
         <button
@@ -255,9 +283,12 @@ export function VideoEditor({
             onClick={togglePlay}
             aria-label={playing ? "Jeda preview segmen" : "Putar preview segmen"}
           >
-            {playing
-              ? <Pause size={15} weight="fill" aria-hidden="true" />
-              : <Play size={15} weight="fill" aria-hidden="true" />}
+            <span className={playing ? "video-trimmer-icon active" : "video-trimmer-icon"} aria-hidden="true">
+              <Pause size={15} weight="fill" aria-hidden="true" />
+            </span>
+            <span className={!playing ? "video-trimmer-icon active" : "video-trimmer-icon"} aria-hidden="true">
+              <Play size={15} weight="fill" aria-hidden="true" />
+            </span>
           </button>
           <span className="video-trimmer-label">Potong video</span>
           <span className="video-trimmer-time">
@@ -270,7 +301,6 @@ export function VideoEditor({
           style={{
             "--trim-start": `${startPercent}%`,
             "--trim-end": `${endPercent}%`,
-            "--trim-playhead": `${startPercent}%`,
           } as React.CSSProperties}
         >
           <span className="video-trimmer-selection" aria-hidden="true" />

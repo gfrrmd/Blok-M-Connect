@@ -88,6 +88,7 @@ export default function CreateStoryPage() {
       });
       showToast("Story tayang. Hilang sendiri setelah 24 jam.");
       router.push("/");
+      router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Story gagal dikirim. Coba lagi.");
     } finally {

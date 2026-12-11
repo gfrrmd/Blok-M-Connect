@@ -56,6 +56,7 @@ interface Store {
   userId: string | null;
   dataError: string | null;
   retryLoad: () => void;
+  refreshData: () => Promise<void>;
   posts: Post[];
   allPosts: Post[];
   spots: Spot[];
@@ -180,9 +181,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
   }, [persisted, ready]);
 
-  const loadRemote = useCallback(async () => {
+  const loadRemote = useCallback(async (): Promise<{ postImages: Set<string>; storyMediaUrls: Set<string> } | null> => {
     const supabase = getSupabase();
-    if (!supabase) return;
+    if (!supabase) return null;
+    let loadedPostImages = new Set<string>();
+    let loadedStoryMediaUrls = new Set<string>();
     setDataError(null);
     try {
       const sessionRes = await supabase.auth.getSession();
@@ -227,7 +230,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const mine = mapped.find((p) => p.id === session?.user.id);
         if (mine) setPersisted((prev) => ({ ...prev, profile: { ...mine, followers: prev.profile.followers, following: prev.profile.following } }));
       }
-      if (postsRes.data?.length) {
+      if (postsRes.data) {
+        loadedPostImages = new Set(postsRes.data.map((p: Record<string, any>) => String(p.image_url ?? "")));
         setRemotePosts(postsRes.data.map((p: Record<string, any>) => ({
           id: String(p.id), authorId: String(p.author_id),
           username: p.profiles?.username ?? "pengguna",
@@ -259,7 +263,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           videoZoom: typeof p.video_zoom === "number" ? p.video_zoom : undefined,
         })));
       }
-      if (eventsRes.data?.length) {
+      if (eventsRes.data) {
         setRemoteEvents(eventsRes.data.map((e: Record<string, any>) => ({
           id: String(e.id), title: String(e.title), spotSlug: e.spots?.slug ?? "terminal-blok-m",
           dateLabel: new Date(e.starts_at).toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long" }),
@@ -271,7 +275,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           circleSlug: e.circles?.slug, demo: Boolean(e.is_example),
         })));
       }
-      if (!circlesRes.error && circlesRes.data?.length) {
+      if (!circlesRes.error && circlesRes.data) {
         setRemoteCircles(circlesRes.data.map((c: Record<string, any>) => ({
           id: String(c.id), slug: String(c.slug), name: String(c.name), interest: String(c.interest),
           description: String(c.description ?? ""), category: (c.category ?? "Nongkrong") as Category,
@@ -281,6 +285,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         })));
       }
       if (!storiesRes.error && storiesRes.data) {
+        loadedStoryMediaUrls = new Set(storiesRes.data.map((s: Record<string, any>) => String(s.media_url ?? "")));
         setRemoteStories(storiesRes.data.map((s: Record<string, any>) => ({
           id: String(s.id), username: s.profiles?.username ?? "pengguna",
           displayName: s.profiles?.display_name ?? s.profiles?.username ?? "Pengguna",
@@ -325,8 +330,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           })));
         }
       }
+      return { postImages: loadedPostImages, storyMediaUrls: loadedStoryMediaUrls };
     } catch {
       setDataError("Data belum bisa dimuat. Kamu bisa lanjut melihat data contoh di bawah.");
+      return null;
     }
   }, []);
 
@@ -367,7 +374,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const allPosts = useMemo(() => {
     const base = remotePosts ?? demoPosts;
-    return [...persisted.localPosts, ...base].map((p) => ({
+    const remoteImages = new Set(base.map((p) => p.image));
+    const local = remotePosts ? persisted.localPosts.filter((p) => !remoteImages.has(p.image)) : persisted.localPosts;
+    return [...local, ...base].map((p) => ({
       ...p,
       status: persisted.postStatus[p.id] ?? p.status ?? "visible",
       comments: Array.from(new Map([...p.comments, ...(persisted.extraComments[p.id] ?? [])].map((c) => [c.id, c])).values()).map((c) => ({
@@ -389,7 +398,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const allStories = useMemo(() => {
     const base = remoteStories ?? demoStories;
-    return [...persisted.localStories, ...base]
+    const remoteMedia = new Set(base.map((s) => s.mediaUrl));
+    const local = remoteStories ? persisted.localStories.filter((s) => !remoteMedia.has(s.mediaUrl)) : persisted.localStories;
+    return [...local, ...base]
       .map((s) => ({ ...s, status: persisted.storyStatus[s.id] ?? s.status ?? "visible" }))
       .sort((a, b) => b.createdAt - a.createdAt);
   }, [remoteStories, persisted.localStories, persisted.storyStatus]);
@@ -448,6 +459,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     cloudinaryConfigured: isCloudinaryConfigured,
     userEmail, userId, dataError,
     retryLoad: () => void loadRemote(),
+    refreshData: async () => { await loadRemote(); },
     posts, allPosts, spots, events, circles,
     joinedCircles: new Set(persisted.joinedCircles),
     onboarded: persisted.onboarded,
@@ -624,6 +636,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           imageUrl = supabase.storage.from("post-media").getPublicUrl(path).data.publicUrl;
         }
         const spot = spots.find((s) => s.slug === spotSlug);
+        // Tampilkan seketika di feed/profil; salinan lokal ini dibersihkan
+        // setelah refresh data membuktikan baris remote sudah terbaca.
+        const optimistic: Post = {
+          id: `local-post-${Date.now()}`, authorId: userId, username: profile.username,
+          displayName: profile.displayName, image: imageUrl,
+          imageAlt: "Media postingan yang baru kamu buat", caption, spotSlug, category,
+          likes: 0, timeLabel: "Baru saja", comments: [], mentions: mentions ?? [],
+          mediaType, status: "visible", aspectRatio: aspectRatio ?? 3 / 4,
+          cloudinaryPublicId: publicId,
+          music: music ? sanitizeMusicTrack(music) : null,
+          videoDurationSeconds, videoTrimStartSeconds, videoTrimEndSeconds, videoFocusX, videoFocusY, videoZoom,
+        };
+        setPersisted((prev) => ({ ...prev, localPosts: [optimistic, ...prev.localPosts.filter((p) => p.image !== imageUrl)] }));
         const { error } = await supabase.from("posts").insert({
           author_id: userId, caption, category, image_url: imageUrl,
           image_alt: "Media postingan Blok M Connect", spot_id: spot && !spot.id.startsWith("spot-") ? spot.id : null,
@@ -635,15 +660,21 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           video_focus_y: mediaType === "video" ? videoFocusY ?? 50 : null,
           video_zoom: mediaType === "video" ? videoZoom ?? 1 : null,
         });
-        if (error) throw new Error("Postingan belum terkirim. Coba lagi nanti atau cek status akunmu.");
-        await loadRemote();
+        if (error) {
+          setPersisted((prev) => ({ ...prev, localPosts: prev.localPosts.filter((p) => p.id !== optimistic.id) }));
+          throw new Error("Postingan belum terkirim. Coba lagi nanti atau cek status akunmu.");
+        }
+        const refreshed = await loadRemote();
+        if (refreshed?.postImages.has(imageUrl)) {
+          setPersisted((prev) => ({ ...prev, localPosts: prev.localPosts.filter((p) => p.id !== optimistic.id) }));
+        }
         return;
       }
       const post: Post = {
         id: `local-post-${Date.now()}`, username: profile.username,
         displayName: profile.displayName, image,
         imageAlt: "Media postingan yang baru kamu buat", caption, spotSlug, category,
-        likes: 0, timeLabel: "Baru saja (lokal)", comments: [], mentions: mentions ?? [], demo: true,
+        likes: 0, timeLabel: "Baru saja", comments: [], mentions: mentions ?? [], demo: true,
         mediaType: file?.type.startsWith("video/") ? "video" : "image", status: "visible", aspectRatio: aspectRatio ?? 3 / 4,
         music: music ? sanitizeMusicTrack(music) : null,
         videoDurationSeconds, videoTrimStartSeconds, videoTrimEndSeconds, videoFocusX, videoFocusY, videoZoom,
@@ -651,7 +682,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setPersisted((prev) => ({ ...prev, localPosts: [post, ...prev.localPosts] }));
     },
     deleteOwnPost: async (post) => {
-      if (liveAdmin || (isSupabaseConfigured && userId && !post.demo)) {
+      if (post.id.startsWith("local-post-")) {
+        setPersisted((prev) => ({ ...prev, localPosts: prev.localPosts.filter((p) => p.id !== post.id) }));
+      } else if (liveAdmin || (isSupabaseConfigured && userId && !post.demo)) {
         const supabase = getSupabase();
         if (supabase) {
           await deleteCloudinaryAsset(post.cloudinaryPublicId, post.mediaType ?? "image");
@@ -1023,6 +1056,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         }
         const uploaded = await uploadToCloudinary(file, "stories");
         const spot = spotSlug ? spots.find((s) => s.slug === spotSlug) : undefined;
+        const optimistic: Story = {
+          id: `story-local-${Date.now()}`, username: profile.username, displayName: profile.displayName,
+          mediaUrl: uploaded.url, mediaType: uploaded.resourceType, caption, spotSlug,
+          createdAt: Date.now(), expiresAt: Date.now() + 24 * 3600_000, likes: 0, status: "visible",
+          cloudinaryPublicId: uploaded.publicId,
+          music: music ? sanitizeMusicTrack(music) : null,
+          videoDurationSeconds, videoTrimStartSeconds, videoTrimEndSeconds, videoFocusX, videoFocusY, videoZoom,
+        };
+        setPersisted((prev) => ({ ...prev, localStories: [optimistic, ...prev.localStories.filter((s) => s.mediaUrl !== uploaded.url)] }));
         const { error } = await supabase.from("stories").insert({
           user_id: userId, media_url: uploaded.url, cloudinary_public_id: uploaded.publicId,
           media_type: uploaded.resourceType, caption,
@@ -1034,8 +1076,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           video_focus_y: mediaType === "video" ? videoFocusY ?? 50 : null,
           video_zoom: mediaType === "video" ? videoZoom ?? 1 : null,
         });
-        if (error) throw new Error("Story belum terkirim. Coba lagi nanti.");
-        await loadRemote();
+        if (error) {
+          setPersisted((prev) => ({ ...prev, localStories: prev.localStories.filter((s) => s.id !== optimistic.id) }));
+          throw new Error("Story belum terkirim. Coba lagi nanti.");
+        }
+        const refreshed = await loadRemote();
+        if (refreshed?.storyMediaUrls.has(uploaded.url)) {
+          setPersisted((prev) => ({ ...prev, localStories: prev.localStories.filter((s) => s.id !== optimistic.id) }));
+        }
         return;
       }
       if (isSupabaseConfigured && !userId) throw new Error("Login dulu untuk membuat story.");
@@ -1059,7 +1107,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         : s.from("story_likes").delete().eq("story_id", story.id).eq("user_id", uid));
     },
     deleteStory: async (story) => {
-      if (isSupabaseConfigured && userId && !story.demo) {
+      if (story.id.startsWith("story-local-")) {
+        setPersisted((prev) => ({ ...prev, localStories: prev.localStories.filter((s) => s.id !== story.id) }));
+      } else if (isSupabaseConfigured && userId && !story.demo) {
         const supabase = getSupabase();
         if (supabase) {
           await deleteCloudinaryAsset(story.cloudinaryPublicId, story.mediaType);

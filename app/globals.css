@@ -1668,8 +1668,6 @@ html { overflow-x: clip; }
   object-fit: cover;
   display: block;
   pointer-events: none;
-  backface-visibility: hidden;
-  will-change: transform;
 }
 .video-editor-hint {
   position: absolute;
@@ -1807,10 +1805,16 @@ html { overflow-x: clip; }
   font-size: 12.5px; font-weight: 750;
 }
 .video-trimmer-play {
+  position: relative;
   display: grid; place-items: center; flex: none;
   width: 30px; height: 30px; min-height: 30px; padding: 0;
   border: 0; border-radius: 50%; background: var(--accent); color: var(--on-accent);
 }
+.video-trimmer-icon {
+  grid-area: 1 / 1; display: grid; place-items: center;
+  opacity: 0; visibility: hidden; pointer-events: none;
+}
+.video-trimmer-icon.active { opacity: 1; visibility: visible; }
 .video-trimmer-label { white-space: nowrap; }
 .video-trimmer-time {
   margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap;
@@ -1830,7 +1834,7 @@ html { overflow-x: clip; }
   background: var(--accent); transform: translateY(-50%);
 }
 .video-trimmer-playhead {
-  position: absolute; top: 7px; bottom: 7px; left: var(--trim-playhead);
+  position: absolute; top: 7px; bottom: 7px; left: var(--trim-playhead, var(--trim-start));
   width: 2px; border-radius: 999px; background: var(--surface);
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 28%, transparent);
   transform: translateX(-50%); pointer-events: none;

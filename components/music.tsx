@@ -20,6 +20,8 @@ interface VideoCandidate {
   element: HTMLVideoElement;
   ratio: number;
   priority: number;
+  /** Editor trimmer dikendalikan user: arbiter tidak boleh play/pause sendiri. */
+  manual?: boolean;
 }
 
 interface MusicContextValue {
@@ -28,7 +30,7 @@ interface MusicContextValue {
   activeKey: string | null;
   registerCandidate: (key: string, track: MusicTrack, ratio: number) => void;
   unregisterCandidate: (key: string) => void;
-  registerVideoCandidate: (key: string, element: HTMLVideoElement, ratio: number, priority?: number) => void;
+  registerVideoCandidate: (key: string, element: HTMLVideoElement, ratio: number, priority?: number, manual?: boolean) => void;
   unregisterVideoCandidate: (key: string) => void;
   setStoryTrack: (track: MusicTrack | null) => void;
   setPreview: (track: MusicTrack | null, playing: boolean) => void;
@@ -65,6 +67,7 @@ export function MusicProvider({ children }: { children: ReactNode }) {
     // Postingan biasa harus dominan (>50%) agar tidak berganti terlalu agresif.
     let activeVideo: VideoCandidate | null = null;
     for (const candidate of videoCandidatesRef.current.values()) {
+      if (candidate.manual && candidate.element.paused) continue;
       if (candidate.priority <= 0 && candidate.ratio <= 0.5) continue;
       if (
         !activeVideo ||
@@ -80,6 +83,16 @@ export function MusicProvider({ children }: { children: ReactNode }) {
       const video = candidate.element;
       video.loop = true;
       video.playsInline = true;
+      if (candidate.manual) {
+        // Preview trimmer manual: intent klik user adalah sumber kebenaran.
+        // Arbiter hanya memulai autoplay awal saat intent play dan tidak
+        // pernah menjeda; intent pause tidak pernah diputar ulang.
+        video.muted = mutedRef.current;
+        if (candidate.priority > 0 && !hidden && !previewPlaying && video.paused) {
+          void video.play().catch(() => undefined);
+        }
+        continue;
+      }
       if (candidate !== activeVideo) {
         video.pause();
         continue;
@@ -198,9 +211,10 @@ export function MusicProvider({ children }: { children: ReactNode }) {
     element: HTMLVideoElement,
     ratio: number,
     priority = 0,
+    manual = false,
   ) => {
-    videoCandidatesRef.current.set(key, { element, ratio, priority });
-    scheduleApply(priority > 0 ? 0 : 90);
+    videoCandidatesRef.current.set(key, { element, ratio, priority, manual });
+    scheduleApply(manual || priority > 0 ? 0 : 90);
   }, [scheduleApply]);
 
   const unregisterVideoCandidate = useCallback((key: string) => {
