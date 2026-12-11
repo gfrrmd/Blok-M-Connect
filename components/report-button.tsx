@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { CheckCircle, Flag, X } from "@phosphor-icons/react";
 import { reportReasons, type ReportTargetType } from "@/lib/data";
@@ -60,6 +61,7 @@ export function ReportButton({
         <Flag size={compact ? 16 : 18} aria-hidden="true" />
         {compact ? "Laporkan" : "Laporkan"}
       </button>
+      {typeof document !== "undefined" ? createPortal(
       <AnimatePresence>
         {open ? (
           <motion.div
@@ -69,7 +71,7 @@ export function ReportButton({
             onClick={close}
           >
             <motion.div
-              className="modal-card"
+              className="modal-card report-sheet"
               role="dialog" aria-modal="true" aria-labelledby={`report-title-${targetId}`}
               initial={{ opacity: 0, y: 26, scale: 0.98 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -77,24 +79,25 @@ export function ReportButton({
               transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="modal-head">
+              <span className="sheet-grabber" aria-hidden="true" />
+              <div className="modal-head report-head">
                 <h2 id={`report-title-${targetId}`}>Laporkan ke admin</h2>
-                <button type="button" className="icon-btn" onClick={close} aria-label="Tutup form laporan">
-                  <X size={22} aria-hidden="true" />
+                <button type="button" className="icon-btn report-close" onClick={close} aria-label="Tutup form laporan">
+                  <X size={19} aria-hidden="true" />
                 </button>
               </div>
               {sent ? (
                 <div className="report-sent">
-                  <CheckCircle size={52} weight="duotone" color="#B93E02" aria-hidden="true" />
+                  <CheckCircle size={40} weight="duotone" color="#B93E02" aria-hidden="true" />
                   <p><strong>Laporan terkirim.</strong></p>
                   <p className="muted">Admin akan mengeceknya dari panel moderasi. Identitas pelapor tidak ditampilkan ke orang yang dilaporkan.</p>
                   <button type="button" className="btn btn-primary full" onClick={close}>Selesai</button>
                 </div>
               ) : (
-                <form onSubmit={submit}>
-                  <p className="muted" style={{ marginTop: 0 }}>{targetLabel}</p>
-                  <fieldset className="field" style={{ border: 0, padding: 0 }}>
-                    <legend style={{ fontWeight: 800, marginBottom: 9 }}>Alasan laporan</legend>
+                <form className="report-form" onSubmit={submit}>
+                  <p className="report-target" title={targetLabel}>{targetLabel}</p>
+                  <fieldset className="report-fieldset">
+                    <legend>Alasan laporan</legend>
                     <div className="report-reasons">
                       {reportReasons.map((item, i) => (
                         <label key={item} className={reason === item ? "report-reason active" : "report-reason"}>
@@ -108,16 +111,15 @@ export function ReportButton({
                       ))}
                     </div>
                   </fieldset>
-                  <div className="field">
-                    <label htmlFor={`report-note-${targetId}`}>Catatan untuk admin (boleh kosong)</label>
+                  <div className="report-note">
+                    <label htmlFor={`report-note-${targetId}`}>Catatan (boleh kosong)</label>
                     <textarea
                       id={`report-note-${targetId}`} value={note} onChange={(e) => setNote(e.target.value)}
-                      maxLength={400} placeholder="Ceritakan singkat apa yang mengganggu."
-                      style={{ minHeight: 84 }}
+                      maxLength={400} rows={2} placeholder="Ceritakan singkat apa yang mengganggu."
                     />
                   </div>
                   {error ? <p className="form-error" role="alert">{error}</p> : null}
-                  <button type="submit" className="btn btn-primary full" disabled={sending}>
+                  <button type="submit" className="btn btn-primary full report-submit" disabled={sending}>
                     <Flag size={19} weight="fill" aria-hidden="true" />
                     {sending ? "Mengirim..." : "Kirim laporan"}
                   </button>
@@ -126,7 +128,7 @@ export function ReportButton({
             </motion.div>
           </motion.div>
         ) : null}
-      </AnimatePresence>
+      </AnimatePresence>, document.body) : null}
     </>
   );
 }

@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { MagnifyingGlass } from "@phosphor-icons/react";
+import { MagnifyingGlass, MapPin, UserCircle, UsersThree } from "@phosphor-icons/react";
 import { categories, type Category } from "@/lib/data";
 import { useStore } from "@/lib/store";
 import { DemoBanner, EmptyState, FeedSkeleton } from "@/components/ui";
@@ -43,10 +43,21 @@ function ExploreInner() {
         ))}
       </div>
       <nav className="explore-shortcuts" aria-label="Jelajahi Blok M">
-        <Link href="/spots" className="chip">Spot</Link>
-        <Link href="/circles" className="chip">Circles</Link>
-        <Link href="/people" className="chip">People</Link>
-        <Link href="/events" className="chip">Event</Link>
+        <Link href="/spots" className="explore-shortcut">
+          <span className="explore-shortcut-icon"><MapPin size={21} weight="duotone" aria-hidden="true" /></span>
+          <strong>Spot</strong>
+          <small>Tempat nongkrong</small>
+        </Link>
+        <Link href="/circles" className="explore-shortcut">
+          <span className="explore-shortcut-icon"><UsersThree size={21} weight="duotone" aria-hidden="true" /></span>
+          <strong>Circles</strong>
+          <small>Komunitas minat</small>
+        </Link>
+        <Link href="/people" className="explore-shortcut">
+          <span className="explore-shortcut-icon"><UserCircle size={21} weight="duotone" aria-hidden="true" /></span>
+          <strong>People</strong>
+          <small>Kenalan baru</small>
+        </Link>
       </nav>
       </div>
 
