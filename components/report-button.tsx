@@ -140,8 +140,8 @@ function ReportSheet({ target, onClose }: { target: ReportTarget; onClose: () =>
 }
 
 export function ReportButton({
-  targetType, targetId, targetLabel, compact = false,
-}: ReportTarget & { compact?: boolean }) {
+  targetType, targetId, targetLabel, compact = false, variant, label = "Laporkan",
+}: ReportTarget & { compact?: boolean; variant?: "text"; label?: string }) {
   const openReport = useContext(ReportContext);
   const [localTarget, setLocalTarget] = useState<ReportTarget | null>(null);
   const target = { targetType, targetId, targetLabel };
@@ -149,13 +149,13 @@ export function ReportButton({
     <>
       <button
         type="button"
-        className={compact ? "report-link" : "btn btn-outline btn-small"}
+        className={variant === "text" ? "comment-action-report" : compact ? "report-link" : "btn btn-outline btn-small"}
         onClick={() => (openReport ? openReport(target) : setLocalTarget(target))}
         aria-haspopup="dialog"
         aria-label={`Laporkan ${targetLabel}`}
       >
-        <Flag size={compact ? 16 : 18} aria-hidden="true" />
-        Laporkan
+        {variant === "text" ? null : <Flag size={compact ? 16 : 18} aria-hidden="true" />}
+        {label}
       </button>
       {!openReport && typeof document !== "undefined" ? createPortal(
         <AnimatePresence>

@@ -108,7 +108,13 @@ export interface Spot {
 export interface PostComment {
   id: string;
   username: string;
+  displayName?: string;
+  avatarUrl?: string;
   text: string;
+  parentId?: string | null;
+  createdAt?: number;
+  likes?: number;
+  likedByMe?: boolean;
   status?: ContentStatus;
 }
 
@@ -285,20 +291,30 @@ export const demoMusic = {
   },
 } satisfies Record<string, MusicTrack>;
 
+const commentHoursAgo = (hours: number) => Date.now() - hours * 60 * 60 * 1000;
+
 export const demoPosts: Post[] = [
   {
     id: "post-1", username: "rani.makan", displayName: "Rani (contoh)",
     image: img("photo-1555939594-58d7cb561ad1"), imageAlt: "Sate dibakar di atas arang dengan asap tipis",
     caption: "Sate malam ini, tutup es teh.",
     spotSlug: "melawai-little-tokyo", category: "Kuliner", likes: 48, music: demoMusic.birds, timeLabel: "2 jam lalu (contoh)", aspectRatio: 0.7500, demo: true,
-    comments: [{ id: "c1", username: "bimo.jalan", text: "Setuju, tapi jangan lupa sisain ruang buat dessert." }],
+    comments: [
+      { id: "c1", username: "bimo.jalan", text: "Setuju, tapi jangan lupa sisain ruang buat dessert.", createdAt: commentHoursAgo(23), likes: 12 },
+      { id: "c1-r1", username: "sinta.thrift", text: "@bimo.jalan dessertnya wajib yang dekat terminal itu.", parentId: "c1", createdAt: commentHoursAgo(19), likes: 3 },
+      { id: "c1-r2", username: "rani.makan", text: "@sinta.thrift iya, yang antreannya selalu panjang.", parentId: "c1", createdAt: commentHoursAgo(14), likes: 1 },
+      { id: "c1-r3", username: "ayu.baca", text: "@rani.makan next time kabarin kalau mau ke sana.", parentId: "c1", createdAt: commentHoursAgo(9), likes: 0 },
+      { id: "c1-r4", username: "dimas.lari", text: "@bimo.jalan habis lari pagi paling pas.", parentId: "c1", createdAt: commentHoursAgo(5), likes: 2 },
+      { id: "c1-b", username: "ayu.baca", text: "Satenya kelihatan enak banget.", createdAt: commentHoursAgo(7), likes: 8 },
+      { id: "c1-b-r1", username: "fajar.konser", text: "@ayu.baca bumbunya juara sih.", parentId: "c1-b", createdAt: commentHoursAgo(6), likes: 1 },
+    ],
   },
   {
     id: "post-2", username: "bimo.jalan", displayName: "Bimo (contoh)",
     image: img("photo-1509042239860-f550ce710b93"), imageAlt: "Secangkir kopi latte art di meja kayu",
     caption: "Kerja sebentar, ngobrol lama.",
     spotSlug: "taman-literasi", category: "Kopi", likes: 73, music: demoMusic.secukupnya, timeLabel: "4 jam lalu (contoh)", aspectRatio: 1.0000, demo: true,
-    comments: [{ id: "c2", username: "sinta.thrift", text: "Meja dekat jendela itu rebutan terus." }],
+    comments: [{ id: "c2", username: "sinta.thrift", text: "Meja dekat jendela itu rebutan terus.", createdAt: commentHoursAgo(3), likes: 5 }],
   },
   {
     id: "post-3", username: "sinta.thrift", displayName: "Sinta (contoh)",
@@ -312,7 +328,7 @@ export const demoPosts: Post[] = [
     image: img("photo-1470229722913-7c0e2dbbafd3"), imageAlt: "Panggung konser kecil dilihat dari kerumunan penonton",
     caption: "Konser kecil, pulang jalan ke MRT.",
     spotSlug: "m-bloc-space", category: "Konser", likes: 121, music: demoMusic.nina, timeLabel: "Kemarin (contoh)", aspectRatio: 1.7778, demo: true,
-    comments: [{ id: "c3", username: "rani.makan", text: "Next time kabarin sebelum tiket habis dong." }],
+    comments: [{ id: "c3", username: "rani.makan", text: "Next time kabarin sebelum tiket habis dong.", createdAt: commentHoursAgo(20), likes: 9 }],
   },
   {
     id: "post-5", username: "rani.makan", displayName: "Rani (contoh)",

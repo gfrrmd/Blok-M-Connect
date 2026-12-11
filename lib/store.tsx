@@ -21,6 +21,7 @@ interface Persisted {
   rsvps: string[];
   localPosts: Post[];
   extraComments: Record<string, Post["comments"]>;
+  likedComments: Record<string, boolean>;
   profile: Profile;
   readNotifications: string[];
   joinedCircles: string[];
@@ -76,7 +77,10 @@ interface Store {
   showToast: (msg: string) => void;
   toggleLike: (post: Post) => void;
   toggleSave: (post: Post) => void;
-  addComment: (postId: string, text: string) => void;
+  likedComments: Record<string, boolean>;
+  addComment: (postId: string, text: string, parentId?: string | null) => Promise<void>;
+  toggleCommentLike: (post: Post, comment: Post["comments"][number]) => void;
+  deleteComment: (post: Post, comment: Post["comments"][number]) => Promise<void>;
   toggleFollow: (username: string) => void;
   toggleRsvp: (eventId: string) => void;
   createPost: (input: { caption: string; spotSlug: string; category: Category; image: string; file?: File | null; mentions?: string[]; aspectRatio?: number; music?: MusicTrack | null; videoDurationSeconds?: number; videoTrimStartSeconds?: number; videoTrimEndSeconds?: number; videoFocusX?: number; videoFocusY?: number; videoZoom?: number }) => Promise<void>;
@@ -123,7 +127,7 @@ const STORAGE_KEY = "blok-m-connect-v2";
 
 const defaultPersisted: Persisted = {
   liked: [], saved: [], following: ["rani.makan", "bimo.jalan", "sinta.thrift"], rsvps: [],
-  localPosts: [], extraComments: {}, profile: demoProfiles[3], readNotifications: [],
+  localPosts: [], extraComments: {}, likedComments: {}, profile: demoProfiles[3], readNotifications: [],
   joinedCircles: ["kopi-sore"], onboarded: false,
   demoAdmin: false, reports: demoReports, moderationActions: demoModerationActions,
   postStatus: {}, commentStatus: {}, storyStatus: {}, profileMods: {},
@@ -188,7 +192,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
       const [spotsRes, postsRes, eventsRes, profilesRes, circlesRes, storiesRes] = await Promise.all([
         supabase.from("spots").select("*").order("name"),
-        supabase.from("posts").select("*, profiles(username, display_name), spots(slug), likes(count), comments(id, body, status, profiles(username))").order("created_at", { ascending: false }).limit(80),
+        supabase.from("posts").select("*, profiles(username, display_name), spots(slug), likes(count), comments(id, parent_id, body, status, created_at, user_id, profiles(username, display_name, avatar_url), comment_likes(user_id))").order("created_at", { ascending: false }).limit(80),
         supabase.from("events").select("*, spots(slug), circles(slug), event_rsvps(count, profiles(username))").order("starts_at").limit(40),
         supabase.from("profiles").select("*").limit(120),
         supabase.from("circles").select("*, spots(slug), circle_members(profiles(username))").order("name"),
@@ -235,7 +239,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           likes: p.likes?.[0]?.count ?? 0,
           timeLabel: new Date(p.created_at).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" }),
           comments: (p.comments ?? []).map((c: Record<string, any>) => ({
-            id: String(c.id), username: c.profiles?.username ?? "pengguna", text: String(c.body),
+            id: String(c.id), username: c.profiles?.username ?? "pengguna",
+            displayName: c.profiles?.display_name ?? c.profiles?.username ?? "Pengguna",
+            avatarUrl: c.profiles?.avatar_url ? String(c.profiles.avatar_url) : undefined,
+            text: String(c.body), parentId: c.parent_id ? String(c.parent_id) : null,
+            createdAt: c.created_at ? new Date(c.created_at).getTime() : undefined,
+            likes: Array.isArray(c.comment_likes) ? c.comment_likes.length : 0,
+            likedByMe: Array.isArray(c.comment_likes) && Boolean(session?.user.id) && c.comment_likes.some((like: Record<string, any>) => like.user_id === session?.user.id),
             status: (c.status ?? "visible") as ContentStatus,
           })),
           status: (p.status ?? "visible") as ContentStatus,
@@ -360,7 +370,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return [...persisted.localPosts, ...base].map((p) => ({
       ...p,
       status: persisted.postStatus[p.id] ?? p.status ?? "visible",
-      comments: [...p.comments, ...(persisted.extraComments[p.id] ?? [])].map((c) => ({
+      comments: Array.from(new Map([...p.comments, ...(persisted.extraComments[p.id] ?? [])].map((c) => [c.id, c])).values()).map((c) => ({
         ...c, status: persisted.commentStatus[c.id] ?? c.status ?? "visible",
       })),
     }));
@@ -481,15 +491,103 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         ? s.from("saves").insert({ post_id: post.id, user_id: uid })
         : s.from("saves").delete().eq("post_id", post.id).eq("user_id", uid));
     },
-    addComment: (postId, text) => {
-      if (guardSuspended("berkomentar")) return;
-      const comment = { id: `local-${Date.now()}`, username: profile.username, text, status: "visible" as ContentStatus };
+    likedComments: persisted.likedComments,
+    addComment: async (postId, text, parentId = null) => {
+      if (guardSuspended("berkomentar")) throw new Error("Akun kamu sedang dibatasi.");
+      const post = allPosts.find((p) => p.id === postId);
+      const livePost = isSupabaseConfigured && post && !post.demo;
+      if (livePost && !userId) {
+        showToast("Login dulu untuk berkomentar.");
+        throw new Error("Login dulu untuk berkomentar.");
+      }
+      if (livePost && parentId?.startsWith("local-")) {
+        showToast("Tunggu komentar sebelumnya terkirim.");
+        throw new Error("Komentar sebelumnya belum terkirim.");
+      }
+      const comment: Post["comments"][number] = {
+        id: `local-${Date.now()}`, username: profile.username, displayName: profile.displayName,
+        avatarUrl: profile.avatarUrl, text, parentId: parentId ?? null,
+        createdAt: Date.now(), likes: 0, likedByMe: false, status: "visible",
+      };
       setPersisted((prev) => ({
         ...prev,
         extraComments: { ...prev.extraComments, [postId]: [...(prev.extraComments[postId] ?? []), comment] },
       }));
-      const post = allPosts.find((p) => p.id === postId);
-      if (post && !post.demo) void remoteWrite((s, uid) => s.from("comments").insert({ post_id: postId, user_id: uid, body: text }));
+      if (!livePost) return;
+      const supabase = getSupabase();
+      if (!supabase || !userId) return;
+      const { data, error } = await supabase.from("comments")
+        .insert({ post_id: postId, user_id: userId, body: text, parent_id: parentId ?? null })
+        .select("id, parent_id, body, status, created_at, profiles(username, display_name, avatar_url)")
+        .single();
+      if (error || !data) {
+        setPersisted((prev) => ({
+          ...prev,
+          extraComments: {
+            ...prev.extraComments,
+            [postId]: (prev.extraComments[postId] ?? []).filter((item) => item.id !== comment.id),
+          },
+        }));
+        showToast("Komentar belum terkirim. Coba lagi nanti.");
+        throw new Error("Komentar belum terkirim.");
+      }
+      const saved: Post["comments"][number] = {
+        ...comment,
+        id: String(data.id),
+        parentId: data.parent_id ? String(data.parent_id) : null,
+        createdAt: data.created_at ? new Date(data.created_at).getTime() : comment.createdAt,
+        username: (data as Record<string, any>).profiles?.username ?? comment.username,
+        displayName: (data as Record<string, any>).profiles?.display_name ?? comment.displayName,
+        avatarUrl: (data as Record<string, any>).profiles?.avatar_url ?? comment.avatarUrl,
+      };
+      setPersisted((prev) => ({
+        ...prev,
+        extraComments: {
+          ...prev.extraComments,
+          [postId]: (prev.extraComments[postId] ?? []).map((item) => item.id === comment.id ? saved : item),
+        },
+      }));
+    },
+    toggleCommentLike: (post, comment) => {
+      const current = persisted.likedComments[comment.id] ?? comment.likedByMe ?? false;
+      const next = !current;
+      setPersisted((prev) => ({ ...prev, likedComments: { ...prev.likedComments, [comment.id]: next } }));
+      if (isSupabaseConfigured && !post.demo && !comment.id.startsWith("local-")) {
+        if (!userId) {
+          showToast("Login dulu untuk menyukai komentar.");
+          setPersisted((prev) => ({ ...prev, likedComments: { ...prev.likedComments, [comment.id]: current } }));
+          return;
+        }
+        void remoteWrite((s, uid) => next
+          ? s.from("comment_likes").insert({ comment_id: comment.id, user_id: uid })
+          : s.from("comment_likes").delete().eq("comment_id", comment.id).eq("user_id", uid));
+      }
+    },
+    deleteComment: async (post, comment) => {
+      const descendants = post.comments.filter((item) => item.parentId === comment.id).map((item) => item.id);
+      if (isSupabaseConfigured && !post.demo && !comment.id.startsWith("local-")) {
+        if (!userId) throw new Error("Login dulu untuk menghapus komentar.");
+        const supabase = getSupabase();
+        if (!supabase) throw new Error("Komentar belum bisa dihapus.");
+        const { error } = await supabase.from("comments").delete().eq("id", comment.id);
+        if (error) {
+          showToast("Komentar gagal dihapus. Coba lagi nanti.");
+          throw new Error("Komentar gagal dihapus.");
+        }
+      }
+      setPersisted((prev) => ({
+        ...prev,
+        commentStatus: {
+          ...prev.commentStatus,
+          [comment.id]: "removed",
+          ...Object.fromEntries(descendants.map((id) => [id, "removed" as ContentStatus])),
+        },
+        extraComments: {
+          ...prev.extraComments,
+          [post.id]: (prev.extraComments[post.id] ?? []).filter((item) => item.id !== comment.id && item.parentId !== comment.id),
+        },
+      }));
+      showToast("Komentar dihapus.");
     },
     toggleFollow: (username) => {
       const active = toggleIn("following", username);

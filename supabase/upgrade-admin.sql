@@ -23,6 +23,44 @@ alter table public.posts add column if not exists cloudinary_public_id text;
 alter table public.comments add column if not exists status text not null default 'visible'
   check (status in ('visible', 'hidden', 'removed'));
 
+-- Balasan komentar satu tingkat dan like komentar
+alter table public.comments add column if not exists parent_id uuid
+  references public.comments (id) on delete cascade;
+create index if not exists comments_parent_idx on public.comments (parent_id, created_at);
+create table if not exists public.comment_likes (
+  comment_id uuid not null references public.comments (id) on delete cascade,
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (comment_id, user_id)
+);
+create index if not exists comment_likes_comment_idx on public.comment_likes (comment_id);
+alter table public.comment_likes enable row level security;
+
+create or replace function public.validate_comment_parent()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if new.parent_id is not null and not exists (
+    select 1 from public.comments parent
+    where parent.id = new.parent_id
+      and parent.post_id = new.post_id
+      and parent.parent_id is null
+      and parent.status = 'visible'
+  ) then
+    raise exception 'Parent komentar tidak valid';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists validate_comment_parent_trigger on public.comments;
+create trigger validate_comment_parent_trigger
+  before insert or update of parent_id, post_id on public.comments
+  for each row execute function public.validate_comment_parent();
+
 -- 3. Fungsi bantu RLS
 create or replace function public.is_admin()
 returns boolean
@@ -226,6 +264,15 @@ create policy "users delete own comments" on public.comments
 drop policy if exists "admins delete comments" on public.comments;
 create policy "admins delete comments" on public.comments
   for delete using (public.is_admin());
+drop policy if exists "comment likes readable by everyone" on public.comment_likes;
+create policy "comment likes readable by everyone" on public.comment_likes
+  for select using (true);
+drop policy if exists "users like comments as self" on public.comment_likes;
+create policy "users like comments as self" on public.comment_likes
+  for insert with check (auth.uid() = user_id and public.is_active_user());
+drop policy if exists "users unlike own comment likes" on public.comment_likes;
+create policy "users unlike own comment likes" on public.comment_likes
+  for delete using (auth.uid() = user_id);
 
 -- Like hanya untuk user aktif
 drop policy if exists "users like as self" on public.likes;

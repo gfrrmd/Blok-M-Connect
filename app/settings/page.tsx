@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import {
-  ArrowLeft, BookmarkSimple, CaretRight, PencilSimple, ShieldCheck, SignIn, SignOut, Sparkle, Trash,
+  ArrowLeft, BookmarkSimple, CaretRight, PencilSimple, ShieldCheck, SignIn, SignOut, Sparkle,
 } from "@phosphor-icons/react";
 import { ThemeSetting } from "@/components/theme-toggle";
 import { useConfirm } from "@/components/confirm-dialog";
@@ -12,20 +12,8 @@ import { useStore } from "@/lib/store";
 
 export default function SettingsPage() {
   const router = useRouter();
-  const { deleteAvatar, isAdmin, isDemoMode, onboarded, profile, signOut, userEmail } = useStore();
+  const { isAdmin, isDemoMode, onboarded, signOut, userEmail } = useStore();
   const confirm = useConfirm();
-
-  const removeAvatar = () => {
-    if (!profile.avatarUrl) return;
-    confirm({
-      title: "Hapus foto profil ini?",
-      description: "Foto profil akan dihapus dan diganti inisial namamu.",
-      confirmLabel: "Hapus",
-      loadingLabel: "Menghapus...",
-      icon: "trash",
-      onConfirm: deleteAvatar,
-    });
-  };
 
   const logout = () => {
     confirm({
@@ -61,18 +49,6 @@ export default function SettingsPage() {
           <span className="spacer" />
           <CaretRight size={18} className="settings-chevron" aria-hidden="true" />
         </Link>
-        <button
-          type="button"
-          className="settings-row"
-          onClick={removeAvatar}
-          disabled={!profile.avatarUrl}
-          aria-disabled={!profile.avatarUrl}
-        >
-          <Trash size={23} aria-hidden="true" />
-          <span>Hapus foto profil</span>
-          <span className="spacer" />
-          {!profile.avatarUrl ? <small>Belum ada foto</small> : null}
-        </button>
         <Link href="/profile?tab=saved" className="settings-row">
           <BookmarkSimple size={23} aria-hidden="true" />
           <span>Saved</span>

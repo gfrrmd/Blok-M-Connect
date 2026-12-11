@@ -9,11 +9,13 @@ import { interestOptions } from "@/lib/data";
 import { optimizedMediaUrl, validateMediaFile } from "@/lib/cloudinary";
 import { useStore } from "@/lib/store";
 import { Avatar, DemoBanner, FeedSkeleton } from "@/components/ui";
+import { useConfirm } from "@/components/confirm-dialog";
 import { ImageCropper, type CropResult } from "@/components/image-cropper";
 
 function EditProfileForm() {
   const router = useRouter();
-  const { profile, spots, updateProfile, uploadAvatar, showToast } = useStore();
+  const { profile, spots, updateProfile, uploadAvatar, deleteAvatar, showToast } = useStore();
+  const confirm = useConfirm();
   const [displayName, setDisplayName] = useState(profile.displayName);
   const [username, setUsername] = useState(profile.username);
   const [bio, setBio] = useState(profile.bio);
@@ -28,6 +30,24 @@ function EditProfileForm() {
 
   const toggleInterest = (item: string) =>
     setInterests((prev) => (prev.includes(item) ? prev.filter((i) => i !== item) : [...prev, item]));
+
+  const removeAvatar = () => {
+    if (!profile.avatarUrl && !avatarPreview) return;
+    confirm({
+      title: "Hapus foto profil ini?",
+      description: "Foto profil akan dihapus dan diganti inisial namamu.",
+      confirmLabel: "Hapus",
+      loadingLabel: "Menghapus...",
+      icon: "trash",
+      onConfirm: async () => {
+        await deleteAvatar();
+        avatarFileRef.current = null;
+        cropPendingRef.current = null;
+        setAvatarPreview("");
+        setAvatarCropSrc("");
+      },
+    });
+  };
 
   const saveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -110,8 +130,18 @@ function EditProfileForm() {
                 <Camera size={19} weight="fill" />
               </span>
             </span>
-            <span className="edit-photo-text">Edit foto</span>
           </label>
+          <div className="edit-photo-actions">
+            <label htmlFor="avatar-photo" className="edit-photo-text">Edit foto</label>
+            {profile.avatarUrl || avatarPreview ? (
+              <>
+                <span className="edit-photo-separator" aria-hidden="true">·</span>
+                <button type="button" className="delete-photo-text" onClick={removeAvatar}>
+                  Hapus foto
+                </button>
+              </>
+            ) : null}
+          </div>
           {avatarCropSrc ? (
             <ImageCropper
               src={avatarCropSrc}

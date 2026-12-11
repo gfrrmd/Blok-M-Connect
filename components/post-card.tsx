@@ -4,19 +4,20 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { BookmarkSimple, ChatCircle, DotsThreeVertical, Heart, MapPin, PaperPlaneTilt, ShareNetwork, SpeakerHigh, SpeakerSlash, Trash } from "@phosphor-icons/react";
+import { BookmarkSimple, ChatCircle, DotsThreeVertical, Heart, MapPin, ShareNetwork, SpeakerHigh, SpeakerSlash, Trash } from "@phosphor-icons/react";
 import type { Post } from "@/lib/data";
 import { optimizedMediaUrl } from "@/lib/cloudinary";
 import { useStore } from "@/lib/store";
 import { Avatar } from "./ui";
 import { ReportButton } from "./report-button";
+import { CommentsSheet } from "./comments-sheet";
 import { useConfirm } from "./confirm-dialog";
 import { MusicLine, useMusic } from "./music";
 import { videoFramingStyle } from "@/lib/video";
 import { useVideoSegment } from "./video-media";
 
 export function PostCard({ post, index = 0, onDeleted }: { post: Post; index?: number; onDeleted?: () => void }) {
-  const { liked, saved, toggleLike, toggleSave, addComment, spots, showToast, isSuspended, profile, profiles, deleteOwnPost } = useStore();
+  const { liked, saved, toggleLike, toggleSave, spots, showToast, profile, profiles, deleteOwnPost } = useStore();
   const confirm = useConfirm();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -27,7 +28,6 @@ export function PostCard({ post, index = 0, onDeleted }: { post: Post; index?: n
     registerVideoCandidate, unregisterVideoCandidate,
   } = useMusic();
   const [commentOpen, setCommentOpen] = useState(false);
-  const [draft, setDraft] = useState("");
   const [burst, setBurst] = useState(0);
   const [bigHeart, setBigHeart] = useState(0);
   const [heartPos, setHeartPos] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
@@ -158,15 +158,6 @@ export function PostCard({ post, index = 0, onDeleted }: { post: Post; index?: n
     }
   };
 
-  const submitComment = (e: React.FormEvent) => {
-    e.preventDefault();
-    const text = draft.trim();
-    if (!text) return;
-    addComment(post.id, text);
-    setDraft("");
-    showToast("Komentar terkirim.");
-  };
-
   return (
     <motion.article
       className="post-card"
@@ -295,8 +286,8 @@ export function PostCard({ post, index = 0, onDeleted }: { post: Post; index?: n
           </span>
           <span className="action-count">{post.likes + (isLiked ? 1 : 0)}</span>
         </button>
-        <button type="button" className="action-btn" onClick={() => setCommentOpen((v) => !v)} aria-expanded={commentOpen} aria-label="Lihat dan tulis komentar">
-          <ChatCircle size={25} weight={commentOpen ? "fill" : "regular"} aria-hidden="true" />
+        <button type="button" className="action-btn" onClick={() => setCommentOpen(true)} aria-haspopup="dialog" aria-expanded={commentOpen} aria-label="Lihat dan tulis komentar">
+          <ChatCircle size={25} aria-hidden="true" />
           <span className="action-count">{post.comments.length}</span>
         </button>
         <button type="button" className="action-btn" onClick={onShare} aria-label="Bagikan postingan">
@@ -324,37 +315,7 @@ export function PostCard({ post, index = 0, onDeleted }: { post: Post; index?: n
         ) : null}
       </div>
 
-      <AnimatePresence initial={false}>
-        {commentOpen ? (
-          <motion.div
-            className="comments"
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: "auto", opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-          >
-            {post.comments.length ? post.comments.map((c) => (
-              <div key={c.id} className="comment-row">
-                <p><strong>@{c.username}</strong> {c.text}</p>
-                {c.username !== profile.username ? (
-                  <ReportButton targetType="comment" targetId={c.id} targetLabel={`Komentar @${c.username}: ${c.text.slice(0, 70)}`} compact />
-                ) : null}
-              </div>
-            )) : <p className="muted">Belum ada komentar.</p>}
-            {isSuspended ? (
-              <p className="form-error" role="alert">Akun kamu sedang dibatasi admin, jadi belum bisa berkomentar.</p>
-            ) : (
-              <form onSubmit={submitComment} className="comment-form">
-                <label className="sr-only" htmlFor={`comment-${post.id}`}>Tulis komentar</label>
-                <input id={`comment-${post.id}`} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Tulis komentar..." maxLength={280} />
-                <button type="submit" className="icon-btn send-btn" aria-label="Kirim komentar" disabled={!draft.trim()}>
-                  <PaperPlaneTilt size={21} weight="fill" aria-hidden="true" />
-                </button>
-              </form>
-            )}
-          </motion.div>
-        ) : null}
-      </AnimatePresence>
+      <CommentsSheet post={post} open={commentOpen} onClose={() => setCommentOpen(false)} />
     </motion.article>
   );
 }
