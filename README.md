@@ -81,7 +81,7 @@ Kalau env belum diisi di Vercel, situs tetap online dalam mode demo berlabel. Ja
 - `/onboarding` Onboarding singkat: nama, username, bio, minat, spot favorit. Di mode demo tetap berfungsi dan langsung memengaruhi rekomendasi orang dan circle.
 - `/notifications` Notifikasi like, komentar, follow, dan pengingat event.
 - `/login` Login hanya dengan Google OAuth, plus `/auth/callback` untuk menyelesaikan login Google.
-- Story 24 jam: strip di atas feed dengan ring oranye untuk belum dilihat, viewer layar penuh dengan progress bar, tap kanan/kiri, tahan untuk jeda, keyboard Esc dan panah, like, report, info spot dan sisa waktu. Tanpa reply DM. Buat story di `/story/create` dengan preview 9:16.
+- Story 24 jam: strip di atas feed dengan ring hitam/putih mengikuti tema untuk belum dilihat, viewer layar penuh dengan progress bar, tap kanan/kiri, tahan untuk jeda, keyboard Esc dan panah, like, report, info spot dan sisa waktu. Tanpa reply DM. Buat story di `/story/create` dengan preview 9:16.
 - Report dari user: tombol ikon bendera di postingan, komentar, story, dan profil publik. Alasan Spam, Konten tidak pantas, Pelecehan, Penipuan, Lainnya, plus catatan opsional dan konfirmasi terkirim.
 - `/admin` Panel admin khusus role admin: ringkasan, antrean laporan, kelola postingan, komentar, story, user (batasi/aktifkan, jadikan/cabut admin, tidak bisa mencabut diri sendiri), spot, event, circle, dan log moderasi. Non-admin melihat halaman penolakan yang jelas. Di mode demo ada akses admin demo berlabel contoh.
 - Media Cloudinary: signed upload foto/video postingan, story, dan avatar langsung dari browser, transformasi otomatis saat tampil, penghapusan aset saat konten dihapus.

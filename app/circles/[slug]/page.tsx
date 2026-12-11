@@ -13,7 +13,7 @@ export default function CircleDetailPage({ params }: { params: Promise<{ slug: s
   const { ready, circles, joinedCircles, toggleCircle, spots, posts, events, profiles, following, toggleFollow, profile } = useStore();
   const circle = circles.find((c) => c.slug === slug);
   if (!ready) return <FeedSkeleton />;
-  if (!circle) return <EmptyState title="Circle tidak ditemukan" text="Circle ini belum ada." href="/circles" action="Lihat semua circles" />;
+  if (!circle) return <EmptyState title="Circle tidak ditemukan" text="Circle ini belum ada." href="/community?tab=circles" action="Lihat semua circles" />;
 
   const joined = joinedCircles.has(circle.slug);
   const spot = spots.find((s) => s.slug === circle.spotSlug);
@@ -23,7 +23,7 @@ export default function CircleDetailPage({ params }: { params: Promise<{ slug: s
 
   return (
     <motion.div className="page-shell" initial={{ opacity: 0, x: 18 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.3 }}>
-      <Link href="/circles" className="btn btn-outline btn-small" style={{ marginBottom: 16 }}><ArrowLeft size={18} aria-hidden="true" /> Semua circles</Link>
+      <Link href="/community?tab=circles" className="btn btn-outline btn-small" style={{ marginBottom: 16 }}><ArrowLeft size={18} aria-hidden="true" /> Semua circles</Link>
       <section className="panel" style={{ marginBottom: 18 }}>
         <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap", alignItems: "start" }}>
           <div>
@@ -44,7 +44,7 @@ export default function CircleDetailPage({ params }: { params: Promise<{ slug: s
 
       <DemoBanner />
 
-      <div className="section-title"><h2>Anggota</h2><Link href="/people">Cari orang lain</Link></div>
+      <div className="section-title"><h2>Anggota</h2><Link href="/community?tab=people">Cari orang lain</Link></div>
       <div className="card-grid">
         {members.map((member) => (
           <article className="person-card" key={member.id}>
@@ -65,7 +65,7 @@ export default function CircleDetailPage({ params }: { params: Promise<{ slug: s
         ))}
       </div>
 
-      <div className="section-title"><h2>Event circle</h2><Link href="/events">Semua event</Link></div>
+      <div className="section-title"><h2>Event circle</h2><Link href="/community?tab=events">Semua event</Link></div>
       {relatedEvents.length ? (
         <div className="card-grid">
           {relatedEvents.map((event) => (
@@ -73,11 +73,11 @@ export default function CircleDetailPage({ params }: { params: Promise<{ slug: s
               <p className="event-date"><CalendarDots size={19} weight="duotone" aria-hidden="true" /> {event.dateLabel}, {event.timeLabel}</p>
               <h3>{event.title}</h3>
               <p>{event.description}</p>
-              <Link href="/events" className="btn btn-outline btn-small">Lihat siapa yang datang dan RSVP</Link>
+              <Link href="/community?tab=events" className="btn btn-outline btn-small">Lihat siapa yang datang dan RSVP</Link>
             </div></article>
           ))}
         </div>
-      ) : <EmptyState title="Belum ada event circle" text="Event berikutnya muncul di sini." href="/events" action="Lihat event lain" />}
+      ) : <EmptyState title="Belum ada event circle" text="Event berikutnya muncul di sini." href="/community?tab=events" action="Lihat event lain" />}
 
       <div className="section-title"><h2>Postingan terkait</h2></div>
       {relatedPosts.length ? (

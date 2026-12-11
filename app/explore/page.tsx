@@ -5,10 +5,11 @@ import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { MagnifyingGlass, MapPin, UserCircle, UsersThree } from "@phosphor-icons/react";
+import { MagnifyingGlass } from "@phosphor-icons/react";
 import { categories, type Category } from "@/lib/data";
 import { useStore } from "@/lib/store";
 import { DemoBanner, EmptyState, FeedSkeleton } from "@/components/ui";
+import { VideoThumbnail } from "@/components/video-media";
 
 function ExploreInner() {
   const params = useSearchParams();
@@ -42,23 +43,6 @@ function ExploreInner() {
           </button>
         ))}
       </div>
-      <nav className="explore-shortcuts" aria-label="Jelajahi Blok M">
-        <Link href="/spots" className="explore-shortcut">
-          <span className="explore-shortcut-icon"><MapPin size={21} weight="duotone" aria-hidden="true" /></span>
-          <strong>Spot</strong>
-          <small>Tempat nongkrong</small>
-        </Link>
-        <Link href="/circles" className="explore-shortcut">
-          <span className="explore-shortcut-icon"><UsersThree size={21} weight="duotone" aria-hidden="true" /></span>
-          <strong>Circles</strong>
-          <small>Komunitas minat</small>
-        </Link>
-        <Link href="/people" className="explore-shortcut">
-          <span className="explore-shortcut-icon"><UserCircle size={21} weight="duotone" aria-hidden="true" /></span>
-          <strong>People</strong>
-          <small>Kenalan baru</small>
-        </Link>
-      </nav>
       </div>
 
       {!ready ? <FeedSkeleton /> : results.length ? (
@@ -73,7 +57,16 @@ function ExploreInner() {
                 transition={{ duration: 0.2, delay: Math.min(i, 8) * 0.025 }}
               >
                 <Link href={`/post/${encodeURIComponent(post.id)}`} className="explore-tile" aria-label={`Postingan ${post.category} di ${spots.find((s) => s.slug === post.spotSlug)?.name ?? "Blok M"} oleh @${post.username}: ${post.caption}`}>
-                  <Image src={post.image} alt={post.imageAlt} width={640} height={640} sizes="(max-width: 640px) 33vw, 320px" />
+                  {post.mediaType === "video" ? (
+                    <VideoThumbnail
+                      src={post.image}
+                      alt={post.imageAlt}
+                      durationSeconds={post.videoDurationSeconds}
+                      framing={{ focusX: post.videoFocusX, focusY: post.videoFocusY, zoom: post.videoZoom }}
+                    />
+                  ) : (
+                    <Image src={post.image} alt={post.imageAlt} width={640} height={640} sizes="(max-width: 640px) 33vw, 320px" />
+                  )}
                   <span className="explore-caption">{post.category}</span>
                 </Link>
               </motion.div>

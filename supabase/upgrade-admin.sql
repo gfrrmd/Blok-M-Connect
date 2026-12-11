@@ -359,3 +359,13 @@ alter table public.stories add column if not exists music_artwork_url text;
 alter table public.stories add column if not exists music_preview_url text;
 alter table public.stories add column if not exists music_duration_ms integer;
 alter table public.stories add column if not exists music_explicit boolean not null default false;
+
+-- Video: durasi tervalidasi di browser dan framing hasil geser/zoom.
+alter table public.posts add column if not exists video_duration_seconds double precision check (video_duration_seconds is null or (video_duration_seconds > 0 and video_duration_seconds <= 60.25));
+alter table public.posts add column if not exists video_focus_x double precision check (video_focus_x is null or (video_focus_x >= 0 and video_focus_x <= 100));
+alter table public.posts add column if not exists video_focus_y double precision check (video_focus_y is null or (video_focus_y >= 0 and video_focus_y <= 100));
+alter table public.posts add column if not exists video_zoom double precision check (video_zoom is null or (video_zoom >= 1 and video_zoom <= 3));
+alter table public.stories add column if not exists video_duration_seconds double precision check (video_duration_seconds is null or (video_duration_seconds > 0 and video_duration_seconds <= 15.25));
+alter table public.stories add column if not exists video_focus_x double precision check (video_focus_x is null or (video_focus_x >= 0 and video_focus_x <= 100));
+alter table public.stories add column if not exists video_focus_y double precision check (video_focus_y is null or (video_focus_y >= 0 and video_focus_y <= 100));
+alter table public.stories add column if not exists video_zoom double precision check (video_zoom is null or (video_zoom >= 1 and video_zoom <= 3));

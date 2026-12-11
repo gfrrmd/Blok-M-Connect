@@ -37,6 +37,10 @@ export interface Story {
   status?: ContentStatus;
   cloudinaryPublicId?: string;
   music?: MusicTrack | null;
+  videoDurationSeconds?: number;
+  videoFocusX?: number;
+  videoFocusY?: number;
+  videoZoom?: number;
   demo?: boolean;
 }
 
@@ -124,6 +128,10 @@ export interface Post {
   aspectRatio?: number;
   cloudinaryPublicId?: string;
   music?: MusicTrack | null;
+  videoDurationSeconds?: number;
+  videoFocusX?: number;
+  videoFocusY?: number;
+  videoZoom?: number;
   demo?: boolean;
 }
 
@@ -355,7 +363,7 @@ export const demoEvents: CommunityEvent[] = [
 export const demoNotifications: AppNotification[] = [
   { id: "n1", kind: "like", text: "rani.makan menyukai postingan contohmu.", timeLabel: "Baru saja (contoh)", href: "/", demo: true },
   { id: "n2", kind: "comment", text: "bimo.jalan mengomentari postinganmu", timeLabel: "1 jam lalu (contoh)", href: "/", demo: true },
-  { id: "n3", kind: "event", text: "Jalan sore Melawai mulai 16.30", timeLabel: "Hari ini (contoh)", href: "/events", demo: true },
+  { id: "n3", kind: "event", text: "Jalan sore Melawai mulai 16.30", timeLabel: "Hari ini (contoh)", href: "/community?tab=events", demo: true },
   { id: "n4", kind: "follow", text: "sinta.thrift mulai mengikuti kamu", timeLabel: "Kemarin (contoh)", href: "/profile/sinta.thrift", demo: true },
 ];
 

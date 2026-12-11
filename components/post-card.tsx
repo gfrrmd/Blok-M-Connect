@@ -11,13 +11,18 @@ import { useStore } from "@/lib/store";
 import { Avatar } from "./ui";
 import { ReportButton } from "./report-button";
 import { MusicLine, useMusic } from "./music";
+import { videoFramingStyle } from "@/lib/video";
 
 export function PostCard({ post, index = 0, onDeleted }: { post: Post; index?: number; onDeleted?: () => void }) {
   const { liked, saved, toggleLike, toggleSave, addComment, spots, showToast, isSuspended, profile, deleteOwnPost } = useStore();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const mediaRef = useRef<HTMLDivElement>(null);
-  const { muted, toggleMute, registerCandidate, unregisterCandidate } = useMusic();
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const {
+    muted, toggleMute, registerCandidate, unregisterCandidate,
+    registerVideoCandidate, unregisterVideoCandidate,
+  } = useMusic();
   const [commentOpen, setCommentOpen] = useState(false);
   const [draft, setDraft] = useState("");
   const [burst, setBurst] = useState(0);
@@ -45,15 +50,21 @@ export function PostCard({ post, index = 0, onDeleted }: { post: Post; index?: n
     };
   }, [menuOpen]);
 
-  // Musik autoplay mengikuti postingan yang paling terlihat saat scroll.
+  // Musik dan video autoplay mengikuti postingan yang paling terlihat.
+  // Arbiter global memastikan hanya satu video aktif dan satu sumber bersuara.
   useEffect(() => {
     const el = mediaRef.current;
-    if (!el || !post.music) return;
-    const key = `post-${post.id}`;
+    if (!el || (!post.music && post.mediaType !== "video")) return;
+    const musicKey = `post-${post.id}`;
+    const videoKey = `post-video-${post.id}`;
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
-          registerCandidate(key, post.music!, entry.isIntersecting ? entry.intersectionRatio : 0);
+          const ratio = entry.isIntersecting ? entry.intersectionRatio : 0;
+          if (post.music) registerCandidate(musicKey, post.music, ratio);
+          if (post.mediaType === "video" && videoRef.current) {
+            registerVideoCandidate(videoKey, videoRef.current, ratio);
+          }
         }
       },
       { threshold: [0, 0.25, 0.5, 0.6, 0.75, 0.9, 1] },
@@ -61,9 +72,13 @@ export function PostCard({ post, index = 0, onDeleted }: { post: Post; index?: n
     observer.observe(el);
     return () => {
       observer.disconnect();
-      unregisterCandidate(key);
+      unregisterCandidate(musicKey);
+      unregisterVideoCandidate(videoKey);
     };
-  }, [post.id, post.music, registerCandidate, unregisterCandidate]);
+  }, [
+    post.id, post.music, post.mediaType, registerCandidate, unregisterCandidate,
+    registerVideoCandidate, unregisterVideoCandidate,
+  ]);
 
   const onDelete = async () => {
     setMenuOpen(false);
@@ -195,12 +210,27 @@ export function PostCard({ post, index = 0, onDeleted }: { post: Post; index?: n
         ref={mediaRef}
         className="post-media"
         style={{ aspectRatio: post.aspectRatio ?? 3 / 4 }}
-        onDoubleClick={post.mediaType === "video" ? undefined : onDoubleTapLike}
-        onPointerDown={post.mediaType === "video" ? undefined : onMediaPointerDown}
-        onPointerUp={post.mediaType === "video" ? undefined : onMediaPointerUp}
+        onDoubleClick={onDoubleTapLike}
+        onPointerDown={onMediaPointerDown}
+        onPointerUp={onMediaPointerUp}
       >
         {post.mediaType === "video" ? (
-          <video src={post.image} controls playsInline preload="metadata" aria-label={post.imageAlt} />
+          <video
+            ref={videoRef}
+            src={post.image}
+            autoPlay
+            muted={muted}
+            loop
+            playsInline
+            preload="auto"
+            draggable={false}
+            style={videoFramingStyle({
+              focusX: post.videoFocusX,
+              focusY: post.videoFocusY,
+              zoom: post.videoZoom,
+            })}
+            aria-label={post.imageAlt}
+          />
         ) : (
           <Image src={optimizedMediaUrl(post.image, 900)} alt={post.imageAlt} width={1080} height={810} sizes="(max-width: 760px) 100vw, 620px" draggable={false} />
         )}
@@ -222,7 +252,7 @@ export function PostCard({ post, index = 0, onDeleted }: { post: Post; index?: n
           ) : null}
         </AnimatePresence>
         <span className="post-category">{post.category}</span>
-        {post.music ? (
+        {post.music || post.mediaType === "video" ? (
           <button
             type="button"
             className="post-mute-btn"
@@ -231,7 +261,7 @@ export function PostCard({ post, index = 0, onDeleted }: { post: Post; index?: n
             onPointerUp={(e) => e.stopPropagation()}
             onDoubleClick={(e) => e.stopPropagation()}
             aria-pressed={!muted}
-            aria-label={muted ? "Nyalakan suara musik" : "Bisukan musik"}
+            aria-label={muted ? "Nyalakan suara" : "Bisukan suara"}
           >
             {muted
               ? <SpeakerSlash size={18} weight="fill" aria-hidden="true" />

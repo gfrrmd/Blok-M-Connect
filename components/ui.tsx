@@ -8,25 +8,17 @@ import { useStore } from "@/lib/store";
 export function LogoMark({ size = 38 }: { size?: number }) {
   return (
     // eslint-disable-next-line @next/next/no-img-element
-    <img className="logo-mark" src="/brand/logo-icon.svg" alt="" width={size} height={size} draggable={false} />
+    <img className="logo-mark" src="/brand/logo-icon.svg" alt="" width={size} height={size} style={{ width: size, height: size, maxWidth: "none" }} draggable={false} />
   );
 }
 
 export function LogoWordmark({ size = "md" }: { size?: "sm" | "md" | "lg" }) {
-  if (size === "lg") {
-    return (
-      <span className="logo logo-lg" role="img" aria-label="Blok M Connect">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className="logo-img logo-img-light" src="/brand/logo-horizontal-light.svg" alt="" draggable={false} />
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className="logo-img logo-img-dark" src="/brand/logo-horizontal-dark.svg" alt="" draggable={false} />
-      </span>
-    );
-  }
   return (
     <span className={`logo logo-${size}`} role="img" aria-label="Blok M Connect">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img className="logo-img" src="/brand/logo-horizontal-on-orange.svg" alt="" draggable={false} />
+      <img className="logo-img logo-img-light" src="/brand/logo-horizontal-light.svg" alt="" draggable={false} />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img className="logo-img logo-img-dark" src="/brand/logo-horizontal-dark.svg" alt="" draggable={false} />
     </span>
   );
 }

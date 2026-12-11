@@ -13,6 +13,13 @@ import { Avatar, DemoBanner } from "@/components/ui";
 import { ImageCropper, type CropResult } from "@/components/image-cropper";
 import { MusicPicker } from "@/components/music";
 import type { MusicTrack } from "@/lib/music";
+import { VideoEditor } from "@/components/video-media";
+import {
+  MAX_POST_VIDEO_SECONDS,
+  defaultVideoFraming,
+  validateVideoDuration,
+  type VideoFraming,
+} from "@/lib/video";
 
 const fallbackImage = "https://images.unsplash.com/photo-1477959858617-67f85cf4f1df?w=1080&q=80&auto=format&fit=crop";
 
@@ -41,10 +48,12 @@ function CreateInner() {
     : [];
   const [cropSrc, setCropSrc] = useState("");
   const [aspect, setAspect] = useState(3 / 4);
+  const [videoFraming, setVideoFraming] = useState<VideoFraming>(defaultVideoFraming);
+  const [validatingVideo, setValidatingVideo] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const cropPendingRef = useRef<Promise<CropResult> | null>(null);
 
-  const onFile = (selected: File | null) => {
+  const onFile = async (selected: File | null) => {
     if (!selected) return;
     const problem = validateMediaFile(selected, "any");
     if (problem) {
@@ -53,10 +62,19 @@ function CreateInner() {
     }
     setError(null);
     if (selected.type.startsWith("video/")) {
-      cropPendingRef.current = null;
-      setCropSrc("");
-      setFile(selected);
-      setImage(URL.createObjectURL(selected));
+      setValidatingVideo(true);
+      try {
+        const metadata = await validateVideoDuration(selected, MAX_POST_VIDEO_SECONDS, "postingan");
+        cropPendingRef.current = null;
+        setCropSrc("");
+        setFile(selected);
+        setImage(URL.createObjectURL(selected));
+        setVideoFraming({ ...defaultVideoFraming, durationSeconds: metadata.durationSeconds });
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Video belum bisa dibaca. Coba file lain.");
+      } finally {
+        setValidatingVideo(false);
+      }
       return;
     }
     setFile(null);
@@ -81,6 +99,10 @@ function CreateInner() {
         image: crop?.previewUrl || image || fallbackImage,
         file: crop?.file ?? file, mentions,
         aspectRatio: crop?.aspect ?? aspect, music,
+        videoDurationSeconds: file?.type.startsWith("video/") ? videoFraming.durationSeconds : undefined,
+        videoFocusX: file?.type.startsWith("video/") ? videoFraming.focusX : undefined,
+        videoFocusY: file?.type.startsWith("video/") ? videoFraming.focusY : undefined,
+        videoZoom: file?.type.startsWith("video/") ? videoFraming.zoom : undefined,
       });
       showToast(userEmail && !isDemoMode ? "Postingan terkirim ke Supabase." : "Postingan demo tersimpan lokal dan muncul di feed.");
       router.push("/profile");
@@ -106,8 +128,8 @@ function CreateInner() {
             <X size={26} aria-hidden="true" />
           </button>
           <h1>Posting baru</h1>
-          <button type="submit" className="create-share" disabled={submitting || isSuspended}>
-            {submitting ? "Mengirim..." : "Bagikan"}
+          <button type="submit" className="create-share" disabled={submitting || validatingVideo || isSuspended}>
+            {validatingVideo ? "Mengecek..." : submitting ? "Mengirim..." : "Bagikan"}
           </button>
         </header>
 
@@ -130,27 +152,36 @@ function CreateInner() {
               />
             </div>
           ) : image ? (
-            <div className="create-preview">
-              {file?.type.startsWith("video/") ? (
-                <video src={image} controls playsInline aria-label="Preview video yang akan diposting" />
-              ) : (
-                // eslint-disable-next-line @next/next/no-img-element
+            file?.type.startsWith("video/") ? (
+              <VideoEditor
+                src={image}
+                aspect={aspect}
+                options={[{ label: "1:1", aspect: 1 }, { label: "3:4", aspect: 3 / 4 }, { label: "4:3", aspect: 4 / 3 }, { label: "16:9", aspect: 16 / 9 }]}
+                framing={videoFraming}
+                onAspectChange={setAspect}
+                onFramingChange={setVideoFraming}
+                onReplace={() => fileRef.current?.click()}
+              />
+            ) : (
+              <div className="create-preview">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={image} alt="Preview foto yang akan diposting" width={800} height={600} style={{ aspectRatio: aspect }} />
-              )}
-              <button type="button" className="create-change" onClick={() => fileRef.current?.click()}>
-                <UploadSimple size={17} aria-hidden="true" /> Ganti
-              </button>
-            </div>
+                <button type="button" className="create-change" onClick={() => fileRef.current?.click()}>
+                  <UploadSimple size={17} aria-hidden="true" /> Ganti
+                </button>
+              </div>
+            )
           ) : (
             <button type="button" className="create-empty" onClick={() => fileRef.current?.click()}>
-              <ImageSquare size={54} weight="duotone" color="#F25C05" aria-hidden="true" />
-              <strong>Pilih foto atau video</strong>
+              <ImageSquare size={54} weight="duotone" color="currentColor" aria-hidden="true" />
+              <strong>{validatingVideo ? "Mengecek video..." : "Pilih foto atau video"}</strong>
+              <span>Video maksimal 60 detik.</span>
             </button>
           )}
           <input
             ref={fileRef} id="post-photo" type="file" accept="image/*,video/*" className="sr-only"
             aria-label="Pilih foto atau video postingan"
-            onChange={(e) => { onFile(e.target.files?.[0] ?? null); e.target.value = ""; }}
+            onChange={(e) => { void onFile(e.target.files?.[0] ?? null); e.target.value = ""; }}
           />
         </section>
 

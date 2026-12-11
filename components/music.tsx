@@ -16,12 +16,20 @@ interface Candidate {
   ratio: number;
 }
 
+interface VideoCandidate {
+  element: HTMLVideoElement;
+  ratio: number;
+  priority: number;
+}
+
 interface MusicContextValue {
   muted: boolean;
   toggleMute: () => void;
   activeKey: string | null;
   registerCandidate: (key: string, track: MusicTrack, ratio: number) => void;
   unregisterCandidate: (key: string) => void;
+  registerVideoCandidate: (key: string, element: HTMLVideoElement, ratio: number, priority?: number) => void;
+  unregisterVideoCandidate: (key: string) => void;
   setStoryTrack: (track: MusicTrack | null) => void;
   setPreview: (track: MusicTrack | null, playing: boolean) => void;
 }
@@ -29,30 +37,73 @@ interface MusicContextValue {
 const MusicContext = createContext<MusicContextValue | null>(null);
 
 /**
- * Satu elemen audio global untuk seluruh aplikasi.
- * Prioritas: preview picker > story yang terbuka > postingan paling terlihat.
- * Mulai dalam keadaan muted (kebijakan autoplay browser); setelah user
- * menekan unmute, musik bersuara mengikuti scroll/story.
+ * Arbiter suara global untuk musik dan video.
+ * Preview picker paling prioritas. Video dominan autoplay muted; setelah
+ * user unmute, suara video aktif mengambil alih dan musik dijeda agar tidak
+ * bentrok. Tanpa video bersuara, musik mengikuti story/postingan dominan.
  */
 export function MusicProvider({ children }: { children: ReactNode }) {
   const [muted, setMuted] = useState(true);
   const [activeKey, setActiveKey] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const candidatesRef = useRef(new Map<string, Candidate>());
+  const videoCandidatesRef = useRef(new Map<string, VideoCandidate>());
   const storyTrackRef = useRef<MusicTrack | null>(null);
   const previewRef = useRef<{ track: MusicTrack | null; playing: boolean }>({ track: null, playing: false });
   const mutedRef = useRef(true);
   const currentSrcRef = useRef("");
   const switchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const scheduleApplyRef = useRef<(delay?: number) => void>(() => undefined);
 
   const applyDesired = useCallback(() => {
     const audio = audioRef.current;
     if (!audio) return;
+    const hidden = typeof document !== "undefined" && document.hidden;
+    const previewPlaying = Boolean(previewRef.current.playing && previewRef.current.track);
+
+    // Video aktif: prioritas story/editor, lalu rasio terlihat terbesar.
+    // Postingan biasa harus dominan (>50%) agar tidak berganti terlalu agresif.
+    let activeVideo: VideoCandidate | null = null;
+    for (const candidate of videoCandidatesRef.current.values()) {
+      if (candidate.priority <= 0 && candidate.ratio <= 0.5) continue;
+      if (
+        !activeVideo ||
+        candidate.priority > activeVideo.priority ||
+        (candidate.priority === activeVideo.priority && candidate.ratio > activeVideo.ratio)
+      ) {
+        activeVideo = candidate;
+      }
+    }
+    if (hidden || previewPlaying) activeVideo = null;
+
+    for (const candidate of videoCandidatesRef.current.values()) {
+      const video = candidate.element;
+      video.loop = true;
+      video.playsInline = true;
+      if (candidate !== activeVideo) {
+        video.pause();
+        continue;
+      }
+      video.muted = mutedRef.current;
+      if (video.paused) {
+        void video.play().catch((err: unknown) => {
+          const name = err instanceof Error ? err.name : "";
+          if (name === "NotAllowedError" && !video.muted) {
+            mutedRef.current = true;
+            setMuted(true);
+            video.muted = true;
+            void video.play().catch(() => undefined);
+            scheduleApplyRef.current(0);
+          }
+        });
+      }
+    }
+
     let desired: MusicTrack | null = null;
     let desiredKey: string | null = null;
     let audiblePreview = false;
 
-    if (previewRef.current.playing && previewRef.current.track) {
+    if (previewPlaying) {
       desired = previewRef.current.track;
       desiredKey = "preview";
       audiblePreview = true;
@@ -60,7 +111,7 @@ export function MusicProvider({ children }: { children: ReactNode }) {
       desired = storyTrackRef.current;
       desiredKey = "story";
     } else {
-      let bestRatio = 0.5; // postingan harus dominan terlihat
+      let bestRatio = 0.5;
       for (const [key, candidate] of candidatesRef.current) {
         if (candidate.ratio > bestRatio) {
           bestRatio = candidate.ratio;
@@ -70,7 +121,8 @@ export function MusicProvider({ children }: { children: ReactNode }) {
       }
     }
 
-    if (typeof document !== "undefined" && document.hidden) desired = null;
+    // Satu sumber bersuara saja: video aktif yang sudah di-unmute menang.
+    if (hidden || (activeVideo && !mutedRef.current)) desired = null;
 
     if (!desired) {
       audio.pause();
@@ -88,14 +140,13 @@ export function MusicProvider({ children }: { children: ReactNode }) {
     setActiveKey(desiredKey);
     if (audio.paused) {
       void audio.play().catch((err: unknown) => {
-        // Hanya penolakan kebijakan autoplay yang memaksa mute lagi.
-        // AbortError (src berganti saat scroll) bukan penolakan.
         const name = err instanceof Error ? err.name : "";
         if (name === "NotAllowedError" && !audio.muted) {
           audio.muted = true;
           mutedRef.current = true;
           setMuted(true);
           void audio.play().catch(() => undefined);
+          scheduleApplyRef.current(0);
         }
       });
     }
@@ -105,6 +156,7 @@ export function MusicProvider({ children }: { children: ReactNode }) {
     if (switchTimerRef.current) clearTimeout(switchTimerRef.current);
     switchTimerRef.current = setTimeout(applyDesired, delay);
   }, [applyDesired]);
+  scheduleApplyRef.current = scheduleApply;
 
   useEffect(() => {
     const audio = new Audio();
@@ -126,12 +178,8 @@ export function MusicProvider({ children }: { children: ReactNode }) {
     const next = !mutedRef.current;
     mutedRef.current = next;
     setMuted(next);
-    const audio = audioRef.current;
-    if (audio) {
-      audio.muted = next;
-      // Klik unmute adalah gestur user, jadi autoplay bersuara diizinkan.
-      if (!next) void audio.play().catch(() => undefined);
-    }
+    // Klik unmute adalah gestur user; applyDesired langsung memutar
+    // video/musik aktif dengan suara dan menjeda sumber lain.
     applyDesired();
   }, [applyDesired]);
 
@@ -142,6 +190,23 @@ export function MusicProvider({ children }: { children: ReactNode }) {
 
   const unregisterCandidate = useCallback((key: string) => {
     candidatesRef.current.delete(key);
+    scheduleApply(0);
+  }, [scheduleApply]);
+
+  const registerVideoCandidate = useCallback((
+    key: string,
+    element: HTMLVideoElement,
+    ratio: number,
+    priority = 0,
+  ) => {
+    videoCandidatesRef.current.set(key, { element, ratio, priority });
+    scheduleApply(priority > 0 ? 0 : 90);
+  }, [scheduleApply]);
+
+  const unregisterVideoCandidate = useCallback((key: string) => {
+    const candidate = videoCandidatesRef.current.get(key);
+    candidate?.element.pause();
+    videoCandidatesRef.current.delete(key);
     scheduleApply(0);
   }, [scheduleApply]);
 
@@ -156,8 +221,12 @@ export function MusicProvider({ children }: { children: ReactNode }) {
   }, [scheduleApply]);
 
   const value = useMemo<MusicContextValue>(() => ({
-    muted, toggleMute, activeKey, registerCandidate, unregisterCandidate, setStoryTrack, setPreview,
-  }), [muted, toggleMute, activeKey, registerCandidate, unregisterCandidate, setStoryTrack, setPreview]);
+    muted, toggleMute, activeKey, registerCandidate, unregisterCandidate,
+    registerVideoCandidate, unregisterVideoCandidate, setStoryTrack, setPreview,
+  }), [
+    muted, toggleMute, activeKey, registerCandidate, unregisterCandidate,
+    registerVideoCandidate, unregisterVideoCandidate, setStoryTrack, setPreview,
+  ]);
 
   return <MusicContext.Provider value={value}>{children}</MusicContext.Provider>;
 }

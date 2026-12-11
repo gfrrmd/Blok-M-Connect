@@ -35,7 +35,7 @@ export default function OnboardingPage() {
     });
     setBusy(false);
     showToast("Profil siap. Ini orang dan circle yang cocok buat kamu.");
-    router.push("/people");
+    router.push("/community?tab=people");
   };
 
   return (

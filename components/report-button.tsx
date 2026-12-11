@@ -97,7 +97,7 @@ function ReportSheet({ target, onClose }: { target: ReportTarget; onClose: () =>
         </div>
         {sent ? (
           <div className="report-sent">
-            <CheckCircle size={40} weight="duotone" color="#B93E02" aria-hidden="true" />
+            <CheckCircle size={40} weight="duotone" color="currentColor" aria-hidden="true" />
             <p><strong>Laporan terkirim.</strong></p>
             <p className="muted">Admin akan mengeceknya dari panel moderasi. Identitas pelapor tidak ditampilkan ke orang yang dilaporkan.</p>
             <button type="button" className="btn btn-primary full" onClick={onClose}>Selesai</button>

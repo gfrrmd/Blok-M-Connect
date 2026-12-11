@@ -5,20 +5,23 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowLeft, BookmarkSimple, GearSix, GridFour, MapPin, ShieldCheck } from "@phosphor-icons/react";
+import { ArrowLeft, BookmarkSimple, GearSix, GridFour, MapPin, Plus, ShieldCheck } from "@phosphor-icons/react";
 import type { Profile } from "@/lib/data";
 import { optimizedMediaUrl } from "@/lib/cloudinary";
 import { useStore } from "@/lib/store";
 import { Avatar, DemoBanner, EmptyState } from "./ui";
 import { ReportButton } from "./report-button";
+import { StoryViewer } from "./story-viewer";
+import { VideoThumbnail } from "./video-media";
 
 export function ProfileView({ person, isSelf, initialTab = "posts" }: {
   person: Profile;
   isSelf: boolean;
   initialTab?: "posts" | "saved";
 }) {
-  const { posts, saved, following, toggleFollow, showToast, spots, isDemoMode } = useStore();
+  const { posts, saved, following, toggleFollow, showToast, spots, isDemoMode, stories } = useStore();
   const [tab, setTab] = useState<"posts" | "saved">(initialTab);
+  const [storyOpen, setStoryOpen] = useState(false);
   const router = useRouter();
   const tabTouch = useRef<{ x: number; y: number; t: number } | null>(null);
   const suppressClickUntil = useRef(0);
@@ -54,6 +57,12 @@ export function ProfileView({ person, isSelf, initialTab = "posts" }: {
   const shown = tab === "posts" ? ownPosts : savedPosts;
   const isFollowing = following.has(person.username);
   const favoriteSpot = spots.find((spot) => spot.slug === person.favoriteSpotSlug);
+  const hasActiveStory = stories.some((story) => story.username === person.username);
+  const profileAvatar = (
+    <span className={hasActiveStory ? "profile-avatar-ring has-story" : "profile-avatar-ring"}>
+      <Avatar name={person.displayName} size={84} src={person.avatarUrl ? optimizedMediaUrl(person.avatarUrl, 200) : undefined} />
+    </span>
+  );
 
   const shareProfile = async () => {
     const url = `${window.location.origin}/profile/${person.username}`;
@@ -107,7 +116,24 @@ export function ProfileView({ person, isSelf, initialTab = "posts" }: {
 
       <section className="profile-main" aria-label={`Profil ${person.displayName}`}>
         <div className="profile-row">
-          <Avatar name={person.displayName} size={84} src={person.avatarUrl ? optimizedMediaUrl(person.avatarUrl, 200) : undefined} />
+          <div className="profile-avatar-wrap">
+            {hasActiveStory ? (
+              <button type="button" className="profile-avatar-btn" onClick={() => setStoryOpen(true)} aria-label={`Lihat story ${person.displayName}`}>
+                {profileAvatar}
+              </button>
+            ) : isSelf ? (
+              <Link href="/story/create" className="profile-avatar-btn" aria-label="Buat story kamu">
+                {profileAvatar}
+              </Link>
+            ) : (
+              <span className="profile-avatar-btn" aria-hidden="true">{profileAvatar}</span>
+            )}
+            {isSelf ? (
+              <Link href="/story/create" className="profile-story-plus" aria-label="Tambah story">
+                <Plus size={17} weight="bold" aria-hidden="true" />
+              </Link>
+            ) : null}
+          </div>
           <div className="profile-stats" aria-label="Statistik profil">
             <div><strong>{ownPosts.length}</strong><span>Postingan</span></div>
             <div><strong>{person.followers + (!isSelf && isFollowing ? 1 : 0)}</strong><span>Followers</span></div>
@@ -195,7 +221,16 @@ export function ProfileView({ person, isSelf, initialTab = "posts" }: {
             <div className="profile-grid">
               {shown.map((post) => (
                 <Link key={post.id} href={`/post/${encodeURIComponent(post.id)}`} aria-label={`Postingan ${post.category}: ${post.caption}`}>
-                  <Image src={post.image} alt={post.imageAlt} width={480} height={480} sizes="33vw" />
+                  {post.mediaType === "video" ? (
+                    <VideoThumbnail
+                      src={post.image}
+                      alt={post.imageAlt}
+                      durationSeconds={post.videoDurationSeconds}
+                      framing={{ focusX: post.videoFocusX, focusY: post.videoFocusY, zoom: post.videoZoom }}
+                    />
+                  ) : (
+                    <Image src={post.image} alt={post.imageAlt} width={480} height={480} sizes="33vw" />
+                  )}
                 </Link>
               ))}
             </div>
@@ -208,6 +243,7 @@ export function ProfileView({ person, isSelf, initialTab = "posts" }: {
       </AnimatePresence>
       </div>
 
+      {storyOpen && hasActiveStory ? <StoryViewer initialUsername={person.username} onClose={() => setStoryOpen(false)} /> : null}
     </motion.div>
   );
 }

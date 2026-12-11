@@ -79,7 +79,7 @@ interface Store {
   addComment: (postId: string, text: string) => void;
   toggleFollow: (username: string) => void;
   toggleRsvp: (eventId: string) => void;
-  createPost: (input: { caption: string; spotSlug: string; category: Category; image: string; file?: File | null; mentions?: string[]; aspectRatio?: number; music?: MusicTrack | null }) => Promise<void>;
+  createPost: (input: { caption: string; spotSlug: string; category: Category; image: string; file?: File | null; mentions?: string[]; aspectRatio?: number; music?: MusicTrack | null; videoDurationSeconds?: number; videoFocusX?: number; videoFocusY?: number; videoZoom?: number }) => Promise<void>;
   deleteOwnPost: (post: Post) => Promise<void>;
   updateProfile: (input: { displayName: string; username: string; bio: string; interests?: string[]; favoriteSpotSlug?: string }) => Promise<void>;
   uploadAvatar: (file: File) => Promise<void>;
@@ -110,7 +110,7 @@ interface Store {
   allStories: Story[];
   viewedStories: Set<string>;
   likedStories: Set<string>;
-  createStory: (input: { file?: File | null; previewUrl: string; mediaType: "image" | "video"; caption: string; spotSlug?: string; music?: MusicTrack | null }) => Promise<void>;
+  createStory: (input: { file?: File | null; previewUrl: string; mediaType: "image" | "video"; caption: string; spotSlug?: string; music?: MusicTrack | null; videoDurationSeconds?: number; videoFocusX?: number; videoFocusY?: number; videoZoom?: number }) => Promise<void>;
   viewStory: (story: Story) => void;
   toggleStoryLike: (story: Story) => void;
   deleteStory: (story: Story) => Promise<void>;
@@ -239,6 +239,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           status: (p.status ?? "visible") as ContentStatus,
           mediaType: p.media_type === "video" ? "video" : "image",
           cloudinaryPublicId: p.cloudinary_public_id ? String(p.cloudinary_public_id) : undefined, music: musicFromRow(p), aspectRatio: typeof p.aspect_ratio === "number" ? p.aspect_ratio : undefined,
+          videoDurationSeconds: typeof p.video_duration_seconds === "number" ? p.video_duration_seconds : undefined,
+          videoFocusX: typeof p.video_focus_x === "number" ? p.video_focus_x : undefined,
+          videoFocusY: typeof p.video_focus_y === "number" ? p.video_focus_y : undefined,
+          videoZoom: typeof p.video_zoom === "number" ? p.video_zoom : undefined,
         })));
       }
       if (eventsRes.data?.length) {
@@ -273,6 +277,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           status: (s.status ?? "visible") as ContentStatus,
           cloudinaryPublicId: s.cloudinary_public_id ? String(s.cloudinary_public_id) : undefined,
           music: musicFromRow(s),
+          videoDurationSeconds: typeof s.video_duration_seconds === "number" ? s.video_duration_seconds : undefined,
+          videoFocusX: typeof s.video_focus_x === "number" ? s.video_focus_x : undefined,
+          videoFocusY: typeof s.video_focus_y === "number" ? s.video_focus_y : undefined,
+          videoZoom: typeof s.video_zoom === "number" ? s.video_zoom : undefined,
         })));
       }
 
@@ -489,7 +497,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         ? s.from("event_rsvps").insert({ event_id: eventId, user_id: uid })
         : s.from("event_rsvps").delete().eq("event_id", eventId).eq("user_id", uid));
     },
-    createPost: async ({ caption, spotSlug, category, image, file, mentions, aspectRatio, music }) => {
+    createPost: async ({ caption, spotSlug, category, image, file, mentions, aspectRatio, music, videoDurationSeconds, videoFocusX, videoFocusY, videoZoom }) => {
       if (isSuspended) throw new Error("Akun kamu sedang dibatasi admin, jadi belum bisa posting. Hubungi admin komunitas kalau ini keliru.");
       const supabase = getSupabase();
       if (supabase && userId) {
@@ -512,6 +520,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           author_id: userId, caption, category, image_url: imageUrl,
           image_alt: "Media postingan Blok M Connect", spot_id: spot && !spot.id.startsWith("spot-") ? spot.id : null,
           media_type: mediaType, cloudinary_public_id: publicId ?? null, aspect_ratio: aspectRatio ?? null, ...musicToRow(music),
+          video_duration_seconds: mediaType === "video" ? videoDurationSeconds ?? null : null,
+          video_focus_x: mediaType === "video" ? videoFocusX ?? 50 : null,
+          video_focus_y: mediaType === "video" ? videoFocusY ?? 50 : null,
+          video_zoom: mediaType === "video" ? videoZoom ?? 1 : null,
         });
         if (error) throw new Error("Postingan belum terkirim ke Supabase. Cek tabel posts dan RLS, atau akunmu sedang dibatasi.");
         await loadRemote();
@@ -524,6 +536,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         likes: 0, timeLabel: "Baru saja (lokal)", comments: [], mentions: mentions ?? [], demo: true,
         mediaType: file?.type.startsWith("video/") ? "video" : "image", status: "visible", aspectRatio: aspectRatio ?? 3 / 4,
         music: music ? sanitizeMusicTrack(music) : null,
+        videoDurationSeconds, videoFocusX, videoFocusY, videoZoom,
       };
       setPersisted((prev) => ({ ...prev, localPosts: [post, ...prev.localPosts] }));
     },
@@ -867,7 +880,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     stories, allStories,
     viewedStories: new Set(persisted.viewedStories),
     likedStories: new Set(persisted.likedStories),
-    createStory: async ({ file, previewUrl, mediaType, caption, spotSlug, music }) => {
+    createStory: async ({ file, previewUrl, mediaType, caption, spotSlug, music, videoDurationSeconds, videoFocusX, videoFocusY, videoZoom }) => {
       if (isSuspended) throw new Error("Akun kamu sedang dibatasi admin, jadi belum bisa membuat story.");
       const supabase = getSupabase();
       if (supabase && userId) {
@@ -881,6 +894,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           user_id: userId, media_url: uploaded.url, cloudinary_public_id: uploaded.publicId,
           media_type: uploaded.resourceType, caption,
           spot_id: spot && !spot.id.startsWith("spot-") ? spot.id : null, ...musicToRow(music),
+          video_duration_seconds: mediaType === "video" ? videoDurationSeconds ?? null : null,
+          video_focus_x: mediaType === "video" ? videoFocusX ?? 50 : null,
+          video_focus_y: mediaType === "video" ? videoFocusY ?? 50 : null,
+          video_zoom: mediaType === "video" ? videoZoom ?? 1 : null,
         });
         if (error) throw new Error("Story gagal terkirim ke Supabase. Cek tabel stories dan RLS.");
         await loadRemote();
@@ -892,6 +909,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         mediaUrl: previewUrl, mediaType, caption, spotSlug,
         createdAt: Date.now(), expiresAt: Date.now() + 24 * 3600_000, likes: 0, status: "visible", demo: true,
         music: music ? sanitizeMusicTrack(music) : null,
+        videoDurationSeconds, videoFocusX, videoFocusY, videoZoom,
       };
       setPersisted((prev) => ({ ...prev, localStories: [story, ...prev.localStories] }));
     },

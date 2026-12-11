@@ -21,12 +21,12 @@ Versi pertama dinilai pemilik terlalu oranye dan tidak clean setelah dilihat liv
 | ink | `#111111` | teks utama |
 | muted | `#6B7280` | teks sekunder |
 | faint | `#9CA3AF` | teks tersier dan ikon pasif |
-| orange | `#F25C05` | aksen saja: logo, ring story, CTA utama, status aktif, badge |
-| orange-deep | `#D64E00` | teks aksen kecil dan hover CTA agar kontras aman |
-| orange-soft | `#FFF3EC` | bidang aksen sangat terbatas, misalnya nav aktif desktop dan pilihan report terpilih |
+| accent | `#111111` terang / `#F5F5F5` gelap | aksen hitam putih: logo, CTA utama, status aktif, badge |
+| accent-strong | `#111111` terang / `#F5F5F5` gelap | teks aksen kecil agar kontras aman |
+| accent-soft | `#F5F5F5` terang / `#262626` gelap | bidang aksen abu sangat terbatas, misalnya nav aktif dan pilihan report terpilih |
 | line | `#E7E7E7` | garis hairline pemisah |
 
-Aturan dosis oranye: oranye tidak pernah menjadi latar halaman, latar kartu, banner, atau chip. Chip aktif memakai hitam. Avatar inisial memakai abu netral. Kalau satu layar terasa oranye, dosisnya kebanyakan.
+Aturan hitam putih: UI hanya hitam, putih, dan abu netral; header ikut tema (putih di terang, hitam di gelap). Pengecualian di dalam web hanya ring story belum dilihat `#F25C05`, foto konten, dan logo Google resmi. Identitas oranye tetap hidup di luar aplikasi: favicon, app icon/PWA, OG/preview, serta theme/background manifest `#F25C05`. Chip aktif memakai hitam. Avatar inisial memakai abu netral.
 
 ## Tipografi
 
@@ -35,15 +35,15 @@ Satu keluarga huruf: Plus Jakarta Sans untuk semua teks. Judul halaman 22px, jud
 ## Komposisi
 
 - Feed satu kolom maksimal 540px di tengah. Tiap postingan satu kotak kartu lembut radius 24px yang membungkus header pengirim, foto radius 18px, aksi, dan caption, dengan padding rapi dan shadow sangat lembut. Nama pengirim tidak pernah terpisah dari fotonya.
-- Story strip tanpa judul besar: avatar bulat 64px aspect ratio 1/1 object-cover, ring oranye 2.5px untuk belum dilihat, ring abu untuk sudah dilihat, label 11.5px satu baris ellipsis.
+- Story strip tanpa judul besar: avatar bulat 64px aspect ratio 1/1 object-cover, ring hitam/putih mengikuti tema 2.5px untuk belum dilihat, ring abu untuk sudah dilihat, label 11.5px satu baris ellipsis.
 - Header HP putih sticky dengan logo lengkap dua baris versi ringkas dan ikon kanan, tanpa toggle tema. Pengaturan tema ada di profil sendiri sebagai pilihan Terang/Gelap. Navigasi bawah sudut atas melengkung lembut, ikon dan label kecil, aktif oranye.
-- Banner onboarding dan demo adalah baris netral kecil dengan CTA teks oranye, bukan bidang oranye besar.
+- Banner onboarding dan demo adalah baris netral kecil dengan CTA teks hitam/putih mengikuti tema, bukan bidang berwarna besar.
 - Semua halaman memakai bahasa yang sama dan tidak kaku: putih, hairline halus, radius besar 16 sampai 24px, tombol dan chip pill, input radius 16px, foto Explore radius 16px dengan gap kecil, shadow sangat lembut. Tombol utama oranye solid, tombol sekunder putih border abu.
 - Tidak ada overflow horizontal di HP: label panjang di-ellipsis atau dibatasi dua baris, baris story dan chip bisa digeser menyamping di dalam wadahnya.
 
 ## Motif identitas
 
-Motifnya tetap lengkung huruf M pada logo, satu-satunya elemen oranye yang selalu terlihat. Identitas dikenali dari logo, ring story, dan aksen aktif, bukan dari membanjiri layar dengan warna.
+Motifnya tetap lengkung huruf M pada logo, elemen hitam putih yang selalu terlihat. Identitas dikenali dari logo, ring story, dan aksen aktif, bukan dari membanjiri layar dengan warna.
 
 ## Alasan keputusan besar (R-31)
 
@@ -59,8 +59,8 @@ Motifnya tetap lengkung huruf M pada logo, satu-satunya elemen oranye yang selal
 
 - Transisi halaman: isi naik 8px dan memudar masuk dalam 220ms.
 - Feed: postingan masuk berurutan dengan jeda 40ms, durasi 250ms.
-- Like: ikon membesar sesaat dan cincin oranye mekar satu kali.
-- Navigasi bawah: warna aktif berpindah, tanpa pill geser. Tab profil: garis bawah oranye bergeser.
+- Like: ikon membesar sesaat dan cincin hitam/putih mekar satu kali.
+- Navigasi bawah: warna aktif berpindah, tanpa pill geser. Tab profil: garis bawah hitam/putih bergeser.
 - Explore: grid berubah halus saat filter berganti, hover gambar skala 1.03.
 - Skeleton abu netral dengan ukuran sama seperti konten asli.
 - Kurva utama `cubic-bezier(0.22, 1, 0.36, 1)`, durasi UI 150 sampai 250ms.
@@ -68,16 +68,16 @@ Motifnya tetap lengkung huruf M pada logo, satu-satunya elemen oranye yang selal
 
 ## Admin, moderasi, dan story
 
-- Panel admin memakai kartu putih hairline dan angka hitam besar, bukan angka oranye. Di HP kartu bertumpuk, di desktop dua kolom.
+- Panel admin memakai kartu putih hairline dan angka hitam besar, bukan angka berwarna. Di HP kartu bertumpuk, di desktop dua kolom.
 - Status konten memakai pill netral: hijau lembut untuk tampil, merah lembut untuk dibatasi, abu untuk sisanya.
 - Story viewer layar penuh tetap gelap karena foto yang jadi fokus, progress bar tipis, tap kanan dan kiri, tahan untuk jeda.
 - Aksi destruktif selalu minta konfirmasi, pilihan pertama menyembunyikan karena bisa dibatalkan.
 
 ## Logo resmi dan mode gelap
 
-Logo resmi dari pemilik: kata Blok bold, huruf M oranye miring bold dengan tiga garis spark oranye di kanan atas M, kata Connect di bawahnya. File asli tersimpan di `public/brand/logo-original.png` sebagai referensi aset. Di aplikasi logo digambar ulang sebagai vektor teks dan SVG transparan: Blok dan Connect mengikuti warna teks tema (hitam di mode terang, putih di mode gelap), M dan spark selalu oranye identitas. Semua tempat memakai logo lengkap dua baris seperti aslinya, termasuk header HP versi ringkas, sidebar, dan login; tidak ada versi satu baris yang menabrak kata Connect. Favicon memakai mark M oranye dengan spark di atas hitam.
+Logo resmi dari pemilik: kata Blok bold, huruf M miring bold hitam di terang dan putih di gelap dengan tiga garis spark sewarna di kanan atas M, kata Connect di bawahnya. File asli tersimpan di `public/brand/logo-original.png` sebagai referensi aset. Di aplikasi logo digambar ulang sebagai vektor teks dan SVG transparan: Blok dan Connect mengikuti warna teks tema (hitam di mode terang, putih di mode gelap), M dan spark selalu oranye identitas. Semua tempat memakai logo lengkap dua baris seperti aslinya, termasuk header HP versi ringkas, sidebar, dan login; tidak ada versi satu baris yang menabrak kata Connect. Favicon memakai mark M oranye dengan spark di atas hitam.
 
-Mode gelap adalah pasangan penuh mode terang: latar hitam netral `#0A0A0A`, permukaan `#111111`, garis `#262626`, teks `#F5F5F5`, oranye tetap hanya identitas dan aksen. Pilihan tema Terang/Gelap ada di halaman Pengaturan dari profil sendiri, tersimpan di localStorage, default mengikuti preferensi sistem. Kedua mode wajib clean dan lolos kontras AA.
+Mode gelap adalah pasangan penuh mode terang: latar hitam netral `#0A0A0A`, permukaan `#111111`, garis `#262626`, teks `#F5F5F5`, aksen tetap hitam putih mengikuti tema. Pilihan tema Terang/Gelap ada di halaman Pengaturan dari profil sendiri, tersimpan di localStorage, default mengikuti preferensi sistem. Kedua mode wajib clean dan lolos kontras AA.
 
 Sistem logo dua varian: logo lengkap dua baris (Blok M di atas, Connect di bawah) untuk login, sidebar, dan tempat yang muat, tersimpan sebagai `public/brand/logo-full.svg`; logo icon hasil crop huruf M oranye plus spark saja untuk favicon, ikon PWA, avatar brand, dan tempat sempit, tersimpan sebagai `public/brand/logo-icon.svg` dan dipakai di `app/icon.svg` serta manifest. Keduanya adaptif terang dan gelap: teks Blok dan Connect mengikuti tema, M dan spark selalu oranye, dan keduanya dilindungi aturan anti-copy media.
 

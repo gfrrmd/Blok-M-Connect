@@ -67,7 +67,7 @@ export default function AdminPage() {
     return (
       <PageShell title="Admin">
         <section className="panel admin-denied">
-          <ShieldSlash size={54} weight="duotone" color="#F25C05" aria-hidden="true" />
+          <ShieldSlash size={54} weight="duotone" color="currentColor" aria-hidden="true" />
           <h2>{userEmail ? "Akun kamu belum jadi admin" : "Login dulu sebagai admin"}</h2>
           <p className="muted">
             {userEmail

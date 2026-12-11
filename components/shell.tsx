@@ -5,31 +5,45 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  Bell, CalendarDots, Compass, House, MapPin, Plus, ShieldCheck, SignIn, UserCircle, UsersThree, UserPlus,
+  Bell, Compass, House, Plus, ShieldCheck, SignIn, UserCircle,
 } from "@phosphor-icons/react";
 import { useStore } from "@/lib/store";
-import { LogoWordmark } from "./ui";
+import { LogoMark, LogoWordmark } from "./ui";
 import { ReportProvider } from "./report-button";
 
 const nav = [
   { href: "/", label: "Home", icon: House },
   { href: "/explore", label: "Explore", icon: Compass },
   { href: "/create", label: "Posting", icon: Plus },
-  { href: "/people", label: "People", icon: UserPlus },
-  { href: "/circles", label: "Circles", icon: UsersThree },
-  { href: "/spots", label: "Spot", icon: MapPin },
-  { href: "/events", label: "Event", icon: CalendarDots },
-  { href: "/notifications", label: "Notif", icon: Bell },
+  { href: "/community", label: "Community", icon: null },
   { href: "/profile", label: "Profil", icon: UserCircle },
-];
+] as const;
+
+const COMMUNITY_PATHS = ["/community", "/spots", "/circles", "/people", "/events"];
 
 function isActive(pathname: string, href: string) {
   if (href === "/") return pathname === "/";
+  if (href === "/community") {
+    return COMMUNITY_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`));
+  }
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
+function NavIcon({ href, active, size }: { href: string; active: boolean; size: number }) {
+  if (href === "/community") {
+    return (
+      <span className={active ? "community-nav-icon active" : "community-nav-icon"} style={{ width: size, height: size }} aria-hidden="true">
+        <LogoMark size={Math.round(size * 1.78)} />
+      </span>
+    );
+  }
+  const item = nav.find((entry) => entry.href === href);
+  const Icon = item?.icon ?? House;
+  return <Icon size={size} weight={active ? "fill" : "regular"} aria-hidden="true" />;
+}
+
 // Swipe menu utama sengaja melewati Posting; halaman itu hanya dibuka dari tombol tengah.
-const SWIPE_ORDER = ["/", "/explore", "/events", "/profile"];
+const SWIPE_ORDER = ["/", "/explore", "/community", "/profile"];
 
 // Sentuhan yang dimulai di elemen ini tidak boleh memicu swipe menu:
 // kolom isian, slider, cropper, modal, story viewer, menu pop, video,
@@ -98,7 +112,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       e.stopPropagation();
     }
   };
-  const mobileNav = nav.filter((item) => ["/", "/explore", "/create", "/events", "/profile"].includes(item.href));
+  const mobileNav = nav;
   const openReports = reports.filter((r) => r.status === "open").length;
 
   useEffect(() => {
@@ -173,13 +187,14 @@ export function Shell({ children }: { children: React.ReactNode }) {
         <nav aria-label="Navigasi utama">
           {sidebarNav.map((item) => {
             const active = isActive(pathname, item.href);
-            const Icon = item.icon;
             return (
               <Link key={item.href} href={item.href} className={active ? "nav-link active" : "nav-link"} aria-current={active ? "page" : undefined}>
-                {active ? <motion.span className="nav-pill" initial={{ opacity: 0, scale: 0.82 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }} /> : null}
-                <Icon size={23} weight={active ? "fill" : "regular"} aria-hidden="true" />
+                {item.href === "/admin" ? (
+                  <ShieldCheck size={23} weight={active ? "fill" : "regular"} aria-hidden="true" />
+                ) : (
+                  <NavIcon href={item.href} active={active} size={23} />
+                )}
                 <span>{item.label}</span>
-                {item.href === "/notifications" && unreadCount > 0 ? <span className="badge-count">{unreadCount}</span> : null}
                 {item.href === "/admin" && openReports > 0 ? <span className="badge-count">{openReports}</span> : null}
               </Link>
             );
@@ -194,9 +209,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
       <div className="content-wrap">
         {pathname === "/" ? (
         <header className="mobile-head">
-          <Link href="/" className="brand brand-small" aria-label="Blok M Connect, ke halaman utama">
+          {isDemoMode ? <span className="demo-badge mobile-demo-badge">Demo</span> : null}
+          <Link href="/" className="brand brand-small mobile-brand" aria-label="Blok M Connect, ke halaman utama">
 <LogoWordmark size="sm" />
-            {isDemoMode ? <span className="demo-badge">Demo</span> : null}
           </Link>
           <div className="mobile-head-actions">
             {isAdmin ? (
@@ -233,12 +248,11 @@ export function Shell({ children }: { children: React.ReactNode }) {
       <nav className="bottom-nav" aria-label="Navigasi utama versi HP">
         {mobileNav.map((item) => {
           const active = isActive(pathname, item.href);
-          const Icon = item.icon;
           if (item.href === "/create") {
             return (
               <Link key={item.href} href={item.href} className={active ? "bottom-create active" : "bottom-create"} aria-label="Buat postingan" aria-current={active ? "page" : undefined}>
                 <motion.span whileTap={{ scale: 0.88 }} className="bottom-create-inner">
-                  <Icon size={28} weight="bold" aria-hidden="true" />
+                  <Plus size={28} weight="bold" aria-hidden="true" />
                 </motion.span>
                 <span className="bottom-label">Posting</span>
               </Link>
@@ -246,8 +260,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           }
           return (
             <Link key={item.href} href={item.href} className={active ? "bottom-link active" : "bottom-link"} aria-label={item.label} aria-current={active ? "page" : undefined}>
-              {active ? <motion.span className="bottom-pill" initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }} /> : null}
-              <Icon size={27} weight={active ? "fill" : "regular"} aria-hidden="true" />
+              <NavIcon href={item.href} active={active} size={27} />
               <span className="bottom-label">{item.label}</span>
             </Link>
           );

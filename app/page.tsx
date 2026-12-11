@@ -26,7 +26,7 @@ export default function HomePage() {
         <section className="rail-card">
           <h2>Event terdekat</h2>
           {events.map((event) => (
-            <Link key={event.id} href="/events" className="rail-event">
+            <Link key={event.id} href="/community?tab=events" className="rail-event">
               <strong>{event.title}</strong>
               <small><CalendarDots size={15} aria-hidden="true" /> {event.dateLabel}, {event.timeLabel}</small>
               <small><MapPin size={15} aria-hidden="true" /> {spots.find((s) => s.slug === event.spotSlug)?.name}</small>

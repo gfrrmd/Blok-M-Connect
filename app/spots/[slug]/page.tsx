@@ -18,12 +18,12 @@ export default function SpotDetailPage({ params }: { params: Promise<{ slug: str
 
   if (!ready) return <FeedSkeleton />;
   if (!spot) {
-    return <EmptyState title="Spot tidak ditemukan" text="Spot ini belum ada." href="/spots" action="Lihat semua spot" />;
+    return <EmptyState title="Spot tidak ditemukan" text="Spot ini belum ada." href="/community?tab=spots" action="Lihat semua spot" />;
   }
 
   return (
     <motion.div className="page-shell" initial={{ opacity: 0, x: 18 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.32 }}>
-      <Link href="/spots" className="btn btn-outline btn-small" style={{ marginBottom: 16 }}>
+      <Link href="/community?tab=spots" className="btn btn-outline btn-small" style={{ marginBottom: 16 }}>
         <ArrowLeft size={18} aria-hidden="true" /> Semua spot
       </Link>
       <section className="spot-hero">
@@ -49,7 +49,7 @@ export default function SpotDetailPage({ params }: { params: Promise<{ slug: str
 
       {spotEvents.length ? (
         <>
-          <div className="section-title"><h2>Event di sini</h2><Link href="/events">Semua event</Link></div>
+          <div className="section-title"><h2>Event di sini</h2><Link href="/community?tab=events">Semua event</Link></div>
           <div className="card-grid">
             {spotEvents.map((event) => (
               <article className="event-card" key={event.id}>
@@ -57,7 +57,7 @@ export default function SpotDetailPage({ params }: { params: Promise<{ slug: str
                   <p className="event-date"><CalendarDots size={19} weight="duotone" aria-hidden="true" /> {event.dateLabel}</p>
                   <h3>{event.title}</h3>
                   <p>{event.description}</p>
-                  <Link href="/events" className="btn btn-outline btn-small">Lihat dan RSVP</Link>
+                  <Link href="/community?tab=events" className="btn btn-outline btn-small">Lihat dan RSVP</Link>
                 </div>
               </article>
             ))}

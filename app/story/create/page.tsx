@@ -9,6 +9,13 @@ import { useStore } from "@/lib/store";
 import { ImageCropper, STORY_ASPECT, type CropResult } from "@/components/image-cropper";
 import { MusicPicker } from "@/components/music";
 import type { MusicTrack } from "@/lib/music";
+import { VideoEditor } from "@/components/video-media";
+import {
+  MAX_STORY_VIDEO_SECONDS,
+  defaultVideoFraming,
+  validateVideoDuration,
+  type VideoFraming,
+} from "@/lib/video";
 
 export default function CreateStoryPage() {
   const router = useRouter();
@@ -22,20 +29,31 @@ export default function CreateStoryPage() {
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [cropSrc, setCropSrc] = useState("");
+  const [videoFraming, setVideoFraming] = useState<VideoFraming>(defaultVideoFraming);
+  const [validatingVideo, setValidatingVideo] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const cropPendingRef = useRef<Promise<CropResult> | null>(null);
 
-  const onFile = (selected: File | null) => {
+  const onFile = async (selected: File | null) => {
     if (!selected) return;
     const problem = validateMediaFile(selected, "any");
     if (problem) { setError(problem); return; }
     setError(null);
     if (selected.type.startsWith("video/")) {
-      cropPendingRef.current = null;
-      setCropSrc("");
-      setFile(selected);
-      setMediaType("video");
-      setPreview(URL.createObjectURL(selected));
+      setValidatingVideo(true);
+      try {
+        const metadata = await validateVideoDuration(selected, MAX_STORY_VIDEO_SECONDS, "story");
+        cropPendingRef.current = null;
+        setCropSrc("");
+        setFile(selected);
+        setMediaType("video");
+        setPreview(URL.createObjectURL(selected));
+        setVideoFraming({ ...defaultVideoFraming, durationSeconds: metadata.durationSeconds });
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Video belum bisa dibaca. Coba file lain.");
+      } finally {
+        setValidatingVideo(false);
+      }
       return;
     }
     // Hasil crop lama tidak boleh ikut terkirim; crop baru auto-apply.
@@ -57,7 +75,14 @@ export default function CreateStoryPage() {
       const finalFile = crop?.file ?? file;
       const finalPreview = crop?.previewUrl ?? preview;
       if (!finalFile || !finalPreview) { setError("Pilih foto atau video dulu untuk story."); return; }
-      await createStory({ file: finalFile, previewUrl: finalPreview, mediaType, caption: caption.trim(), spotSlug: spotSlug || undefined, music });
+      await createStory({
+        file: finalFile, previewUrl: finalPreview, mediaType, caption: caption.trim(),
+        spotSlug: spotSlug || undefined, music,
+        videoDurationSeconds: mediaType === "video" ? videoFraming.durationSeconds : undefined,
+        videoFocusX: mediaType === "video" ? videoFraming.focusX : undefined,
+        videoFocusY: mediaType === "video" ? videoFraming.focusY : undefined,
+        videoZoom: mediaType === "video" ? videoFraming.zoom : undefined,
+      });
       showToast("Story tayang. Hilang sendiri setelah 24 jam.");
       router.push("/");
     } catch (err) {
@@ -82,8 +107,8 @@ export default function CreateStoryPage() {
             <X size={26} aria-hidden="true" />
           </button>
           <h1>Story baru</h1>
-          <button type="submit" className="story-create-share" disabled={submitting || isSuspended || (!file && !cropSrc)}>
-            {submitting ? "Mengirim..." : "Bagikan"}
+          <button type="submit" className="story-create-share" disabled={submitting || validatingVideo || isSuspended || (!file && !cropSrc)}>
+            {validatingVideo ? "Mengecek..." : submitting ? "Mengirim..." : "Bagikan"}
           </button>
         </header>
 
@@ -111,28 +136,36 @@ export default function CreateStoryPage() {
               />
             </div>
           ) : preview ? (
-            <div className="story-create-preview">
-              {mediaType === "video" ? (
-                <video src={preview} controls playsInline aria-label="Preview video story" />
-              ) : (
-                // eslint-disable-next-line @next/next/no-img-element
+            mediaType === "video" ? (
+              <VideoEditor
+                src={preview}
+                aspect={STORY_ASPECT}
+                options={[{ label: "9:16", aspect: STORY_ASPECT }]}
+                framing={videoFraming}
+                onFramingChange={setVideoFraming}
+                onReplace={() => fileRef.current?.click()}
+                compact
+              />
+            ) : (
+              <div className="story-create-preview">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={preview} alt="Preview foto story" width={450} height={800} />
-              )}
-              <button type="button" className="create-change" onClick={() => fileRef.current?.click()}>
-                <UploadSimple size={17} aria-hidden="true" /> Ganti
-              </button>
-            </div>
+                <button type="button" className="create-change" onClick={() => fileRef.current?.click()}>
+                  <UploadSimple size={17} aria-hidden="true" /> Ganti
+                </button>
+              </div>
+            )
           ) : (
             <button type="button" className="story-create-empty" onClick={() => fileRef.current?.click()}>
-              <ImageSquare size={48} weight="duotone" color="#F25C05" aria-hidden="true" />
-              <strong>Pilih foto atau video</strong>
-              <span>Hilang setelah 24 jam.</span>
+              <ImageSquare size={48} weight="duotone" color="currentColor" aria-hidden="true" />
+              <strong>{validatingVideo ? "Mengecek video..." : "Pilih foto atau video"}</strong>
+              <span>Video maksimal 15 detik. Hilang setelah 24 jam.</span>
             </button>
           )}
           <input
             ref={fileRef} id="story-media" type="file" accept="image/*,video/*" className="sr-only"
             aria-label="Pilih foto atau video story"
-            onChange={(e) => { onFile(e.target.files?.[0] ?? null); e.target.value = ""; }}
+            onChange={(e) => { void onFile(e.target.files?.[0] ?? null); e.target.value = ""; }}
           />
         </section>
 

@@ -43,11 +43,10 @@ export const viewport: Viewport = {
   maximumScale: 1,
   userScalable: false,
   colorScheme: "light dark",
-  // Header selalu oranye di mode terang dan gelap, jadi bar Chrome ikut oranye
-  // di kedua skema warna perangkat secara eksplisit.
+  // Header ikut tema, jadi bar Chrome putih di terang dan hitam di gelap.
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#F25C05" },
-    { media: "(prefers-color-scheme: dark)", color: "#F25C05" },
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#0a0a0a" },
   ],
 };
 
