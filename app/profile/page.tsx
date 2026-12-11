@@ -15,7 +15,6 @@ function ProfileInner() {
       person={profile}
       isSelf
       initialTab={params.get("tab") === "saved" ? "saved" : "posts"}
-      initialEditing={params.get("edit") === "1"}
     />
   );
 }

@@ -80,7 +80,7 @@ interface Store {
   toggleRsvp: (eventId: string) => void;
   createPost: (input: { caption: string; spotSlug: string; category: Category; image: string; file?: File | null; mentions?: string[]; aspectRatio?: number }) => Promise<void>;
   deleteOwnPost: (post: Post) => Promise<void>;
-  updateProfile: (input: { displayName: string; username: string; bio: string }) => Promise<void>;
+  updateProfile: (input: { displayName: string; username: string; bio: string; interests?: string[]; favoriteSpotSlug?: string }) => Promise<void>;
   uploadAvatar: (file: File) => Promise<void>;
   markAllNotificationsRead: () => void;
   signOut: () => Promise<void>;
@@ -542,9 +542,21 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       }
       showToast("Postingan dihapus.");
     },
-    updateProfile: async ({ displayName, username, bio }) => {
-      setPersisted((prev) => ({ ...prev, profile: { ...prev.profile, displayName, username, bio } }));
-      await remoteWrite((s, uid) => s.from("profiles").update({ display_name: displayName, username, bio }).eq("id", uid));
+    updateProfile: async ({ displayName, username, bio, interests, favoriteSpotSlug }) => {
+      setPersisted((prev) => ({
+        ...prev,
+        profile: {
+          ...prev.profile, displayName, username, bio,
+          interests: interests ?? prev.profile.interests,
+          favoriteSpotSlug: favoriteSpotSlug ?? prev.profile.favoriteSpotSlug,
+        },
+      }));
+      const spot = favoriteSpotSlug ? spots.find((s) => s.slug === favoriteSpotSlug) : undefined;
+      await remoteWrite((s, uid) => s.from("profiles").update({
+        display_name: displayName, username, bio,
+        ...(interests ? { interests } : {}),
+        ...(favoriteSpotSlug ? { favorite_spot_id: spot && !spot.id.startsWith("spot-") ? spot.id : null } : {}),
+      }).eq("id", uid));
     },
     uploadAvatar: async (file) => {
       if (isSupabaseConfigured && userId && isCloudinaryConfigured) {

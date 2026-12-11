@@ -7,7 +7,7 @@ import { useStore } from "@/lib/store";
 import { Avatar, DemoBanner, PageShell } from "@/components/ui";
 
 export default function CirclesPage() {
-  const { circles, joinedCircles, toggleCircle, spots, profile } = useStore();
+  const { circles, joinedCircles, toggleCircle, spots, profile, profiles } = useStore();
   const sorted = [...circles].sort((a, b) => {
     const score = (c: typeof a) => (profile.interests.includes(c.interest) ? 1 : 0);
     return score(b) - score(a);
@@ -29,8 +29,8 @@ export default function CirclesPage() {
               <p className="muted" style={{ margin: 0 }}>{circle.description}</p>
               <div className="tag-row"><span className="tag">{circle.interest}</span><span className="tag">{circle.category}</span>{circle.demo ? <span className="tag">Contoh</span> : null}</div>
               <div className="member-stack" aria-label={`${circle.memberUsernames.length + (joined ? 1 : 0)} anggota`}>
-                {circle.memberUsernames.slice(0, 4).map((username) => <Avatar key={username} name={username} size={34} />)}
-                <span><UsersThree size={17} aria-hidden="true" /> {circle.memberUsernames.length + (joined ? 1 : 0)} anggota{circle.demo ? " (contoh)" : ""}</span>
+                {circle.memberUsernames.slice(0, 4).map((username) => <Avatar key={username} name={profiles.find((p) => p.username === username)?.displayName ?? username} size={34} />)}
+                <span className="member-count"><UsersThree size={17} aria-hidden="true" /> {circle.memberUsernames.length + (joined ? 1 : 0)} anggota{circle.demo ? " (contoh)" : ""}</span>
               </div>
               {spot ? <Link href={`/spots/${spot.slug}`} className="meta-line" style={{ fontWeight: 800, minHeight: 44 }}><MapPin size={18} weight="duotone" aria-hidden="true" /> Basis: {spot.name}</Link> : null}
               <div className="card-actions">

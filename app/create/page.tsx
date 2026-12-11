@@ -3,11 +3,11 @@
 import { Suspense, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
-import { ImageSquare, PaperPlaneTilt, UploadSimple } from "@phosphor-icons/react";
+import { ImageSquare, MagnifyingGlass, PaperPlaneTilt, UploadSimple, X } from "@phosphor-icons/react";
 import { categories, type Category } from "@/lib/data";
 import { validateMediaFile } from "@/lib/cloudinary";
 import { useStore } from "@/lib/store";
-import { DemoBanner, PageShell } from "@/components/ui";
+import { Avatar, DemoBanner, PageShell } from "@/components/ui";
 import { ImageCropper } from "@/components/image-cropper";
 
 const fallbackImage = "https://images.unsplash.com/photo-1477959858617-67f85cf4f1df?w=1080&q=80&auto=format&fit=crop";
@@ -24,6 +24,16 @@ function CreateInner() {
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [mentions, setMentions] = useState<string[]>([]);
+  const [tagQuery, setTagQuery] = useState("");
+  const tagResults = tagQuery.trim()
+    ? profiles
+        .filter((person) => person.username !== profile.username && !mentions.includes(person.username))
+        .filter((person) => {
+          const q = tagQuery.trim().toLowerCase().replace(/^@/, "");
+          return person.username.toLowerCase().includes(q) || person.displayName.toLowerCase().includes(q);
+        })
+        .slice(0, 6)
+    : [];
   const [cropSrc, setCropSrc] = useState("");
   const [aspect, setAspect] = useState(3 / 4);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -131,20 +141,47 @@ function CreateInner() {
               {categories.map((item) => <option key={item} value={item}>{item}</option>)}
             </select>
           </div>
-          <fieldset className="field" style={{ border: 0, padding: 0 }}>
-            <legend style={{ fontWeight: 700, marginBottom: 9 }}>Tag orang</legend>
-            <div className="chip-row" style={{ flexWrap: "wrap", overflow: "visible", paddingBottom: 2 }}>
-              {profiles.filter((person) => person.username !== profile.username).slice(0, 8).map((person) => {
-                const active = mentions.includes(person.username);
-                return (
-                  <button key={person.id} type="button" className={active ? "chip active" : "chip"} aria-pressed={active}
-                    onClick={() => setMentions((prev) => active ? prev.filter((u) => u !== person.username) : [...prev, person.username])}>
-                    @{person.username}
-                  </button>
-                );
-              })}
+          <div className="field">
+            <label htmlFor="tag-search">Tag orang</label>
+            <div className="tag-search">
+              <MagnifyingGlass size={18} aria-hidden="true" />
+              <input
+                id="tag-search" type="search" autoComplete="off" value={tagQuery}
+                onChange={(e) => setTagQuery(e.target.value)}
+                placeholder="Cari username atau nama..."
+                aria-label="Cari orang untuk ditag"
+              />
+              {tagQuery.trim() ? (
+                <div className="tag-results" role="listbox" aria-label="Hasil pencarian orang">
+                  {tagResults.length ? tagResults.map((person) => (
+                    <button
+                      key={person.id} type="button" className="tag-result" role="option" aria-selected="false"
+                      onClick={() => { setMentions((prev) => [...prev, person.username]); setTagQuery(""); }}
+                    >
+                      <Avatar name={person.displayName} size={36} src={person.avatarUrl || undefined} />
+                      <span>
+                        <strong>{person.displayName}</strong>
+                        <small>@{person.username}</small>
+                      </span>
+                    </button>
+                  )) : <p className="tag-empty">Tidak ditemukan. Coba username atau nama lain.</p>}
+                </div>
+              ) : null}
             </div>
-          </fieldset>
+            {mentions.length ? (
+              <div className="tag-selected">
+                {mentions.map((username) => (
+                  <button
+                    key={username} type="button" className="chip active"
+                    onClick={() => setMentions((prev) => prev.filter((u) => u !== username))}
+                    aria-label={`Hapus tag @${username}`}
+                  >
+                    @{username} <X size={13} weight="bold" aria-hidden="true" />
+                  </button>
+                ))}
+              </div>
+            ) : null}
+          </div>
           {error ? <p className="form-error" role="alert">{error}</p> : null}
           <button type="submit" className="btn btn-primary full" disabled={submitting || isSuspended}>
             <PaperPlaneTilt size={20} weight="fill" aria-hidden="true" />

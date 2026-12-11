@@ -22,7 +22,7 @@ function remainingLabel(expiresAt: number) {
 }
 
 export function StoryStrip() {
-  const { stories, viewedStories, profile, spots, likedStories, toggleStoryLike, viewStory, deleteStory, showToast } = useStore();
+  const { stories, viewedStories, profile, spots, likedStories, toggleStoryLike, viewStory, deleteStory } = useStore();
   const [viewer, setViewer] = useState<{ username: string; index: number } | null>(null);
   const [progress, setProgress] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -225,10 +225,6 @@ export function StoryStrip() {
                       />
                     </span>
                   )}
-                  <span className="spacer" />
-                  <button type="button" className="story-action" onClick={() => { close(); showToast("Story ditutup."); }}>
-                    <span>Tutup</span>
-                  </button>
                 </div>
               </footer>
             </motion.div>

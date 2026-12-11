@@ -26,7 +26,7 @@ export function PostCard({ post, index = 0 }: { post: Post; index?: number }) {
   };
 
   const onShare = async () => {
-    const url = `${window.location.origin}/explore?q=${encodeURIComponent(post.caption.slice(0, 40))}`;
+    const url = `${window.location.origin}/post/${encodeURIComponent(post.id)}`;
     try {
       if (navigator.share) await navigator.share({ title: "Blok M Connect", text: post.caption, url });
       else {

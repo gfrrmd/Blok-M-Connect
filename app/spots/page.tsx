@@ -18,7 +18,9 @@ export default function SpotsPage() {
             initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
             transition={{ duration: 0.4, delay: (i % 3) * 0.07 }}
           >
-            <Image src={spot.image} alt={spot.imageAlt} width={900} height={506} sizes="(max-width: 640px) 100vw, 33vw" />
+            <div className="card-media">
+              <Image src={spot.image} alt={spot.imageAlt} fill sizes="(max-width: 640px) 100vw, 33vw" />
+            </div>
             <div className="card-body">
               <h2>{spot.name}</h2>
               <p className="meta-line"><MapPin size={18} weight="duotone" aria-hidden="true" /> {spot.area}</p>

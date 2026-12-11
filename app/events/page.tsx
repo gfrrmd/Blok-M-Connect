@@ -5,7 +5,7 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import { CalendarDots, CheckCircle, Clock, MapPin, Users } from "@phosphor-icons/react";
 import { useStore } from "@/lib/store";
-import { Avatar, DemoBanner, EmptyState, PageShell } from "@/components/ui";
+import { DemoBanner, EmptyState, PageShell } from "@/components/ui";
 
 export default function EventsPage() {
   const { events, spots, rsvps, toggleRsvp } = useStore();
@@ -23,7 +23,9 @@ export default function EventsPage() {
                 initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
                 transition={{ duration: 0.4, delay: (i % 3) * 0.07 }}
               >
-                <Image src={event.image} alt={event.imageAlt} width={900} height={506} sizes="(max-width: 640px) 100vw, 33vw" />
+                <div className="card-media">
+                  <Image src={event.image} alt={event.imageAlt} fill sizes="(max-width: 640px) 100vw, 33vw" />
+                </div>
                 <div className="card-body">
                   <p className="event-date"><CalendarDots size={19} weight="duotone" aria-hidden="true" /> {event.dateLabel}</p>
                   <h2>{event.title}</h2>
@@ -36,15 +38,6 @@ export default function EventsPage() {
                     </Link>
                   ) : null}
                   <p className="meta-line"><Users size={18} aria-hidden="true" /> {event.attendees + (joined ? 1 : 0)} orang RSVP{event.demo ? " (angka contoh)" : ""}</p>
-                  {event.attendeeUsernames.length ? (
-                    <div className="attendee-list" aria-label="Siapa yang datang">
-                      <strong style={{ fontSize: "0.92rem" }}>Siapa yang datang{event.demo ? " (contoh)" : ""}</strong>
-                      {event.attendeeUsernames.map((username) => (
-                        <Link key={username} href={`/profile/${username}`}><Avatar name={username} size={30} /> @{username}</Link>
-                      ))}
-                      {joined ? <span className="meta-line">Kamu juga ikut. Berani kenalan di tempat ya.</span> : null}
-                    </div>
-                  ) : null}
                   <div className="card-actions">
                     <button
                       type="button"

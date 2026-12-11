@@ -27,7 +27,9 @@ export default function SpotDetailPage({ params }: { params: Promise<{ slug: str
         <ArrowLeft size={18} aria-hidden="true" /> Semua spot
       </Link>
       <section className="spot-hero">
-        <Image src={spot.image} alt={spot.imageAlt} width={1400} height={700} sizes="100vw" priority />
+        <div className="spot-hero-media">
+          <Image src={spot.image} alt={spot.imageAlt} fill sizes="100vw" priority />
+        </div>
         <div className="spot-hero-body">
           <h1>{spot.name}</h1>
           <p className="meta-line"><MapPin size={19} weight="duotone" aria-hidden="true" /> {spot.area}, Blok M, Jakarta Selatan</p>

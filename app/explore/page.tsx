@@ -61,7 +61,7 @@ function ExploreInner() {
                 exit={{ opacity: 0, scale: 0.94 }}
                 transition={{ duration: 0.2, delay: Math.min(i, 8) * 0.025 }}
               >
-                <Link href={`/spots/${post.spotSlug}`} className="explore-tile" aria-label={`${post.category} di ${spots.find((s) => s.slug === post.spotSlug)?.name ?? "Blok M"} oleh @${post.username}`}>
+                <Link href={`/post/${encodeURIComponent(post.id)}`} className="explore-tile" aria-label={`Postingan ${post.category} di ${spots.find((s) => s.slug === post.spotSlug)?.name ?? "Blok M"} oleh @${post.username}: ${post.caption}`}>
                   <Image src={post.image} alt={post.imageAlt} width={640} height={640} sizes="(max-width: 640px) 33vw, 320px" />
                   <span className="explore-caption">{post.category}</span>
                 </Link>

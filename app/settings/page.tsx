@@ -32,7 +32,7 @@ export default function SettingsPage() {
 
       <p className="settings-section">Akun</p>
       <nav className="settings-list" aria-label="Pengaturan akun">
-        <Link href="/profile?edit=1" className="settings-row">
+        <Link href="/profile/edit" className="settings-row">
           <PencilSimple size={23} aria-hidden="true" />
           <span>Edit profil</span>
           <span className="spacer" />
