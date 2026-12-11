@@ -1,0 +1,157 @@
+"use client";
+
+import { useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import { AnimatePresence, motion } from "framer-motion";
+import { BookmarkSimple, ChatCircle, Heart, MapPin, PaperPlaneTilt, ShareNetwork } from "@phosphor-icons/react";
+import type { Post } from "@/lib/data";
+import { optimizedMediaUrl } from "@/lib/cloudinary";
+import { useStore } from "@/lib/store";
+import { Avatar } from "./ui";
+import { ReportButton } from "./report-button";
+
+export function PostCard({ post, index = 0 }: { post: Post; index?: number }) {
+  const { liked, saved, toggleLike, toggleSave, addComment, spots, showToast, isSuspended, profile } = useStore();
+  const [commentOpen, setCommentOpen] = useState(false);
+  const [draft, setDraft] = useState("");
+  const [burst, setBurst] = useState(0);
+  const isLiked = liked.has(post.id);
+  const isSaved = saved.has(post.id);
+  const spot = spots.find((s) => s.slug === post.spotSlug);
+
+  const onLike = () => {
+    if (!isLiked) setBurst((b) => b + 1);
+    toggleLike(post);
+  };
+
+  const onShare = async () => {
+    const url = `${window.location.origin}/explore?q=${encodeURIComponent(post.caption.slice(0, 40))}`;
+    try {
+      if (navigator.share) await navigator.share({ title: "Blok M Connect", text: post.caption, url });
+      else {
+        await navigator.clipboard.writeText(url);
+        showToast("Link postingan tersalin.");
+      }
+    } catch {
+      showToast("Share dibatalkan.");
+    }
+  };
+
+  const submitComment = (e: React.FormEvent) => {
+    e.preventDefault();
+    const text = draft.trim();
+    if (!text) return;
+    addComment(post.id, text);
+    setDraft("");
+    showToast("Komentar terkirim.");
+  };
+
+  return (
+    <motion.article
+      className="post-card"
+      initial={{ opacity: 0, y: 26 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: "-40px" }}
+      transition={{ duration: 0.45, delay: Math.min(index, 4) * 0.055, ease: [0.22, 1, 0.36, 1] }}
+    >
+      <header className="post-head">
+        <Link href={`/profile/${post.username}`} className="post-author">
+          <Avatar name={post.displayName} />
+          <span>
+            <strong>{post.displayName}</strong>
+            <small>@{post.username} · {post.timeLabel}</small>
+          </span>
+        </Link>
+        {post.demo ? <span className="demo-label">Data contoh</span> : null}
+        {post.username !== profile.username ? (
+          <ReportButton targetType="post" targetId={post.id} targetLabel={`Postingan @${post.username}: ${post.caption.slice(0, 70)}`} compact />
+        ) : null}
+      </header>
+
+      <div className="post-media">
+        {post.mediaType === "video" ? (
+          <video src={post.image} controls playsInline preload="metadata" aria-label={post.imageAlt} />
+        ) : (
+          <Image src={optimizedMediaUrl(post.image, 900)} alt={post.imageAlt} width={1080} height={810} sizes="(max-width: 760px) 100vw, 620px" />
+        )}
+        <span className="post-category">{post.category}</span>
+      </div>
+
+      <div className="post-actions">
+        <button type="button" className={isLiked ? "action-btn liked" : "action-btn"} onClick={onLike} aria-pressed={isLiked} aria-label={isLiked ? "Batalkan suka" : "Sukai postingan"}>
+          <span className="heart-wrap">
+            <motion.span key={burst} initial={{ scale: 1 }} animate={burst ? { scale: [1, 1.45, 0.92, 1] } : { scale: 1 }} transition={{ duration: 0.42 }}>
+              <Heart size={27} weight={isLiked ? "fill" : "regular"} aria-hidden="true" />
+            </motion.span>
+            <AnimatePresence>
+              {burst > 0 && isLiked ? (
+                <motion.span key={`ring-${burst}`} className="heart-ring" initial={{ scale: 0.4, opacity: 0.9 }} animate={{ scale: 1.9, opacity: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.5 }} />
+              ) : null}
+            </AnimatePresence>
+          </span>
+          <span>{post.likes + (isLiked ? 1 : 0)}</span>
+        </button>
+        <button type="button" className="action-btn" onClick={() => setCommentOpen((v) => !v)} aria-expanded={commentOpen} aria-label="Lihat dan tulis komentar">
+          <ChatCircle size={27} weight={commentOpen ? "fill" : "regular"} aria-hidden="true" />
+          <span>{post.comments.length}</span>
+        </button>
+        <button type="button" className="action-btn" onClick={onShare} aria-label="Bagikan postingan">
+          <ShareNetwork size={26} aria-hidden="true" />
+        </button>
+        <span className="spacer" />
+        <button type="button" className={isSaved ? "action-btn saved" : "action-btn"} onClick={() => toggleSave(post)} aria-pressed={isSaved} aria-label={isSaved ? "Hapus dari Saved" : "Simpan postingan"}>
+          <BookmarkSimple size={26} weight={isSaved ? "fill" : "regular"} aria-hidden="true" />
+        </button>
+      </div>
+
+      <div className="post-body">
+        <p><strong>@{post.username}</strong> {post.caption}</p>
+        {post.mentions?.length ? (
+          <div className="mention-row" aria-label="Orang yang ditag">
+            {post.mentions.map((username) => (
+              <Link key={username} href={`/profile/${username}`} className="tag">@{username}</Link>
+            ))}
+          </div>
+        ) : null}
+        {spot ? (
+          <Link href={`/spots/${spot.slug}`} className="spot-tag">
+            <MapPin size={17} weight="duotone" aria-hidden="true" /> {spot.name}
+          </Link>
+        ) : null}
+      </div>
+
+      <AnimatePresence initial={false}>
+        {commentOpen ? (
+          <motion.div
+            className="comments"
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+          >
+            {post.comments.length ? post.comments.map((c) => (
+              <div key={c.id} className="comment-row">
+                <p><strong>@{c.username}</strong> {c.text}</p>
+                {c.username !== profile.username ? (
+                  <ReportButton targetType="comment" targetId={c.id} targetLabel={`Komentar @${c.username}: ${c.text.slice(0, 70)}`} compact />
+                ) : null}
+              </div>
+            )) : <p className="muted">Belum ada komentar. Mulai duluan, santai saja.</p>}
+            {isSuspended ? (
+              <p className="form-error" role="alert">Akun kamu sedang dibatasi admin, jadi belum bisa berkomentar.</p>
+            ) : (
+              <form onSubmit={submitComment} className="comment-form">
+                <label className="sr-only" htmlFor={`comment-${post.id}`}>Tulis komentar</label>
+                <input id={`comment-${post.id}`} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Tulis komentar..." maxLength={280} />
+                <button type="submit" className="icon-btn send-btn" aria-label="Kirim komentar" disabled={!draft.trim()}>
+                  <PaperPlaneTilt size={21} weight="fill" aria-hidden="true" />
+                </button>
+              </form>
+            )}
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
+    </motion.article>
+  );
+}

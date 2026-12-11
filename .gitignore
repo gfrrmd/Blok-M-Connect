@@ -1,0 +1,20 @@
+# dependencies
+node_modules/
+
+# Next.js build output
+.next/
+out/
+
+# env files (contoh env tetap ikut, isinya kosong)
+.env
+.env*.local
+!.env.example
+
+# TypeScript
+*.tsbuildinfo
+next-env.d.ts
+
+# file lokal dan sistem
+.DS_Store
+*.log
+.vercel/

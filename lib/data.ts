@@ -1,0 +1,346 @@
+export type Category = "Kuliner" | "Kopi" | "Thrift" | "Gigs" | "Foto" | "Nongkrong";
+
+export type UserRole = "member" | "admin";
+export type AccountStatus = "active" | "suspended";
+export type ContentStatus = "visible" | "hidden" | "removed";
+
+export interface Profile {
+  id: string;
+  username: string;
+  displayName: string;
+  bio: string;
+  badge: string;
+  followers: number;
+  following: number;
+  interests: string[];
+  favoriteSpotSlug: string;
+  role?: UserRole;
+  status?: AccountStatus;
+  avatarUrl?: string;
+  demo?: boolean;
+}
+
+export interface Story {
+  id: string;
+  username: string;
+  displayName: string;
+  mediaUrl: string;
+  mediaType: "image" | "video";
+  caption: string;
+  spotSlug?: string;
+  createdAt: number;
+  expiresAt: number;
+  likes: number;
+  status?: ContentStatus;
+  cloudinaryPublicId?: string;
+  demo?: boolean;
+}
+
+export type ReportTargetType = "post" | "comment" | "profile" | "story";
+export type ReportStatus = "open" | "reviewed" | "dismissed" | "actioned";
+
+export const reportReasons = ["Spam", "Konten tidak pantas", "Pelecehan", "Penipuan", "Lainnya"] as const;
+
+export interface Report {
+  id: string;
+  reporterUsername: string;
+  targetType: ReportTargetType;
+  targetId: string;
+  targetLabel: string;
+  reason: string;
+  note: string;
+  status: ReportStatus;
+  createdLabel: string;
+  reviewedBy?: string;
+  demo?: boolean;
+}
+
+export interface ModerationAction {
+  id: string;
+  adminUsername: string;
+  action: string;
+  targetType: string;
+  targetId: string;
+  targetLabel: string;
+  reason: string;
+  createdLabel: string;
+  demo?: boolean;
+}
+
+export const interestOptions = ["Kopi", "Kuliner", "Thrift", "Foto", "Gigs", "Buku", "Lari pagi", "Musik", "Film", "Kerja santai"];
+
+export interface Circle {
+  id: string;
+  slug: string;
+  name: string;
+  interest: string;
+  description: string;
+  category: Category;
+  spotSlug: string;
+  memberUsernames: string[];
+  demo?: boolean;
+}
+
+export interface Spot {
+  id: string;
+  slug: string;
+  name: string;
+  area: string;
+  description: string;
+  hours: string;
+  image: string;
+  imageAlt: string;
+  tags: string[];
+  mapsUrl: string;
+}
+
+export interface PostComment {
+  id: string;
+  username: string;
+  text: string;
+  status?: ContentStatus;
+}
+
+export interface Post {
+  id: string;
+  username: string;
+  displayName: string;
+  image: string;
+  imageAlt: string;
+  caption: string;
+  spotSlug: string;
+  category: Category;
+  likes: number;
+  timeLabel: string;
+  comments: PostComment[];
+  mentions?: string[];
+  status?: ContentStatus;
+  authorId?: string;
+  mediaType?: "image" | "video";
+  cloudinaryPublicId?: string;
+  demo?: boolean;
+}
+
+export interface CommunityEvent {
+  id: string;
+  title: string;
+  spotSlug: string;
+  dateLabel: string;
+  timeLabel: string;
+  description: string;
+  image: string;
+  imageAlt: string;
+  attendees: number;
+  attendeeUsernames: string[];
+  circleSlug?: string;
+  demo?: boolean;
+}
+
+export interface AppNotification {
+  id: string;
+  kind: "like" | "comment" | "follow" | "event";
+  text: string;
+  timeLabel: string;
+  href: string;
+  demo?: boolean;
+}
+
+const img = (id: string) =>
+  `https://images.unsplash.com/${id}?w=1080&q=80&auto=format&fit=crop`;
+
+export const categories: Category[] = ["Kuliner", "Kopi", "Thrift", "Gigs", "Foto", "Nongkrong"];
+
+export const demoProfiles: Profile[] = [
+  { id: "demo-rani", username: "rani.makan", displayName: "Rani (contoh)", bio: "Pemburu sate dan kopi susu di sekitar Melawai. Akun contoh untuk preview.", badge: "Food hunter", followers: 128, following: 86, interests: ["Kuliner", "Kopi", "Film"], favoriteSpotSlug: "melawai-little-tokyo", demo: true },
+  { id: "demo-bimo", username: "bimo.jalan", displayName: "Bimo (contoh)", bio: "Sering foto signage lama dan sudut terminal. Akun contoh untuk preview.", badge: "Anak M", followers: 342, following: 119, interests: ["Foto", "Kopi", "Lari pagi"], favoriteSpotSlug: "terminal-blok-m", demo: true },
+  { id: "demo-sinta", username: "sinta.thrift", displayName: "Sinta (contoh)", bio: "Thrift, kaset, dan gigs kecil. Akun contoh untuk preview.", badge: "Thrift hunter", followers: 517, following: 204, interests: ["Thrift", "Gigs", "Musik", "Buku"], favoriteSpotSlug: "blok-m-square", demo: true },
+  { id: "demo-you", username: "kamu", displayName: "Kamu", bio: "Profil demo lokal. Login untuk memakai profil Supabase kamu.", badge: "Baru gabung", followers: 0, following: 3, interests: ["Kopi", "Kuliner"], favoriteSpotSlug: "taman-literasi", demo: true },
+];
+
+demoProfiles.push(
+  { id: "demo-dimas", username: "dimas.lari", displayName: "Dimas (contoh)", bio: "Lari pagi keliling Blok M, finish kopi. Akun contoh.", badge: "Runner", followers: 203, following: 141, interests: ["Lari pagi", "Kopi", "Foto"], favoriteSpotSlug: "taman-literasi", demo: true },
+  { id: "demo-ayu", username: "ayu.baca", displayName: "Ayu (contoh)", bio: "Baca bareng tiap Jumat, berburu buku bekas tiap Minggu. Akun contoh.", badge: "Book club", followers: 389, following: 176, interests: ["Buku", "Kopi", "Film"], favoriteSpotSlug: "blok-m-square", demo: true },
+  { id: "demo-fajar", username: "fajar.gigs", displayName: "Fajar (contoh)", bio: "Gigs kecil dan kaset langka. Akun contoh.", badge: "Gigs hunter", followers: 456, following: 98, interests: ["Gigs", "Musik", "Thrift"], favoriteSpotSlug: "m-bloc-space", demo: true },
+);
+
+export const demoCircles: Circle[] = [
+  { id: "circle-kopi", slug: "kopi-sore", name: "Kopi Sore Blok M", interest: "Kopi", description: "Tukar rekomendasi kedai, meja kerja favorit, dan kopi susu yang tidak kemanisan.", category: "Kopi", spotSlug: "taman-literasi", memberUsernames: ["rani.makan", "bimo.jalan", "ayu.baca", "dimas.lari"], demo: true },
+  { id: "circle-kuliner", slug: "kuliner-malam", name: "Kuliner Malam Melawai", interest: "Kuliner", description: "Rute makan malam dari sate sampai ramen, plus antrean mana yang layak ditunggu.", category: "Kuliner", spotSlug: "melawai-little-tokyo", memberUsernames: ["rani.makan", "sinta.thrift", "fajar.gigs"], demo: true },
+  { id: "circle-thrift", slug: "thrift-kaset", name: "Thrift dan Kaset", interest: "Thrift", description: "Berburu jaket, kaset, buku bekas, dan barang hobi di Blok M Square dan Pasaraya.", category: "Thrift", spotSlug: "blok-m-square", memberUsernames: ["sinta.thrift", "ayu.baca", "fajar.gigs"], demo: true },
+  { id: "circle-foto", slug: "foto-jalanan", name: "Foto Jalanan Blok M", interest: "Foto", description: "Signage lama, lampu terminal, dan sudut Melawai yang fotogenik tanpa filter berlebihan.", category: "Foto", spotSlug: "terminal-blok-m", memberUsernames: ["bimo.jalan", "dimas.lari", "sinta.thrift"], demo: true },
+  { id: "circle-gigs", slug: "gigs-kecil", name: "Gigs Kecil M Bloc", interest: "Gigs", description: "Info gigs intim, tiket yang cepat habis, dan band lokal yang layak ditonton langsung.", category: "Gigs", spotSlug: "m-bloc-space", memberUsernames: ["fajar.gigs", "sinta.thrift", "rani.makan"], demo: true },
+  { id: "circle-baca", slug: "baca-bareng", name: "Baca Bareng Taman Literasi", interest: "Buku", description: "Baca diam bareng, tukar rekomendasi, lalu kopi. Bawa buku apa saja.", category: "Nongkrong", spotSlug: "taman-literasi", memberUsernames: ["ayu.baca", "bimo.jalan", "rani.makan"], demo: true },
+  { id: "circle-lari", slug: "lari-pagi", name: "Lari Pagi Blok M", interest: "Lari pagi", description: "Lari santai sebelum kawasan ramai, finish di kopi. Pace berapa pun boleh ikut.", category: "Nongkrong", spotSlug: "taman-literasi", memberUsernames: ["dimas.lari", "bimo.jalan"], demo: true },
+];
+
+export const spots: Spot[] = [
+  {
+    id: "spot-mbloc", slug: "m-bloc-space", name: "M Bloc Space", area: "Jl. Panglima Polim Raya",
+    description: "Ruang kreatif di bekas kompleks Peruri: gigs, pameran, toko lokal, dan tempat duduk buat ngobrol lama.",
+    hours: "Umumnya buka sampai malam, cek tenant tujuanmu",
+    image: img("photo-1470229722913-7c0e2dbbafd3"), imageAlt: "Penonton konser kecil dengan lampu panggung hangat",
+    tags: ["Gigs", "Pameran", "Toko lokal"],
+    mapsUrl: "https://www.google.com/maps/search/?api=1&query=M+Bloc+Space+Jakarta",
+  },
+  {
+    id: "spot-taman", slug: "taman-literasi", name: "Taman Literasi Martha Christina Tiahahu", area: "Jl. Sisingamangaraja",
+    description: "Taman dan perpustakaan di atas stasiun MRT. Enak buat baca, kerja sebentar, atau janjian sebelum jalan.",
+    hours: "Ikuti jam operasional taman dan perpustakaan",
+    image: img("photo-1521017432531-fbd92d768814"), imageAlt: "Orang duduk di meja kafe dekat jendela besar",
+    tags: ["Baca", "Kerja santai", "MRT"],
+    mapsUrl: "https://www.google.com/maps/search/?api=1&query=Taman+Literasi+Martha+Christina+Tiahahu",
+  },
+  {
+    id: "spot-pasaraya", slug: "pasaraya-blok-m", name: "Pasaraya Blok M", area: "Jl. Iskandarsyah II",
+    description: "Pusat belanja lama yang hidup lagi lewat kuliner, acara komunitas, dan tenant anak muda.",
+    hours: "Ikuti jam operasional mal",
+    image: img("photo-1441986300917-64674bd600d8"), imageAlt: "Etalase toko pakaian dengan rak dan lampu hangat",
+    tags: ["Kuliner", "Belanja", "Event"],
+    mapsUrl: "https://www.google.com/maps/search/?api=1&query=Pasaraya+Blok+M",
+  },
+  {
+    id: "spot-melawai", slug: "melawai-little-tokyo", name: "Melawai / Little Tokyo", area: "Jl. Melawai",
+    description: "Deretan restoran Jepang, bar kecil, dan gang yang paling terasa hidup setelah matahari turun.",
+    hours: "Banyak tempat buka sore sampai malam",
+    image: img("photo-1555396273-367ea4eb4db5"), imageAlt: "Meja restoran dengan hidangan untuk dibagikan",
+    tags: ["Kuliner malam", "Restoran Jepang", "Jalan kaki"],
+    mapsUrl: "https://www.google.com/maps/search/?api=1&query=Little+Tokyo+Melawai+Jakarta",
+  },
+  {
+    id: "spot-square", slug: "blok-m-square", name: "Blok M Square", area: "Jl. Melawai V",
+    description: "Surga berburu buku bekas, kaset, dan barang hobi. Siapkan waktu, jangan cuma mampir lima menit.",
+    hours: "Ikuti jam operasional mal",
+    image: img("photo-1488459716781-31db52582fe9"), imageAlt: "Rak pasar dengan sayuran dan barang dagangan berwarna",
+    tags: ["Buku bekas", "Kaset", "Hobi"],
+    mapsUrl: "https://www.google.com/maps/search/?api=1&query=Blok+M+Square",
+  },
+  {
+    id: "spot-terminal", slug: "terminal-blok-m", name: "Terminal Blok M", area: "Jl. Sultan Hasanuddin",
+    description: "Titik temu paling gampang disebut. Dari sini jalan ke Melawai, Pasaraya, dan stasiun MRT tinggal sebentar.",
+    hours: "Area transit, ikuti layanan transportasi",
+    image: img("photo-1477959858617-67f85cf4f1df"), imageAlt: "Jalan kota pada malam hari dengan lampu kendaraan",
+    tags: ["Transit", "Titik temu", "TransJakarta"],
+    mapsUrl: "https://www.google.com/maps/search/?api=1&query=Terminal+Blok+M",
+  },
+];
+
+export const demoPosts: Post[] = [
+  {
+    id: "post-1", username: "rani.makan", displayName: "Rani (contoh)",
+    image: img("photo-1555939594-58d7cb561ad1"), imageAlt: "Sate dibakar di atas arang dengan asap tipis",
+    caption: "Rute aman kalau lapar jam sembilan malam: mulai dari yang dibakar, tutup pakai es teh. Ini postingan contoh ya.",
+    spotSlug: "melawai-little-tokyo", category: "Kuliner", likes: 48, timeLabel: "2 jam lalu (contoh)", demo: true,
+    comments: [{ id: "c1", username: "bimo.jalan", text: "Setuju, tapi jangan lupa sisain ruang buat dessert." }],
+  },
+  {
+    id: "post-2", username: "bimo.jalan", displayName: "Bimo (contoh)",
+    image: img("photo-1509042239860-f550ce710b93"), imageAlt: "Secangkir kopi latte art di meja kayu",
+    caption: "Kerja dua jam, ngobrolnya tiga jam. Blok M memang susah diajak buru-buru. Postingan contoh.",
+    spotSlug: "taman-literasi", category: "Kopi", likes: 73, timeLabel: "4 jam lalu (contoh)", demo: true,
+    comments: [{ id: "c2", username: "sinta.thrift", text: "Meja dekat jendela itu rebutan terus." }],
+  },
+  {
+    id: "post-3", username: "sinta.thrift", displayName: "Sinta (contoh)",
+    image: img("photo-1441986300917-64674bd600d8"), imageAlt: "Rak pakaian thrift dengan warna beragam",
+    caption: "Dapat jaket bagus setelah bongkar tiga rak. Sabar adalah strategi. Postingan contoh.",
+    spotSlug: "pasaraya-blok-m", category: "Thrift", likes: 96, timeLabel: "Kemarin (contoh)", demo: true,
+    comments: [],
+  },
+  {
+    id: "post-4", username: "bimo.jalan", displayName: "Bimo (contoh)",
+    image: img("photo-1470229722913-7c0e2dbbafd3"), imageAlt: "Panggung gigs kecil dilihat dari kerumunan penonton",
+    caption: "Gigs kecil, suara dekat, pulangnya tinggal jalan ke MRT. Postingan contoh.",
+    spotSlug: "m-bloc-space", category: "Gigs", likes: 121, timeLabel: "Kemarin (contoh)", demo: true,
+    comments: [{ id: "c3", username: "rani.makan", text: "Next time kabarin sebelum tiket habis dong." }],
+  },
+  {
+    id: "post-5", username: "rani.makan", displayName: "Rani (contoh)",
+    image: img("photo-1495474472287-4d71bcdd2085"), imageAlt: "Kopi dan biji kopi di atas meja",
+    caption: "Kopi kedua selalu terasa seperti keputusan yang sangat masuk akal. Postingan contoh.",
+    spotSlug: "blok-m-square", category: "Kopi", likes: 35, timeLabel: "2 hari lalu (contoh)", demo: true,
+    comments: [],
+  },
+  {
+    id: "post-6", username: "sinta.thrift", displayName: "Sinta (contoh)",
+    image: img("photo-1514933651103-005eec06c04b"), imageAlt: "Interior bar kecil dengan lampu gantung hangat",
+    caption: "Sudut Melawai yang fotogenik tanpa perlu filter berlebihan. Postingan contoh.",
+    spotSlug: "melawai-little-tokyo", category: "Foto", likes: 88, timeLabel: "2 hari lalu (contoh)", demo: true,
+    comments: [],
+  },
+  {
+    id: "post-7", username: "bimo.jalan", displayName: "Bimo (contoh)",
+    image: img("photo-1477959858617-67f85cf4f1df"), imageAlt: "Lampu jalan dan kendaraan di kota pada malam hari",
+    caption: "Pulang paling akhir, kota masih bunyi. Postingan contoh.",
+    spotSlug: "terminal-blok-m", category: "Nongkrong", likes: 64, timeLabel: "3 hari lalu (contoh)", demo: true,
+    comments: [],
+  },
+  {
+    id: "post-8", username: "rani.makan", displayName: "Rani (contoh)",
+    image: img("photo-1445116572660-236099ec97a0"), imageAlt: "Meja kafe dekat jendela dengan secangkir kopi",
+    caption: "Spot duduk favorit buat nunggu teman yang selalu bilang lima menit lagi. Postingan contoh.",
+    spotSlug: "taman-literasi", category: "Nongkrong", likes: 52, timeLabel: "3 hari lalu (contoh)", demo: true,
+    comments: [],
+  },
+];
+
+export const demoEvents: CommunityEvent[] = [
+  {
+    id: "event-1", title: "Jalan sore Melawai (contoh)", spotSlug: "melawai-little-tokyo",
+    dateLabel: "Sabtu ini (contoh)", timeLabel: "16.30 sampai selesai",
+    description: "Contoh event komunitas: jalan santai, foto signage, lalu makan bareng. Ganti dengan event aslimu di Supabase.",
+    image: img("photo-1555396273-367ea4eb4db5"), imageAlt: "Hidangan restoran di meja bersama", attendees: 18, attendeeUsernames: ["rani.makan", "bimo.jalan", "sinta.thrift"], circleSlug: "kuliner-malam", demo: true,
+  },
+  {
+    id: "event-2", title: "Bongkar kaset dan buku bekas (contoh)", spotSlug: "blok-m-square",
+    dateLabel: "Minggu depan (contoh)", timeLabel: "13.00 sampai 16.00",
+    description: "Contoh event komunitas untuk berburu kaset, buku, dan cerita di baliknya. Ganti dengan event aslimu di Supabase.",
+    image: img("photo-1511671782779-c97d3d27a1d4"), imageAlt: "Mikrofon studio dengan latar gelap", attendees: 11, attendeeUsernames: ["sinta.thrift", "ayu.baca", "fajar.gigs"], circleSlug: "thrift-kaset", demo: true,
+  },
+  {
+    id: "event-3", title: "Baca bareng di taman (contoh)", spotSlug: "taman-literasi",
+    dateLabel: "Jumat depan (contoh)", timeLabel: "19.00 sampai 20.30",
+    description: "Contoh event komunitas: bawa buku masing-masing, baca diam 45 menit, lalu tukar rekomendasi.",
+    image: img("photo-1521017432531-fbd92d768814"), imageAlt: "Suasana kafe terang untuk membaca dan bekerja", attendees: 24, attendeeUsernames: ["ayu.baca", "rani.makan", "dimas.lari"], circleSlug: "baca-bareng", demo: true,
+  },
+];
+
+export const demoNotifications: AppNotification[] = [
+  { id: "n1", kind: "like", text: "rani.makan menyukai postingan contohmu.", timeLabel: "Baru saja (contoh)", href: "/", demo: true },
+  { id: "n2", kind: "comment", text: "bimo.jalan berkomentar: meja dekat jendela itu rebutan terus.", timeLabel: "1 jam lalu (contoh)", href: "/", demo: true },
+  { id: "n3", kind: "event", text: "Pengingat contoh: Jalan sore Melawai mulai 16.30.", timeLabel: "Hari ini (contoh)", href: "/events", demo: true },
+  { id: "n4", kind: "follow", text: "sinta.thrift mulai mengikuti kamu. Ini notifikasi contoh.", timeLabel: "Kemarin (contoh)", href: "/profile/sinta.thrift", demo: true },
+];
+
+const storyNow = Date.now();
+export const demoStories: Story[] = [
+  { id: "story-demo-1", username: "rani.makan", displayName: "Rani (contoh)", mediaUrl: img("photo-1555939594-58d7cb561ad1"), mediaType: "image", caption: "Antre sate malam ini (contoh)", spotSlug: "melawai-little-tokyo", createdAt: storyNow - 2 * 3600_000, expiresAt: storyNow + 22 * 3600_000, likes: 14, demo: true },
+  { id: "story-demo-2", username: "bimo.jalan", displayName: "Bimo (contoh)", mediaUrl: img("photo-1477959858617-67f85cf4f1df"), mediaType: "image", caption: "Terminal jam pulang (contoh)", spotSlug: "terminal-blok-m", createdAt: storyNow - 5 * 3600_000, expiresAt: storyNow + 19 * 3600_000, likes: 9, demo: true },
+  { id: "story-demo-3", username: "sinta.thrift", displayName: "Sinta (contoh)", mediaUrl: img("photo-1441986300917-64674bd600d8"), mediaType: "image", caption: "Rak thrift hari ini (contoh)", spotSlug: "blok-m-square", createdAt: storyNow - 9 * 3600_000, expiresAt: storyNow + 15 * 3600_000, likes: 21, demo: true },
+  { id: "story-demo-4", username: "ayu.baca", displayName: "Ayu (contoh)", mediaUrl: img("photo-1521017432531-fbd92d768814"), mediaType: "image", caption: "Baca bareng sebentar lagi (contoh)", spotSlug: "taman-literasi", createdAt: storyNow - 12 * 3600_000, expiresAt: storyNow + 12 * 3600_000, likes: 7, demo: true },
+];
+
+export const demoReports: Report[] = [
+  {
+    id: "report-demo-1", reporterUsername: "ayu.baca", targetType: "comment", targetId: "c3",
+    targetLabel: "Komentar @rani.makan di postingan gigs contoh", reason: "Spam",
+    note: "Contoh laporan untuk mencoba antrean admin. Bukan laporan asli.",
+    status: "open", createdLabel: "1 jam lalu (contoh)", demo: true,
+  },
+  {
+    id: "report-demo-2", reporterUsername: "dimas.lari", targetType: "post", targetId: "post-5",
+    targetLabel: "Postingan kopi contoh oleh @rani.makan", reason: "Lainnya",
+    note: "Contoh laporan kedua. Coba sembunyikan lalu tampilkan lagi dari panel admin.",
+    status: "open", createdLabel: "Kemarin (contoh)", demo: true,
+  },
+];
+
+export const demoModerationActions: ModerationAction[] = [
+  {
+    id: "mod-demo-1", adminUsername: "admin (contoh)", action: "Menandai laporan selesai",
+    targetType: "report", targetId: "report-demo-lama", targetLabel: "Laporan contoh lama",
+    reason: "Sudah dicek, tidak ada pelanggaran. Ini log contoh.",
+    createdLabel: "2 hari lalu (contoh)", demo: true,
+  },
+];
+
+export const spotName = (slug: string) => spots.find((s) => s.slug === slug)?.name ?? slug;
