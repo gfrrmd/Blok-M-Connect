@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { EnvelopeSimple, SignOut, UserCircle } from "@phosphor-icons/react";
+import { SignOut, UserCircle } from "@phosphor-icons/react";
 import { getSupabase, isSupabaseConfigured } from "@/lib/supabase";
 import { useStore } from "@/lib/store";
 import { LogoWordmark, PageShell } from "@/components/ui";
@@ -21,35 +21,11 @@ function GoogleG() {
 
 export default function LoginPage() {
   const { userEmail, signOut } = useStore();
-  const [email, setEmail] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [ok, setOk] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const redirectTo = () => `${window.location.origin}/auth/callback`;
 
-  const magicLink = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const supabase = getSupabase();
-    if (!supabase) {
-      setError("Supabase belum disambungkan. Isi NEXT_PUBLIC_SUPABASE_URL dan NEXT_PUBLIC_SUPABASE_ANON_KEY dulu, atau lanjut mode demo.");
-      return;
-    }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      setError("Emailnya kelihatan belum lengkap. Cek lagi ya.");
-      return;
-    }
-    setBusy(true);
-    setError(null);
-    setOk(null);
-    const { error: authError } = await supabase.auth.signInWithOtp({
-      email: email.trim(),
-      options: { emailRedirectTo: redirectTo() },
-    });
-    setBusy(false);
-    if (authError) setError("Magic link gagal dikirim. Cek pengaturan Auth dan redirect URL di Supabase.");
-    else setOk("Magic link terkirim. Buka email kamu dan klik linknya untuk masuk.");
-  };
 
   const google = async () => {
     const supabase = getSupabase();
@@ -96,19 +72,7 @@ export default function LoginPage() {
               <button type="button" className="btn btn-outline full" onClick={google} disabled={busy}>
                 <GoogleG /> Lanjut dengan Google
               </button>
-              <div className="divider">atau pakai email</div>
-              <form onSubmit={magicLink} noValidate>
-                <div className="field">
-                  <label htmlFor="email">Email</label>
-                  <input id="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="nama@email.com" required />
-                </div>
-                {error ? <p className="form-error" role="alert">{error}</p> : null}
-                {ok ? <p className="form-ok" role="status">{ok}</p> : null}
-                <button type="submit" className="btn btn-primary full" disabled={busy}>
-                  <EnvelopeSimple size={20} weight="duotone" aria-hidden="true" />
-                  {busy ? "Mengirim..." : "Kirim magic link"}
-                </button>
-              </form>
+              {error ? <p className="form-error" role="alert" style={{ marginTop: 12 }}>{error}</p> : null}
               <p className="muted" style={{ textAlign: "center", marginBottom: 0 }}>
                 Cuma mau lihat-lihat? <Link href="/" style={{ fontWeight: 850, color: "var(--orange-deep)" }}>Masuk mode demo</Link>
               </p>

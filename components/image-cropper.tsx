@@ -8,6 +8,19 @@ export const STORY_ASPECT = 9 / 16;
 
 export type CropOption = { label: string; aspect: number };
 
+// Dimensi output yang rasionya persis aspect (mis. 16:9 -> 1152x648),
+// bukan 1080x608 yang rasionya meleset dari 16:9.
+function outputSize(aspect: number) {
+  let best = { w: 1080, h: Math.round(1080 / aspect) };
+  let bestScore = Infinity;
+  for (let w = 960; w <= 1440; w += 1) {
+    const h = Math.round(w / aspect);
+    const score = Math.abs(w / h - aspect) * 100000 + Math.abs(w - 1080);
+    if (score < bestScore) { bestScore = score; best = { w, h }; }
+  }
+  return best;
+}
+
 export function ImageCropper({
   src, options, initialAspect, onDone, onCancel,
 }: {
@@ -22,13 +35,27 @@ export function ImageCropper({
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const [natural, setNatural] = useState({ w: 0, h: 0 });
   const [busy, setBusy] = useState(false);
+  const [frameW, setFrameW] = useState(340);
+  const rootRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
+  const imgRef = useRef<HTMLImageElement>(null);
   const dragRef = useRef<{ id: number; startX: number; startY: number; ox: number; oy: number } | null>(null);
   const pinchRef = useRef<{ dist: number; zoom: number } | null>(null);
 
   useEffect(() => { setOffset({ x: 0, y: 0 }); setZoom(1); }, [aspect, src]);
 
-  const frameW = 340;
+  // Lebar frame mengikuti wadah (maks 340) supaya rasio frame yang terlihat
+  // sama persis dengan rasio hasil crop di layar sempit sekalipun.
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    const update = () => setFrameW(Math.max(160, Math.min(340, root.clientWidth)));
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(root);
+    return () => observer.disconnect();
+  }, []);
+
   const frameH = frameW / aspect;
   const baseScale = natural.w ? Math.max(frameW / natural.w, frameH / natural.h) : 1;
   const scale = baseScale * zoom;
@@ -63,11 +90,12 @@ export function ImageCropper({
   const exportCrop = async () => {
     setBusy(true);
     try {
-      const img = new Image();
-      img.src = src;
+      // Pakai elemen img yang sama dengan yang tampil di frame agar orientasi
+      // EXIF dan dimensi naturalnya identik dengan yang dilihat user.
+      const img = imgRef.current ?? new Image();
+      if (!imgRef.current) { img.src = src; }
       await img.decode();
-      const outW = 1080;
-      const outH = Math.round(outW / aspect);
+      const { w: outW, h: outH } = outputSize(aspect);
       const canvas = document.createElement("canvas");
       canvas.width = outW;
       canvas.height = outH;
@@ -89,7 +117,7 @@ export function ImageCropper({
   };
 
   return (
-    <div className="cropper" role="dialog" aria-label="Potong foto">
+    <div ref={rootRef} className="cropper" role="dialog" aria-label="Potong foto">
       <div className="cropper-head">
         <strong>Potong foto</strong>
         <span className="muted">Geser untuk atur posisi</span>
@@ -117,6 +145,7 @@ export function ImageCropper({
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
+          ref={imgRef}
           src={src} alt="Foto yang sedang dipotong" draggable={false}
           onLoad={(e) => setNatural({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })}
           style={{

@@ -26,7 +26,7 @@ function CallbackInner() {
         const { error } = await supabase.auth.exchangeCodeForSession(code);
         if (error) {
           setState("error");
-          setMessage("Link login sudah kedaluwarsa atau sudah dipakai. Minta magic link baru dari halaman login.");
+          setMessage("Login Google gagal diselesaikan. Coba masuk lagi dari halaman login.");
           return;
         }
       }

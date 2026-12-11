@@ -34,7 +34,7 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=isi_anon_key_kamu
 5. Di **Authentication > URL Configuration**, isi:
    - Site URL: `http://localhost:3000` untuk lokal, nanti ganti domain Vercel kamu.
    - Redirect URLs: tambahkan `http://localhost:3000/auth/callback` dan `https://domain-kamu.vercel.app/auth/callback`.
-6. Login email magic link aktif secara bawaan. Untuk login Google: **Authentication > Providers > Google**, aktifkan, lalu isi Client ID dan Client Secret dari Google Cloud Console. Redirect URI yang diminta Google ada di halaman provider itu, salin apa adanya.
+6. Login hanya memakai akun Google, tanpa login ketik email. Aktifkan **Authentication > Providers > Google** di Supabase, salin Callback URL dari halaman provider itu, buat OAuth client ID tipe Web application di Google Cloud Console dengan Authorized redirect URI berisi Callback URL tersebut, lalu tempel Client ID dan Client Secret-nya ke Supabase dan simpan. Panduan klik demi klik untuk awam ada di `SETUP-MUDAH.md` langkah 9.
 
 Catatan keamanan: anon key memang boleh ada di frontend karena dilindungi Row Level Security. Jangan pernah menaruh `service_role` key di env frontend atau di repo.
 
@@ -63,7 +63,7 @@ Pembersihan file story kedaluwarsa memakai cron harian Vercel (`vercel.json`, ra
 2. Di https://vercel.com pilih **Add New > Project**, import repo tersebut. Framework Next.js terdeteksi otomatis, tidak perlu ubah build command.
 3. Di **Environment Variables**, tambahkan `NEXT_PUBLIC_SUPABASE_URL` dan `NEXT_PUBLIC_SUPABASE_ANON_KEY` dengan nilai dari Supabase, plus env Cloudinary dan cron bila sudah disiapkan (lihat `.env.example`).
 4. Klik **Deploy**. Setelah dapat domain, balik ke Supabase **Authentication > URL Configuration** dan pastikan Site URL serta Redirect URL memakai domain Vercel tersebut.
-5. Buka domainnya, coba login magic link, buat postingan pertama, lalu cek tabel `posts` di Supabase Table Editor.
+5. Buka domainnya, coba login dengan Google, buat postingan pertama, lalu cek tabel `posts` di Supabase Table Editor.
 
 Kalau env belum diisi di Vercel, situs tetap online dalam mode demo berlabel. Jadi kamu bisa deploy dulu, sambungkan Supabase belakangan.
 
@@ -80,7 +80,7 @@ Kalau env belum diisi di Vercel, situs tetap online dalam mode demo berlabel. Ja
 - `/circles` dan `/circles/[slug]` Komunitas per minat (kopi, kuliner, thrift, foto, konser, buku, lari pagi) yang bisa di-join, berisi anggota, postingan terkait, dan event terkait.
 - `/onboarding` Onboarding singkat: nama, username, bio, minat, spot favorit. Di mode demo tetap berfungsi dan langsung memengaruhi rekomendasi orang dan circle.
 - `/notifications` Notifikasi like, komentar, follow, dan pengingat event.
-- `/login` Magic link email dan Google OAuth, plus `/auth/callback`.
+- `/login` Login hanya dengan Google OAuth, plus `/auth/callback` untuk menyelesaikan login Google.
 - Story 24 jam: strip di atas feed dengan ring oranye untuk belum dilihat, viewer layar penuh dengan progress bar, tap kanan/kiri, tahan untuk jeda, keyboard Esc dan panah, like, report, info spot dan sisa waktu. Tanpa reply DM. Buat story di `/story/create` dengan preview 9:16.
 - Report dari user: tombol ikon bendera di postingan, komentar, story, dan profil publik. Alasan Spam, Konten tidak pantas, Pelecehan, Penipuan, Lainnya, plus catatan opsional dan konfirmasi terkirim.
 - `/admin` Panel admin khusus role admin: ringkasan, antrean laporan, kelola postingan, komentar, story, user (batasi/aktifkan, jadikan/cabut admin, tidak bisa mencabut diri sendiri), spot, event, circle, dan log moderasi. Non-admin melihat halaman penolakan yang jelas. Di mode demo ada akses admin demo berlabel contoh.
@@ -90,7 +90,7 @@ Kalau env belum diisi di Vercel, situs tetap online dalam mode demo berlabel. Ja
 
 ## Batasan MVP, jujur saja
 
-- Mode live Supabase: auth (magic link dan Google), baca feed, spot, event, circle, story aktif, dan profil dari database, buat postingan dan story, like, save, komentar, follow, join circle, RSVP, edit profil, report, dan seluruh panel admin membaca/menulis data asli saat login sebagai admin. Media tersimpan di Cloudinary bila env-nya terisi.
+- Mode live Supabase: auth (Google OAuth saja), baca feed, spot, event, circle, story aktif, dan profil dari database, buat postingan dan story, like, save, komentar, follow, join circle, RSVP, edit profil, report, dan seluruh panel admin membaca/menulis data asli saat login sebagai admin. Media tersimpan di Cloudinary bila env-nya terisi.
 - Mode demo (env Supabase kosong): semua fitur termasuk panel admin, report, dan story berfungsi lokal dengan data contoh berlabel, tersimpan di browser. Akses admin demo hanya tersedia di mode ini.
 - Onboarding minat dan notifikasi di UI saat ini masih memakai state lokal dan data contoh berlabel. Tabelnya sudah ada di schema.
 - Angka followers dan attendees pada data contoh diberi label contoh, bukan data asli.

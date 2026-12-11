@@ -103,13 +103,29 @@ Tulis Key-nya persis seperti di atas, huruf besar semua.
 
 Ganti contoh domain di atas dengan domain asli kamu dari tahap 1.
 
+### 9. Aktifkan login Google
+
+Login di website ini hanya memakai akun Google, tidak ada login ketik email. Langkah ini wajib supaya tombol **Lanjut dengan Google** bisa dipakai.
+
+1. Di Supabase, menu kiri klik **Authentication**, lalu **Providers**, lalu **Google**.
+2. Nyalakan sakelar **Enable Sign in with Google**. Di halaman itu ada **Callback URL** bentuknya `https://xxxx.supabase.co/auth/v1/callback`. Salin URL itu, jangan diubah.
+3. Buka https://console.cloud.google.com, login dengan akun Google kamu, lalu buat project baru kalau diminta. Beri nama `Blok M Connect`.
+4. Di menu Google Cloud, buka **APIs & Services**, lalu **OAuth consent screen**. Pilih **External**, isi nama aplikasi `Blok M Connect` dan email kamu, lalu simpan sampai selesai. Kalau statusnya masih **Testing**, tambahkan email Google kamu sendiri di bagian **Test users**, atau klik **Publish app** supaya semua orang bisa login.
+5. Masih di **APIs & Services**, buka **Credentials**, klik **Create Credentials**, pilih **OAuth client ID**.
+6. Di **Application type**, pilih **Web application**. Beri nama `Blok M Connect`.
+7. Di **Authorized redirect URIs**, klik **Add URI**, lalu tempel Callback URL dari Supabase di langkah 2. Klik **Create**.
+8. Google menampilkan **Client ID** dan **Client Secret**. Salin dua-duanya.
+9. Balik ke halaman provider Google di Supabase tadi. Tempel Client ID dan Client Secret ke kolomnya, lalu klik **Save**.
+
+Client Secret hanya ditempel di Supabase. Jangan taruh di Vercel, GitHub, atau kirim ke siapa pun.
+
 ---
 
 ## Cek hasilnya
 
 1. Buka domain Vercel kamu.
-2. Klik **Login**, masukkan email kamu, klik kirim link.
-3. Buka email, klik link yang masuk. Kamu akan kembali ke website dalam keadaan sudah login.
+2. Klik **Login**, lalu klik **Lanjut dengan Google**.
+3. Pilih akun Google kamu. Kamu akan kembali ke website dalam keadaan sudah login.
 4. Coba buat satu postingan. Kalau postingan muncul di feed, setup berhasil.
 5. Ingat username kamu. Lihat di halaman **Profil**, tulisan yang diawali tanda @. Username ini dipakai untuk menjadikan diri kamu admin di bawah.
 
@@ -211,8 +227,8 @@ Pengguna baru tidak perlu file upgrade, karena `schema.sql` yang sekarang sudah 
 ## Kalau ada yang error
 
 - **Website online tapi masih data contoh:** kunci di langkah 6 belum terbaca. Ulangi langkah 7 (Redeploy).
-- **Link login di email error atau nyangkut:** cek langkah 8, biasanya domainnya belum sama persis.
-- **Email login tidak masuk:** cek folder Spam atau Promosi. Tunggu 1 menit sebelum minta link lagi.
+- **Login Google error atau nyangkut:** cek langkah 8 dan 9. Site URL dan Redirect URL harus sama persis dengan domain kamu, Callback URL di Google harus sama persis dengan yang di Supabase, dan provider Google di Supabase harus sudah menyala dan tersimpan.
+- **Akun Google ditolak saat login:** kalau OAuth consent screen di Google masih status Testing, hanya email di daftar Test users yang bisa masuk. Tambahkan email itu, atau Publish app.
 - **Run SQL error:** pastikan yang di-paste adalah seluruh isi file `supabase/schema.sql`, bukan sebagian. Kalau sudah pernah Run dan error karena tabel sudah ada, itu tandanya database sebenarnya sudah jadi, lanjut saja ke langkah 5.
 - **Menu Admin tidak muncul:** pastikan perintah menjadikan admin sudah di-Run dan username-nya persis sama, lalu logout dan login lagi.
 - **Upload foto atau story gagal:** cek tiga env Cloudinary di Vercel sudah benar dan sudah redeploy. Foto maksimal 10 MB, video maksimal 50 MB.
@@ -220,4 +236,4 @@ Pengguna baru tidak perlu file upgrade, karena `schema.sql` yang sekarang sudah 
 
 ## Yang belum termasuk
 
-Login pakai Google belum aktif secara bawaan karena perlu setting tambahan di Google. Login pakai link email sudah cukup untuk mulai. Kalau nanti mau login Google, itu langkah terpisah.
+Login hanya memakai akun Google. Tidak ada login atau daftar dengan mengetik email, jadi langkah 9 tidak bisa dilewati kalau website mau dibuka untuk publik.

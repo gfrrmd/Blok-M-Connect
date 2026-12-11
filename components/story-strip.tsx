@@ -26,8 +26,12 @@ export function StoryStrip() {
   const [viewer, setViewer] = useState<{ username: string; index: number } | null>(null);
   const [progress, setProgress] = useState(0);
   const [paused, setPaused] = useState(false);
+  // Sisi masuknya story baru (px): swipe kanan -> masuk dari kiri, dan sebaliknya.
+  const [entryX, setEntryX] = useState(60);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const startedRef = useRef(0);
+  const swipeRef = useRef<{ id: number; startX: number; startY: number } | null>(null);
+  const suppressClickUntilRef = useRef(0);
 
   const groups = useMemo(() => {
     const map = new Map<string, Story[]>();
@@ -56,7 +60,8 @@ export function StoryStrip() {
 
   const close = useCallback(() => { setViewer(null); setProgress(0); setPaused(false); }, []);
 
-  const step = useCallback((dir: 1 | -1) => {
+  const step = useCallback((dir: 1 | -1, fromX = dir * 60) => {
+    setEntryX(fromX);
     setViewer((prev) => {
       if (!prev) return prev;
       const groupIndex = groups.findIndex((g) => g.username === prev.username);
@@ -67,6 +72,19 @@ export function StoryStrip() {
       const nextGroup = groups[groupIndex + dir];
       if (!nextGroup) return null;
       return { username: nextGroup.username, index: dir === 1 ? 0 : nextGroup.stories.length - 1 };
+    });
+    setProgress(0);
+  }, [groups]);
+
+  // Swipe antar orang: kiri = orang sebelumnya, kanan = orang berikutnya.
+  const goGroup = useCallback((dir: 1 | -1, fromX: number) => {
+    setEntryX(fromX);
+    setViewer((prev) => {
+      if (!prev) return prev;
+      const groupIndex = groups.findIndex((g) => g.username === prev.username);
+      const nextGroup = groups[groupIndex + dir];
+      if (!nextGroup) return prev;
+      return { username: nextGroup.username, index: 0 };
     });
     setProgress(0);
   }, [groups]);
@@ -174,22 +192,59 @@ export function StoryStrip() {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.97, y: 12 }}
               transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-              onPointerDown={() => setPaused(true)}
-              onPointerUp={() => setPaused(false)}
+              onPointerDown={(e) => {
+                setPaused(true);
+                // Swipe hanya dari area media/tap; tombol like/report/close dan
+                // tautan profil/spot tidak ikut memicu swipe.
+                const target = e.target as HTMLElement;
+                swipeRef.current = target.closest(".story-foot, .story-head")
+                  ? null
+                  : { id: e.pointerId, startX: e.clientX, startY: e.clientY };
+              }}
+              onPointerUp={(e) => {
+                setPaused(false);
+                const swipe = swipeRef.current;
+                swipeRef.current = null;
+                if (!swipe || swipe.id !== e.pointerId) return;
+                const dx = e.clientX - swipe.startX;
+                const dy = e.clientY - swipe.startY;
+                if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
+                suppressClickUntilRef.current = Date.now() + 350;
+                // Kiri = orang sebelumnya (masuk dari kanan),
+                // kanan = orang berikutnya (masuk dari kiri).
+                if (dx < 0) goGroup(-1, 60);
+                else goGroup(1, -60);
+              }}
+              onPointerCancel={() => { setPaused(false); swipeRef.current = null; }}
               onPointerLeave={() => setPaused(false)}
+              onClickCapture={(e) => {
+                if (Date.now() < suppressClickUntilRef.current) {
+                  e.preventDefault();
+                  e.stopPropagation();
+                }
+              }}
             >
-              {activeStory.mediaType === "video" ? (
-                <video
-                  key={activeStory.id} src={activeStory.mediaUrl} autoPlay muted playsInline loop
-                  aria-label={activeStory.caption || "Video story"}
-                />
-              ) : (
-                <Image
-                  key={activeStory.id} src={optimizedMediaUrl(activeStory.mediaUrl, 900)}
-                  alt={activeStory.caption || `Story ${activeStory.displayName}`}
-                  width={720} height={1280} sizes="(max-width: 640px) 100vw, 430px" priority
-                />
-              )}
+              <motion.div
+                key={activeStory.id}
+                className="story-media-wrap"
+                initial={{ opacity: 0, x: entryX }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+              >
+                {activeStory.mediaType === "video" ? (
+                  <video
+                    src={activeStory.mediaUrl} autoPlay muted playsInline loop
+                    aria-label={activeStory.caption || "Video story"}
+                  />
+                ) : (
+                  <Image
+                    src={optimizedMediaUrl(activeStory.mediaUrl, 900)}
+                    alt={activeStory.caption || `Story ${activeStory.displayName}`}
+                    width={720} height={1280} sizes="(max-width: 640px) 100vw, 430px" priority
+                    draggable={false}
+                  />
+                )}
+              </motion.div>
               <div className="story-progress" aria-hidden="true">
                 {activeGroup.stories.map((s, i) => (
                   <span key={s.id} className="story-progress-track">

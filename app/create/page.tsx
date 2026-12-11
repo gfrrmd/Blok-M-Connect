@@ -178,13 +178,13 @@ function CreateInner() {
             <UserPlus size={23} aria-hidden="true" />
             <label htmlFor="tag-search">Tag orang</label>
             <span className="create-tag-field">
-              <MagnifyingGlass size={17} aria-hidden="true" />
               <input
                 id="tag-search" type="search" autoComplete="off" value={tagQuery}
                 onChange={(e) => setTagQuery(e.target.value)}
                 placeholder="Cari username atau nama"
                 aria-label="Cari orang untuk ditag"
               />
+              <MagnifyingGlass size={17} aria-hidden="true" />
             </span>
           </div>
 

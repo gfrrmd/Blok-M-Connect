@@ -56,20 +56,23 @@ function EditProfileForm() {
 
   return (
     <motion.div
-      className="settings-wrap"
+      className="settings-wrap edit-profile-wrap"
       initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.22 }}
     >
-      <header className="settings-topbar">
-        <Link href="/profile" className="icon-btn" aria-label="Kembali ke profil">
+      <header className="edit-profile-topbar">
+        <Link href="/profile" className="edit-profile-back" aria-label="Kembali ke profil">
           <ArrowLeft size={24} aria-hidden="true" />
         </Link>
         <h1>Edit profil</h1>
+        <button type="submit" form="edit-profile-form" className="edit-profile-save" disabled={busy}>
+          {busy ? "Menyimpan..." : "Simpan"}
+        </button>
       </header>
 
       <DemoBanner />
 
-      <form className="panel" onSubmit={saveProfile} noValidate style={{ marginTop: 16 }}>
-        <div className="field">
+      <form id="edit-profile-form" className="edit-profile-form" onSubmit={saveProfile} noValidate>
+        <div className="edit-field edit-field-avatar">
           <label htmlFor="avatar-photo">Foto profil</label>
           <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
             <Avatar name={profile.displayName} size={72} src={profile.avatarUrl ? optimizedMediaUrl(profile.avatarUrl, 200) : undefined} />
@@ -86,8 +89,8 @@ function EditProfileForm() {
                   reader.readAsDataURL(file);
                 }}
               />
-              <label htmlFor="avatar-photo" className="btn btn-outline btn-small" style={{ cursor: "pointer" }}>
-                <UploadSimple size={19} aria-hidden="true" /> Ganti foto profil
+              <label htmlFor="avatar-photo" className="edit-photo-button" style={{ cursor: "pointer" }}>
+                <UploadSimple size={19} aria-hidden="true" /> Ganti foto
               </label>
               <small className="muted">Foto dipotong 1:1.</small>
             </div>
@@ -105,21 +108,21 @@ function EditProfileForm() {
           ) : null}
         </div>
 
-        <div className="field">
+        <div className="edit-field">
           <label htmlFor="display-name">Nama tampilan</label>
           <input id="display-name" value={displayName} onChange={(e) => setDisplayName(e.target.value)} maxLength={60} required />
         </div>
-        <div className="field">
+        <div className="edit-field">
           <label htmlFor="username">Username</label>
           <input id="username" value={username} onChange={(e) => setUsername(e.target.value)} maxLength={24} required />
         </div>
-        <div className="field">
+        <div className="edit-field">
           <label htmlFor="bio">Bio</label>
           <textarea id="bio" value={bio} onChange={(e) => setBio(e.target.value)} maxLength={180} />
         </div>
 
-        <fieldset className="field" style={{ border: 0, padding: 0, margin: "0 0 16px" }}>
-          <legend style={{ fontWeight: 800, marginBottom: 9 }}>Minat kamu, pilih minimal 2</legend>
+        <fieldset className="edit-field edit-field-interests">
+          <legend>Minat kamu, pilih minimal 2</legend>
           <div className="chip-row" style={{ flexWrap: "wrap", overflow: "visible" }}>
             {interestOptions.map((item) => {
               const active = interests.includes(item);
@@ -133,17 +136,14 @@ function EditProfileForm() {
           </div>
         </fieldset>
 
-        <div className="field">
+        <div className="edit-field">
           <label htmlFor="favorite-spot">Spot favorit</label>
           <select id="favorite-spot" value={favoriteSpotSlug} onChange={(e) => setFavoriteSpotSlug(e.target.value)}>
             {spots.map((spot) => <option key={spot.id} value={spot.slug}>{spot.name}</option>)}
           </select>
         </div>
 
-        {error ? <p className="form-error" role="alert">{error}</p> : null}
-        <button type="submit" className="btn btn-primary full" disabled={busy}>
-          {busy ? "Menyimpan..." : "Simpan profil"}
-        </button>
+        {error ? <p className="form-error edit-profile-error" role="alert">{error}</p> : null}
       </form>
     </motion.div>
   );
