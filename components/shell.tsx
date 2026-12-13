@@ -65,7 +65,7 @@ function swipeBlocked(target: EventTarget | null, boundary: HTMLElement) {
 export function Shell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { unreadCount, toast, userEmail, isAdmin, reports, isDemoMode } = useStore();
+  const { unreadCount, toast, userEmail, isAdmin, reports, isDemoMode, isGuest } = useStore();
 
   // Arah animasi halaman mengikuti urutan menu: maju masuk dari kanan, mundur dari kiri.
   const prevPath = useRef(pathname);
@@ -190,7 +190,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           {sidebarNav.map((item) => {
             const active = isActive(pathname, item.href);
             return (
-              <Link key={item.href} href={item.href} className={active ? "nav-link active" : "nav-link"} aria-current={active ? "page" : undefined}>
+              <Link key={item.href} href={isGuest && item.href === "/create" ? "/login" : item.href} className={active ? "nav-link active" : "nav-link"} aria-current={active ? "page" : undefined}>
                 {item.href === "/admin" ? (
                   <ShieldCheck size={23} weight={active ? "fill" : "regular"} aria-hidden="true" />
                 ) : (
@@ -222,7 +222,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
                 {openReports > 0 ? <span className="badge-count badge-float">{openReports}</span> : null}
               </Link>
             ) : null}
-            <Link href="/notifications" className="icon-btn" aria-label={`Notifikasi, ${unreadCount} belum dibaca`}>
+            <Link href={isGuest ? "/login" : "/notifications"} className="icon-btn" aria-label={`Notifikasi, ${unreadCount} belum dibaca`}>
               <Bell size={24} weight={isActive(pathname, "/notifications") ? "fill" : "regular"} aria-hidden="true" />
               {unreadCount > 0 ? <span className="badge-count badge-float">{unreadCount}</span> : null}
             </Link>
@@ -252,7 +252,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           const active = isActive(pathname, item.href);
           if (item.href === "/create") {
             return (
-              <Link key={item.href} href={item.href} className={active ? "bottom-create active" : "bottom-create"} aria-label="Buat postingan" aria-current={active ? "page" : undefined}>
+              <Link key={item.href} href={isGuest ? "/login" : item.href} className={active ? "bottom-create active" : "bottom-create"} aria-label="Buat postingan" aria-current={active ? "page" : undefined}>
                 <motion.span whileTap={{ scale: 0.88 }} className="bottom-create-inner">
                   <Plus size={28} weight="bold" aria-hidden="true" />
                 </motion.span>

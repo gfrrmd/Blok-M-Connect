@@ -76,7 +76,7 @@ export default function LoginPage() {
               </button>
               {error ? <p className="form-error" role="alert" style={{ marginTop: 12 }}>{error}</p> : null}
               <p className="muted" style={{ textAlign: "center", marginBottom: 0 }}>
-                Cuma mau lihat-lihat? <Link href="/" style={{ fontWeight: 850, color: "var(--accent-strong)" }}>Masuk mode demo</Link>
+                Cuma mau lihat-lihat? <Link href="/" style={{ fontWeight: 850, color: "var(--accent-strong)" }}>{isSupabaseConfigured ? "Kembali ke beranda" : "Masuk mode demo"}</Link>
               </p>
             </>
           )}

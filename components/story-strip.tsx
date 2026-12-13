@@ -10,7 +10,7 @@ import { Avatar } from "./ui";
 import { StoryViewer, useStoryGroups } from "./story-viewer";
 
 export function StoryStrip() {
-  const { profile, profiles } = useStore();
+  const { profile, profiles, isGuest } = useStore();
   const groups = useStoryGroups();
   const [viewerUsername, setViewerUsername] = useState<string | null>(null);
   const ownGroup = groups.find((g) => g.username === profile.username);
@@ -36,14 +36,14 @@ export function StoryStrip() {
               <span className="story-label">Story kamu</span>
             </button>
           ) : (
-            <Link href="/story/create" className="story-own-main" aria-label="Buat story kamu">
+            <Link href={isGuest ? "/login" : "/story/create"} className="story-own-main" aria-label={isGuest ? "Login untuk membuat story" : "Buat story kamu"}>
               <span className="story-add-ring">
-                <Avatar name={profile.displayName} size={64} src={profile.avatarUrl ? optimizedMediaUrl(profile.avatarUrl, 200) : undefined} />
+                <Avatar name={isGuest ? "Tamu" : profile.displayName} size={64} src={!isGuest && profile.avatarUrl ? optimizedMediaUrl(profile.avatarUrl, 200) : undefined} />
               </span>
               <span className="story-label">Story kamu</span>
             </Link>
           )}
-          <Link href="/story/create" className="story-plus" aria-label="Tambah story">
+          <Link href={isGuest ? "/login" : "/story/create"} className="story-plus" aria-label={isGuest ? "Login untuk membuat story" : "Tambah story"}>
             <Plus size={16} weight="bold" aria-hidden="true" />
           </Link>
         </div>

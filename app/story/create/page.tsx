@@ -1,12 +1,13 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { CaretRight, ClockCountdown, ImageSquare, MapPin, TextT, UploadSimple, X } from "@phosphor-icons/react";
 import { validateMediaFile } from "@/lib/cloudinary";
 import { useStore } from "@/lib/store";
 import { ImageCropper, STORY_ASPECT, type CropResult } from "@/components/image-cropper";
+import { FeedSkeleton } from "@/components/ui";
 import { MusicPicker } from "@/components/music";
 import type { MusicTrack } from "@/lib/music";
 import { VideoEditor } from "@/components/video-media";
@@ -20,7 +21,7 @@ import {
 
 export default function CreateStoryPage() {
   const router = useRouter();
-  const { spots, createStory, showToast, isSuspended, cloudinaryConfigured, userEmail, isDemoMode } = useStore();
+  const { spots, createStory, showToast, isSuspended, cloudinaryConfigured, userEmail, isDemoMode, isGuest, authReady } = useStore();
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState("");
   const [mediaType, setMediaType] = useState<"image" | "video">("image");
@@ -34,6 +35,11 @@ export default function CreateStoryPage() {
   const [validatingVideo, setValidatingVideo] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const cropPendingRef = useRef<Promise<CropResult> | null>(null);
+
+  // Guest di mode live hanya preview: halaman story mengarah ke login.
+  useEffect(() => {
+    if (authReady && isGuest) router.replace("/login");
+  }, [authReady, isGuest, router]);
 
   const onFile = async (selected: File | null) => {
     if (!selected) return;
@@ -95,6 +101,8 @@ export default function CreateStoryPage() {
       setSubmitting(false);
     }
   };
+
+  if (!authReady || isGuest) return <FeedSkeleton />;
 
   return (
     <motion.div

@@ -43,7 +43,7 @@ function CommentText({ text }: { text: string }) {
 export function CommentsSheet({ post, open, onClose }: { post: Post; open: boolean; onClose: () => void }) {
   const {
     profile, profiles, likedComments, addComment, toggleCommentLike,
-    deleteComment, isSuspended, isAdmin, showToast,
+    deleteComment, isSuspended, isAdmin, showToast, isGuest,
   } = useStore();
   const confirm = useConfirm();
   const dragControls = useDragControls();
@@ -449,7 +449,9 @@ export function CommentsSheet({ post, open, onClose }: { post: Post; open: boole
                   </button>
                 </div>
               ) : null}
-              {isSuspended ? (
+              {isGuest ? (
+                <Link href="/login" className="btn btn-primary full">Login untuk berkomentar</Link>
+              ) : isSuspended ? (
                 <p className="comments-suspended" role="alert">Akun kamu sedang dibatasi, jadi belum bisa berkomentar.</p>
               ) : (
                 <form className="comments-sheet-form" onSubmit={submit}>

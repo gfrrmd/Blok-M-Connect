@@ -5,7 +5,7 @@ import { getSupabase } from "./supabase";
 export const cloudinaryCloudName = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME;
 export const isCloudinaryConfigured = Boolean(cloudinaryCloudName);
 
-export type MediaFolder = "posts" | "stories" | "avatars";
+export type MediaFolder = "posts" | "stories" | "avatars" | "spots";
 
 /** Tambahkan transformasi hemat bandwidth untuk URL Cloudinary, biarkan URL lain apa adanya. */
 export function optimizedMediaUrl(url: string, width = 900): string {

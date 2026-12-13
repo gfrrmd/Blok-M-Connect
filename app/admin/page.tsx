@@ -9,7 +9,7 @@ import {
   MagnifyingGlass, MapPin, PencilSimple, Plus, ShieldCheck, ShieldSlash, SignIn, Trash, UserCircle, UsersThree, XCircle,
 } from "@phosphor-icons/react";
 import { categories, type Category, type Circle, type CommunityEvent, type Spot } from "@/lib/data";
-import { optimizedMediaUrl } from "@/lib/cloudinary";
+import { optimizedMediaUrl, validateMediaFile } from "@/lib/cloudinary";
 import { useStore } from "@/lib/store";
 import { Avatar, EmptyState, PageShell } from "@/components/ui";
 import { useConfirm, type ConfirmOptions } from "@/components/confirm-dialog";
@@ -41,7 +41,8 @@ export default function AdminPage() {
   } = store;
   const [tab, setTab] = useState<Tab>("ringkasan");
   const [query, setQuery] = useState("");
-  const [spotForm, setSpotForm] = useState<{ existing?: Spot; name: string; area: string; description: string; hours: string } | null>(null);
+  const [spotForm, setSpotForm] = useState<{ existing?: Spot; name: string; area: string; description: string; hours: string; imageFile?: File | null; imagePreviewUrl?: string } | null>(null);
+  const [savingSpot, setSavingSpot] = useState(false);
   const [eventForm, setEventForm] = useState<{ existing?: CommunityEvent; title: string; description: string; spotSlug: string; dateLabel: string; timeLabel: string; startsAt: string } | null>(null);
   const [circleForm, setCircleForm] = useState<{ existing?: Circle; name: string; interest: string; description: string; category: Category; spotSlug: string } | null>(null);
 
@@ -436,8 +437,15 @@ export default function AdminPage() {
                   className="panel admin-form"
                   onSubmit={async (e) => {
                     e.preventDefault();
-                    await store.adminSaveSpot(spotForm, spotForm.existing);
-                    setSpotForm(null);
+                    setSavingSpot(true);
+                    try {
+                      await store.adminSaveSpot(spotForm, spotForm.existing);
+                      setSpotForm(null);
+                    } catch (err) {
+                      store.showToast(err instanceof Error ? err.message : "Spot gagal disimpan. Coba lagi nanti.");
+                    } finally {
+                      setSavingSpot(false);
+                    }
                   }}
                 >
                   <h2 style={{ marginTop: 0 }}>{spotForm.existing ? "Edit spot" : "Spot baru"}</h2>
@@ -449,9 +457,30 @@ export default function AdminPage() {
                     <textarea id="spot-desc" value={spotForm.description} onChange={(e) => setSpotForm({ ...spotForm, description: e.target.value })} maxLength={400} /></div>
                   <div className="field"><label htmlFor="spot-hours">Jam buka</label>
                     <input id="spot-hours" value={spotForm.hours} onChange={(e) => setSpotForm({ ...spotForm, hours: e.target.value })} maxLength={120} placeholder="Contoh: tiap hari 10.00 sampai 22.00" /></div>
+                  <div className="field"><label htmlFor="spot-photo">Foto spot</label>
+                    {(spotForm.imagePreviewUrl || spotForm.existing?.image) ? (
+                      <Image
+                        src={spotForm.imagePreviewUrl ?? optimizedMediaUrl(spotForm.existing!.image, 800)}
+                        alt={spotForm.existing?.imageAlt ?? "Foto spot terpilih"}
+                        width={640} height={360} unoptimized={Boolean(spotForm.imagePreviewUrl)}
+                        style={{ width: "100%", height: "auto", aspectRatio: "16 / 9", objectFit: "cover", borderRadius: 12 }}
+                      />
+                    ) : null}
+                    <input
+                      id="spot-photo" type="file" accept="image/*"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0] ?? null;
+                        if (!file) return;
+                        const problem = validateMediaFile(file, "image");
+                        if (problem) { store.showToast(problem); e.target.value = ""; return; }
+                        setSpotForm({ ...spotForm, imageFile: file, imagePreviewUrl: URL.createObjectURL(file) });
+                      }}
+                    />
+                    <small className="muted">{spotForm.existing ? "Kosongkan kalau foto lama mau dipertahankan." : "Foto ini tampil di daftar dan halaman spot."}</small>
+                  </div>
                   <div className="card-actions">
-                    <button type="submit" className="btn btn-primary">Simpan spot</button>
-                    <button type="button" className="btn btn-outline" onClick={() => setSpotForm(null)}>Batal</button>
+                    <button type="submit" className="btn btn-primary" disabled={savingSpot}>{savingSpot ? "Menyimpan..." : "Simpan spot"}</button>
+                    <button type="button" className="btn btn-outline" disabled={savingSpot} onClick={() => setSpotForm(null)}>Batal</button>
                   </div>
                 </form>
               ) : null}

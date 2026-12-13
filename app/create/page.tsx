@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
 import {
@@ -9,7 +9,7 @@ import {
 import { categories, type Category } from "@/lib/data";
 import { validateMediaFile } from "@/lib/cloudinary";
 import { useStore } from "@/lib/store";
-import { Avatar, DemoBanner } from "@/components/ui";
+import { Avatar, DemoBanner, FeedSkeleton } from "@/components/ui";
 import { ImageCropper, type CropResult } from "@/components/image-cropper";
 import { MusicPicker } from "@/components/music";
 import type { MusicTrack } from "@/lib/music";
@@ -27,7 +27,7 @@ const fallbackImage = "https://images.unsplash.com/photo-1477959858617-67f85cf4f
 function CreateInner() {
   const params = useSearchParams();
   const router = useRouter();
-  const { spots, createPost, showToast, userEmail, isDemoMode, profiles, profile, isSuspended } = useStore();
+  const { spots, createPost, showToast, userEmail, isDemoMode, profiles, profile, isSuspended, isGuest, authReady } = useStore();
   const [caption, setCaption] = useState("");
   const [spotSlug, setSpotSlug] = useState(params.get("spot") ?? "melawai-little-tokyo");
   const [category, setCategory] = useState<Category>("Kuliner");
@@ -53,6 +53,11 @@ function CreateInner() {
   const [validatingVideo, setValidatingVideo] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const cropPendingRef = useRef<Promise<CropResult> | null>(null);
+
+  // Guest di mode live hanya preview: halaman posting mengarah ke login.
+  useEffect(() => {
+    if (authReady && isGuest) router.replace("/login");
+  }, [authReady, isGuest, router]);
 
   const onFile = async (selected: File | null) => {
     if (!selected) return;
@@ -112,6 +117,8 @@ function CreateInner() {
       setSubmitting(false);
     }
   };
+
+  if (!authReady || isGuest) return <FeedSkeleton />;
 
   return (
     <motion.div

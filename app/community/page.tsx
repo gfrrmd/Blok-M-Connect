@@ -50,6 +50,7 @@ function CommunityInner() {
     events,
     rsvps,
     toggleRsvp,
+    isGuest,
   } = useStore();
   const [peopleQuery, setPeopleQuery] = useState("");
   const [peopleInterest, setPeopleInterest] = useState("Semua");
@@ -154,6 +155,9 @@ function CommunityInner() {
 
       {tab === "circles" ? (
         <section className="community-list" aria-label="Daftar circles">
+          {!sortedCircles.length ? (
+            <EmptyState title="Belum ada circle" text="Circle komunitas akan muncul di sini." />
+          ) : null}
           {sortedCircles.map((circle, index) => {
             const joined = joinedCircles.has(circle.slug);
             const spot = spots.find((item) => item.slug === circle.spotSlug);
@@ -205,7 +209,7 @@ function CommunityInner() {
 
       {tab === "people" ? (
         <section aria-label="Daftar people">
-          {!onboarded ? (
+          {!onboarded && !isGuest ? (
             <div className="community-note">
               <p>Isi minatmu supaya rekomendasi orang lebih relevan.</p>
               <Link href="/onboarding">Isi minatku</Link>

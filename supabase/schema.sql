@@ -338,17 +338,6 @@ on conflict (slug) do update set
   hours = excluded.hours, image_url = excluded.image_url, image_alt = excluded.image_alt,
   tags = excluded.tags, maps_url = excluded.maps_url;
 
--- Contoh event, jelas berlabel contoh (is_example = true). Hapus atau ganti setelah komunitasmu jalan.
-insert into public.events (spot_id, title, description, starts_at, image_url, image_alt, is_example)
-select id, 'Jalan sore Melawai (contoh)', 'Contoh event komunitas: jalan santai, foto signage, lalu makan bareng. Ganti dengan event aslimu.', now() + interval '7 days', 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=1080&q=80&auto=format&fit=crop', 'Hidangan restoran di meja bersama', true
-from public.spots where slug = 'melawai-little-tokyo'
-and not exists (select 1 from public.events where title = 'Jalan sore Melawai (contoh)');
-
-insert into public.events (spot_id, title, description, starts_at, image_url, image_alt, is_example)
-select id, 'Baca bareng di taman (contoh)', 'Contoh event komunitas: bawa buku masing-masing, baca diam 45 menit, lalu tukar rekomendasi.', now() + interval '10 days', 'https://images.unsplash.com/photo-1521017432531-fbd92d768814?w=1080&q=80&auto=format&fit=crop', 'Suasana kafe terang untuk membaca dan bekerja', true
-from public.spots where slug = 'taman-literasi'
-and not exists (select 1 from public.events where title = 'Baca bareng di taman (contoh)');
-
 -- Circles: komunitas per minat, jembatan kenalan tanpa chat/DM
 alter table public.profiles add column if not exists interests text[] not null default '{}';
 alter table public.profiles add column if not exists favorite_spot_id uuid references public.spots (id) on delete set null;
@@ -410,21 +399,6 @@ create policy "authors tag people on own posts" on public.post_mentions for inse
 drop policy if exists "authors remove tags on own posts" on public.post_mentions;
 create policy "authors remove tags on own posts" on public.post_mentions for delete
   using (exists (select 1 from public.posts where id = post_id and author_id = auth.uid()));
-
--- Seed circles contoh, jelas berlabel is_example
-insert into public.circles (slug, name, interest, description, category, spot_id, is_example)
-select v.slug, v.name, v.interest, v.description, v.category, s.id, true
-from (values
-  ('kopi-sore', 'Kopi Sore Blok M', 'Kopi', 'Tukar rekomendasi kedai, meja kerja favorit, dan kopi susu yang tidak kemanisan.', 'Kopi', 'taman-literasi'),
-  ('kuliner-malam', 'Kuliner Malam Melawai', 'Kuliner', 'Rute makan malam dari sate sampai ramen, plus antrean mana yang layak ditunggu.', 'Kuliner', 'melawai-little-tokyo'),
-  ('thrift-kaset', 'Thrift dan Kaset', 'Thrift', 'Berburu jaket, kaset, buku bekas, dan barang hobi.', 'Thrift', 'blok-m-square'),
-  ('foto-jalanan', 'Foto Jalanan Blok M', 'Foto', 'Signage lama, lampu terminal, dan sudut Melawai yang fotogenik.', 'Foto', 'terminal-blok-m'),
-  ('konser-kecil', 'Konser Kecil M Bloc', 'Konser', 'Info konser intim dan band lokal yang layak ditonton langsung.', 'Konser', 'm-bloc-space'),
-  ('baca-bareng', 'Baca Bareng Taman Literasi', 'Buku', 'Baca diam bareng, tukar rekomendasi, lalu kopi.', 'Nongkrong', 'taman-literasi'),
-  ('lari-pagi', 'Lari Pagi Blok M', 'Lari pagi', 'Lari santai sebelum kawasan ramai, finish di kopi.', 'Nongkrong', 'taman-literasi')
-) as v(slug, name, interest, description, category, spot_slug)
-join public.spots s on s.slug = v.spot_slug
-on conflict (slug) do nothing;
 
 -- ============================================================
 -- Admin, moderasi, Cloudinary, story 24 jam (termasuk untuk setup baru)

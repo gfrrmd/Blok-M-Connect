@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { cloudinaryServerConfig, isCloudinaryServerConfigured, signCloudinaryParams, verifyRequestUser } from "@/lib/cloudinary-server";
 
-const allowedFolders = new Set(["blok-m-connect/posts", "blok-m-connect/stories", "blok-m-connect/avatars"]);
+const allowedFolders = new Set(["blok-m-connect/posts", "blok-m-connect/stories", "blok-m-connect/avatars", "blok-m-connect/spots"]);
 
 export async function POST(request: Request) {
   if (!isCloudinaryServerConfigured()) {

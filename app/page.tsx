@@ -8,7 +8,7 @@ import { Avatar, DemoBanner, EmptyState, FeedSkeleton } from "@/components/ui";
 import { useStore } from "@/lib/store";
 
 export default function HomePage() {
-  const { ready, posts, spots, events, profiles, following, toggleFollow } = useStore();
+  const { ready, posts, spots, events, profiles, following, toggleFollow, isGuest } = useStore();
 
   return (
     <div className="feed-layout">
@@ -18,13 +18,14 @@ export default function HomePage() {
         {!ready ? <FeedSkeleton /> : posts.length ? (
           posts.map((post, i) => <PostCard key={post.id} post={post} index={i} />)
         ) : (
-          <EmptyState title="Belum ada postingan" text="Jadi yang pertama posting hari ini." href="/create" action="Buat postingan" />
+          <EmptyState title="Belum ada postingan" text="Jadi yang pertama posting hari ini." href={isGuest ? "/login" : "/create"} action="Buat postingan" />
         )}
       </div>
 
       <aside className="rail" aria-label="Event dan orang untuk diikuti">
         <section className="rail-card">
           <h2>Event terdekat</h2>
+          {!events.length ? <p className="muted">Belum ada event.</p> : null}
           {events.map((event) => (
             <Link key={event.id} href="/community?tab=events" className="rail-event">
               <strong>{event.title}</strong>
@@ -35,6 +36,7 @@ export default function HomePage() {
         </section>
         <section className="rail-card">
           <h2>Orang Blok M</h2>
+          {!profiles.length ? <p className="muted">Belum ada orang terdaftar.</p> : null}
           {profiles.filter((p) => p.username !== "kamu").slice(0, 4).map((person) => (
             <div className="people-row" key={person.id}>
               <Link href={`/profile/${person.username}`} aria-label={`Profil ${person.displayName}`}>

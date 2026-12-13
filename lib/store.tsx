@@ -43,13 +43,19 @@ interface Persisted {
   likedStories: string[];
 }
 
-export interface SpotInput { name: string; area: string; description: string; hours: string }
+export interface SpotInput { name: string; area: string; description: string; hours: string; imageFile?: File | null; imagePreviewUrl?: string }
 export interface EventInput { title: string; description: string; spotSlug: string; dateLabel: string; timeLabel: string; startsAt?: string }
 export interface CircleInput { name: string; interest: string; description: string; category: Category; spotSlug: string }
 
 interface Store {
   ready: boolean;
   isDemoMode: boolean;
+  // Mode live (Supabase terkonfigurasi) tanpa sesi login: hanya preview,
+  // semua aksi interaktif diarahkan ke /login.
+  isGuest: boolean;
+  // Sesi login sudah selesai dicek (supaya guard halaman tidak memantul
+  // sebelum tahu user sebenarnya sudah login).
+  authReady: boolean;
   supabaseConnected: boolean;
   cloudinaryConfigured: boolean;
   userEmail: string | null;
@@ -154,6 +160,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [remoteActions, setRemoteActions] = useState<ModerationAction[] | null>(null);
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
+  const [authReady, setAuthReady] = useState(!isSupabaseConfigured);
   const [dataError, setDataError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -183,7 +190,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const loadRemote = useCallback(async (): Promise<{ postImages: Set<string>; storyMediaUrls: Set<string> } | null> => {
     const supabase = getSupabase();
-    if (!supabase) return null;
+    if (!supabase) { setAuthReady(true); return null; }
     let loadedPostImages = new Set<string>();
     let loadedStoryMediaUrls = new Set<string>();
     setDataError(null);
@@ -192,6 +199,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const session = sessionRes.data.session;
       setUserEmail(session?.user.email ?? null);
       setUserId(session?.user.id ?? null);
+      setAuthReady(true);
 
       const [spotsRes, postsRes, eventsRes, profilesRes, circlesRes, storiesRes] = await Promise.all([
         supabase.from("spots").select("*").order("name"),
@@ -213,9 +221,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         tags: Array.isArray(s.tags) ? (s.tags as string[]) : [],
         mapsUrl: String(s.maps_url ?? "https://www.google.com/maps/search/?api=1&query=Blok+M+Jakarta"),
       }));
-      if (spotList.length) setRemoteSpots(spotList);
+      setRemoteSpots(spotList);
 
-      if (profilesRes.data?.length) {
+      if (profilesRes.data) {
         const mapped: Profile[] = profilesRes.data.map((p: Record<string, unknown>) => ({
           id: String(p.id), username: String(p.username), displayName: String(p.display_name ?? p.username),
           bio: String(p.bio ?? ""), badge: String(p.badge ?? "Anak M"), followers: 0, following: 0,
@@ -228,7 +236,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         }));
         setRemoteProfiles(mapped);
         const mine = mapped.find((p) => p.id === session?.user.id);
-        if (mine) setPersisted((prev) => ({ ...prev, profile: { ...mine, followers: prev.profile.followers, following: prev.profile.following } }));
+        if (mine) setPersisted((prev) => ({ ...prev, profile: mine }));
       }
       if (postsRes.data) {
         loadedPostImages = new Set(postsRes.data.map((p: Record<string, any>) => String(p.image_url ?? "")));
@@ -332,7 +340,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       }
       return { postImages: loadedPostImages, storyMediaUrls: loadedStoryMediaUrls };
     } catch {
-      setDataError("Data belum bisa dimuat. Kamu bisa lanjut melihat data contoh di bawah.");
+      setDataError("Data belum bisa dimuat. Coba lagi sebentar.");
+      setAuthReady(true);
       return null;
     }
   }, []);
@@ -358,6 +367,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const isAdmin = profile.role === "admin" || (demoAdminAvailable && persisted.demoAdmin);
   const isSuspended = profile.status === "suspended";
   const liveAdmin = isSupabaseConfigured && Boolean(userId) && profile.role === "admin";
+  // Mode live: Supabase terkonfigurasi. Di mode ini tidak ada data dummy
+  // sama sekali dan guest (belum login) hanya bisa melihat-lihat.
+  const isLive = isSupabaseConfigured;
+  const isGuest = isLive && !userId;
+  const requireLogin = useCallback(() => {
+    if (!isLive || userId) return false;
+    if (typeof window !== "undefined") window.location.assign("/login");
+    return true;
+  }, [isLive, userId]);
 
   const applyProfileMods = useCallback((list: Profile[]): Profile[] =>
     list.map((p) => {
@@ -366,16 +384,20 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       return { ...p, role: mod.role ?? p.role ?? "member", status: mod.status ?? p.status ?? "active" };
     }), [persisted.profileMods]);
 
-  const profiles = useMemo(() => applyProfileMods(remoteProfiles ?? demoProfiles).map((person) =>
+  const profiles = useMemo(() => applyProfileMods(remoteProfiles ?? (isLive ? [] : demoProfiles)).filter((person) => !isLive || !person.demo).map((person) =>
     person.username === profile.username || person.id === profile.id
       ? { ...person, displayName: profile.displayName, avatarUrl: profile.avatarUrl, avatarPublicId: profile.avatarPublicId }
       : person,
-  ), [remoteProfiles, applyProfileMods, profile]);
+  ), [remoteProfiles, applyProfileMods, profile, isLive]);
 
   const allPosts = useMemo(() => {
-    const base = remotePosts ?? demoPosts;
+    const base = (remotePosts ?? (isLive ? [] : demoPosts)).filter((p) => !isLive || !p.demo);
     const remoteImages = new Set(base.map((p) => p.image));
-    const local = remotePosts ? persisted.localPosts.filter((p) => !remoteImages.has(p.image)) : persisted.localPosts;
+    // Di mode live, salinan lokal hanya postingan optimistis milik user
+    // yang sedang login; sisa era demo (demo:true / tanpa authorId) dibuang.
+    const local = isLive
+      ? persisted.localPosts.filter((p) => !p.demo && p.authorId === userId && !remoteImages.has(p.image))
+      : remotePosts ? persisted.localPosts.filter((p) => !remoteImages.has(p.image)) : persisted.localPosts;
     return [...local, ...base].map((p) => ({
       ...p,
       status: persisted.postStatus[p.id] ?? p.status ?? "visible",
@@ -383,7 +405,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         ...c, status: persisted.commentStatus[c.id] ?? c.status ?? "visible",
       })),
     }));
-  }, [remotePosts, persisted.localPosts, persisted.extraComments, persisted.postStatus, persisted.commentStatus]);
+  }, [remotePosts, persisted.localPosts, persisted.extraComments, persisted.postStatus, persisted.commentStatus, isLive, userId]);
 
   const posts = useMemo(
     () => allPosts
@@ -392,26 +414,35 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [allPosts],
   );
 
-  const spots = persisted.localSpots ?? remoteSpots ?? seedSpots;
-  const events = persisted.localEvents ?? remoteEvents ?? demoEvents;
-  const circles = persisted.localCircles ?? remoteCircles ?? demoCircles;
+  const spots = isLive ? (remoteSpots ?? []) : (persisted.localSpots ?? remoteSpots ?? seedSpots);
+  const events = isLive
+    ? (remoteEvents ?? []).filter((e) => !e.demo)
+    : (persisted.localEvents ?? remoteEvents ?? demoEvents);
+  const circles = isLive
+    ? (remoteCircles ?? []).filter((c) => !c.demo)
+    : (persisted.localCircles ?? remoteCircles ?? demoCircles);
 
   const allStories = useMemo(() => {
-    const base = remoteStories ?? demoStories;
+    const base = (remoteStories ?? (isLive ? [] : demoStories)).filter((s) => !isLive || !s.demo);
     const remoteMedia = new Set(base.map((s) => s.mediaUrl));
-    const local = remoteStories ? persisted.localStories.filter((s) => !remoteMedia.has(s.mediaUrl)) : persisted.localStories;
+    const local = isLive
+      ? persisted.localStories.filter((s) => !s.demo && s.username === profile.username && !remoteMedia.has(s.mediaUrl))
+      : remoteStories ? persisted.localStories.filter((s) => !remoteMedia.has(s.mediaUrl)) : persisted.localStories;
     return [...local, ...base]
       .map((s) => ({ ...s, status: persisted.storyStatus[s.id] ?? s.status ?? "visible" }))
       .sort((a, b) => b.createdAt - a.createdAt);
-  }, [remoteStories, persisted.localStories, persisted.storyStatus]);
+  }, [remoteStories, persisted.localStories, persisted.storyStatus, isLive, profile.username]);
 
   const stories = useMemo(
     () => allStories.filter((s) => s.status === "visible" && s.expiresAt > Date.now()),
     [allStories],
   );
 
-  const reports = remoteReports ?? persisted.reports;
-  const moderationActions = remoteActions ?? persisted.moderationActions;
+  const reports = isLive ? (remoteReports ?? []) : (remoteReports ?? persisted.reports);
+  const moderationActions = isLive ? (remoteActions ?? []) : (remoteActions ?? persisted.moderationActions);
+  // Notifikasi asli belum ada sumbernya; di mode live daftarnya kosong,
+  // bukan notifikasi contoh. Mode demo lokal tetap menampilkan contoh.
+  const notifications: AppNotification[] = isLive ? [] : demoNotifications;
 
   const toggleIn = (key: "liked" | "saved" | "following" | "rsvps" | "joinedCircles" | "viewedStories" | "likedStories", value: string) => {
     let nowActive = false;
@@ -454,16 +485,18 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const value: Store = {
     ready,
-    isDemoMode: !isSupabaseConfigured || !remotePosts,
+    isDemoMode: !isSupabaseConfigured,
+    isGuest, authReady,
     supabaseConnected: isSupabaseConfigured && !dataError,
     cloudinaryConfigured: isCloudinaryConfigured,
     userEmail, userId, dataError,
     retryLoad: () => void loadRemote(),
     refreshData: async () => { await loadRemote(); },
     posts, allPosts, spots, events, circles,
-    joinedCircles: new Set(persisted.joinedCircles),
+    joinedCircles: new Set(isLive ? persisted.joinedCircles.filter((slug) => circles.some((c) => c.slug === slug)) : persisted.joinedCircles),
     onboarded: persisted.onboarded,
     toggleCircle: (slug) => {
+      if (requireLogin()) return;
       const active = toggleIn("joinedCircles", slug);
       showToast(active ? "Kamu gabung circle ini. Kenalan lewat postingan dan eventnya ya." : "Kamu keluar dari circle ini.");
       const circle = circles.find((c) => c.slug === slug);
@@ -472,6 +505,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         : s.from("circle_members").delete().eq("circle_id", circle.id).eq("user_id", uid));
     },
     completeOnboarding: async ({ displayName, username, bio, interests, favoriteSpotSlug }) => {
+      if (requireLogin()) return;
       setPersisted((prev) => ({
         ...prev, onboarded: true,
         profile: { ...prev.profile, displayName, username, bio, interests, favoriteSpotSlug },
@@ -482,21 +516,23 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         .eq("id", uid));
     },
     profiles,
-    notifications: demoNotifications,
-    unreadCount: demoNotifications.filter((n) => !persisted.readNotifications.includes(n.id)).length,
+    notifications,
+    unreadCount: notifications.filter((n) => !persisted.readNotifications.includes(n.id)).length,
     profile,
-    liked: new Set(persisted.liked),
-    saved: new Set(persisted.saved),
-    following: new Set(persisted.following),
-    rsvps: new Set(persisted.rsvps),
+    liked: new Set(isLive ? persisted.liked.filter((id) => allPosts.some((post) => post.id === id)) : persisted.liked),
+    saved: new Set(isLive ? persisted.saved.filter((id) => allPosts.some((post) => post.id === id)) : persisted.saved),
+    following: new Set(isLive ? persisted.following.filter((username) => profiles.some((person) => person.username === username)) : persisted.following),
+    rsvps: new Set(isLive ? persisted.rsvps.filter((id) => events.some((event) => event.id === id)) : persisted.rsvps),
     toast, showToast,
     toggleLike: (post) => {
+      if (requireLogin()) return;
       const active = toggleIn("liked", post.id);
       if (!post.demo) void remoteWrite((s, uid) => active
         ? s.from("likes").insert({ post_id: post.id, user_id: uid })
         : s.from("likes").delete().eq("post_id", post.id).eq("user_id", uid));
     },
     toggleSave: (post) => {
+      if (requireLogin()) return;
       const active = toggleIn("saved", post.id);
       showToast(active ? "Tersimpan di tab Saved profilmu." : "Dihapus dari Saved.");
       if (!post.demo) void remoteWrite((s, uid) => active
@@ -505,6 +541,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     },
     likedComments: persisted.likedComments,
     addComment: async (postId, text, parentId = null) => {
+      if (requireLogin()) throw new Error("Login dulu untuk berkomentar.");
       if (guardSuspended("berkomentar")) throw new Error("Akun kamu sedang dibatasi.");
       const post = allPosts.find((p) => p.id === postId);
       const livePost = isSupabaseConfigured && post && !post.demo;
@@ -561,6 +598,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       }));
     },
     toggleCommentLike: (post, comment) => {
+      if (requireLogin()) return;
       const current = persisted.likedComments[comment.id] ?? comment.likedByMe ?? false;
       const next = !current;
       setPersisted((prev) => ({ ...prev, likedComments: { ...prev.likedComments, [comment.id]: next } }));
@@ -576,6 +614,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       }
     },
     deleteComment: async (post, comment) => {
+      if (requireLogin()) throw new Error("Login dulu untuk menghapus komentar.");
       const descendants = post.comments.filter((item) => item.parentId === comment.id).map((item) => item.id);
       if (isSupabaseConfigured && !post.demo && !comment.id.startsWith("local-")) {
         if (!userId) throw new Error("Login dulu untuk menghapus komentar.");
@@ -602,6 +641,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       showToast("Komentar dihapus.");
     },
     toggleFollow: (username) => {
+      if (requireLogin()) return;
       const active = toggleIn("following", username);
       showToast(active ? `Sekarang mengikuti @${username}.` : `Berhenti mengikuti @${username}.`);
       const target = profiles.find((p) => p.username === username);
@@ -610,6 +650,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         : s.from("follows").delete().eq("follower_id", uid).eq("following_id", target.id));
     },
     toggleRsvp: (eventId) => {
+      if (requireLogin()) return;
       const active = toggleIn("rsvps", eventId);
       showToast(active ? "RSVP tercatat. Sampai ketemu di Blok M." : "RSVP dibatalkan.");
       const event = events.find((e) => e.id === eventId);
@@ -618,6 +659,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         : s.from("event_rsvps").delete().eq("event_id", eventId).eq("user_id", uid));
     },
     createPost: async ({ caption, spotSlug, category, image, file, mentions, aspectRatio, music, videoDurationSeconds, videoTrimStartSeconds, videoTrimEndSeconds, videoFocusX, videoFocusY, videoZoom }) => {
+      if (requireLogin()) throw new Error("Login dulu untuk posting.");
       if (isSuspended) throw new Error("Akun kamu sedang dibatasi admin, jadi belum bisa posting. Hubungi admin komunitas kalau ini keliru.");
       const supabase = getSupabase();
       if (supabase && userId) {
@@ -682,6 +724,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setPersisted((prev) => ({ ...prev, localPosts: [post, ...prev.localPosts] }));
     },
     deleteOwnPost: async (post) => {
+      if (requireLogin()) return;
       if (post.id.startsWith("local-post-")) {
         setPersisted((prev) => ({ ...prev, localPosts: prev.localPosts.filter((p) => p.id !== post.id) }));
       } else if (liveAdmin || (isSupabaseConfigured && userId && !post.demo)) {
@@ -702,6 +745,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       showToast("Postingan dihapus.");
     },
     updateProfile: async ({ displayName, username, bio, interests, favoriteSpotSlug }) => {
+      if (requireLogin()) return;
       setPersisted((prev) => ({
         ...prev,
         profile: {
@@ -718,6 +762,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       }).eq("id", uid));
     },
     uploadAvatar: async (file) => {
+      if (requireLogin()) throw new Error("Login dulu untuk mengganti foto profil.");
       if (isSupabaseConfigured && userId && isCloudinaryConfigured) {
         const uploaded = await uploadToCloudinary(file, "avatars");
         const supabase = getSupabase();
@@ -740,6 +785,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         : "Foto profil berhasil diperbarui.");
     },
     deleteAvatar: async () => {
+      if (requireLogin()) return;
       if (!profile.avatarUrl) return;
       if (isSupabaseConfigured && userId) {
         const supabase = getSupabase();
@@ -762,7 +808,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       }));
       showToast("Foto profil dihapus.");
     },
-    markAllNotificationsRead: () => setPersisted((prev) => ({ ...prev, readNotifications: demoNotifications.map((n) => n.id) })),
+    markAllNotificationsRead: () => setPersisted((prev) => ({ ...prev, readNotifications: notifications.map((n) => n.id) })),
     signOut: async () => {
       const supabase = getSupabase();
       if (supabase) await supabase.auth.signOut();
@@ -785,6 +831,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     },
     reports, moderationActions,
     submitReport: async ({ targetType, targetId, targetLabel, reason, note }) => {
+      if (requireLogin()) throw new Error("Login dulu untuk mengirim laporan.");
       if (isSupabaseConfigured && userId) {
         const supabase = getSupabase();
         if (!supabase) throw new Error("Layanan belum tersedia. Coba lagi nanti.");
@@ -922,19 +969,30 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (liveAdmin) {
         const supabase = getSupabase();
         if (!supabase) return;
-        const payload = { name: input.name, area: input.area, description: input.description, hours: input.hours };
+        const payload: Record<string, unknown> = { name: input.name, area: input.area, description: input.description, hours: input.hours };
+        // Foto baru diupload ke Cloudinary lalu disimpan ke image_url.
+        // Tanpa foto baru, image_url tidak disentuh: foto lama dipertahankan.
+        if (input.imageFile) {
+          if (!isCloudinaryConfigured) throw new Error("Upload foto belum tersedia saat ini.");
+          const uploaded = await uploadToCloudinary(input.imageFile, "spots");
+          payload.image_url = uploaded.url;
+          payload.image_alt = `Foto ${input.name}`;
+        }
         const res = existing
           ? await supabase.from("spots").update(payload).eq("id", existing.id)
           : await supabase.from("spots").insert({ ...payload, slug: slugify(input.name), tags: [], maps_url: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${input.name} Blok M Jakarta`)}` });
-        if (res.error) { showToast("Spot gagal disimpan. Coba lagi nanti."); return; }
+        if (res.error) throw new Error("Spot gagal disimpan. Coba lagi nanti.");
         await logAction(existing ? "Mengedit spot" : "Menambah spot", "spot", existing?.id ?? input.name, input.name);
         await loadRemote();
       } else {
+        const { imageFile: _imageFile, imagePreviewUrl, ...fields } = input;
         const next: Spot[] = existing
-          ? spots.map((s) => s.id === existing.id ? { ...s, ...input } : s)
+          ? spots.map((s) => s.id === existing.id
+              ? { ...s, ...fields, image: imagePreviewUrl ?? s.image, imageAlt: imagePreviewUrl ? `Foto ${input.name}` : s.imageAlt }
+              : s)
           : [...spots, {
-              id: `spot-local-${Date.now()}`, slug: slugify(input.name), ...input,
-              image: seedSpots[0].image, imageAlt: `Foto ${input.name} (contoh)`, tags: [],
+              id: `spot-local-${Date.now()}`, slug: slugify(input.name), ...fields,
+              image: imagePreviewUrl ?? seedSpots[0].image, imageAlt: `Foto ${input.name}`, tags: [],
               mapsUrl: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${input.name} Blok M Jakarta`)}`,
             }];
         setPersisted((prev) => ({ ...prev, localSpots: next }));
@@ -1044,9 +1102,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
     // Story 24 jam
     stories, allStories,
-    viewedStories: new Set(persisted.viewedStories),
-    likedStories: new Set(persisted.likedStories),
+    viewedStories: new Set(isLive ? persisted.viewedStories.filter((id) => allStories.some((story) => story.id === id)) : persisted.viewedStories),
+    likedStories: new Set(isLive ? persisted.likedStories.filter((id) => allStories.some((story) => story.id === id)) : persisted.likedStories),
     createStory: async ({ file, previewUrl, mediaType, caption, spotSlug, music, videoDurationSeconds, videoTrimStartSeconds, videoTrimEndSeconds, videoFocusX, videoFocusY, videoZoom }) => {
+      if (requireLogin()) throw new Error("Login dulu untuk membuat story.");
       if (isSuspended) throw new Error("Akun kamu sedang dibatasi admin, jadi belum bisa membuat story.");
       const supabase = getSupabase();
       if (supabase && userId) {
@@ -1101,12 +1160,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (!story.demo) void remoteWrite((s, uid) => s.from("story_views").upsert({ story_id: story.id, viewer_id: uid }));
     },
     toggleStoryLike: (story) => {
+      if (requireLogin()) return;
       const active = toggleIn("likedStories", story.id);
       if (!story.demo) void remoteWrite((s, uid) => active
         ? s.from("story_likes").insert({ story_id: story.id, user_id: uid })
         : s.from("story_likes").delete().eq("story_id", story.id).eq("user_id", uid));
     },
     deleteStory: async (story) => {
+      if (requireLogin()) return;
       if (story.id.startsWith("story-local-")) {
         setPersisted((prev) => ({ ...prev, localStories: prev.localStories.filter((s) => s.id !== story.id) }));
       } else if (isSupabaseConfigured && userId && !story.demo) {
