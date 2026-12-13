@@ -311,7 +311,7 @@ function CommunityInner() {
                   </span>
                   <span className="community-copy">
                     <small>
-                      <CalendarDots size={14} aria-hidden="true" /> {event.dateLabel} · {event.timeLabel}
+                      <CalendarDots size={14} aria-hidden="true" /> {event.dateLabel}
                     </small>
                     <strong>{event.title}</strong>
                     <span>{event.description}</span>
@@ -322,11 +322,11 @@ function CommunityInner() {
                         </Link>
                       ) : null}
                       <span>
-                        <Users size={13} aria-hidden="true" /> {event.attendees + (joined ? 1 : 0)} RSVP
-                        {event.demo ? " (contoh)" : ""}
+                        <Clock size={13} aria-hidden="true" /> {event.timeLabel}
                       </span>
                       <span>
-                        <Clock size={13} aria-hidden="true" /> {event.timeLabel}
+                        <Users size={13} aria-hidden="true" /> {event.attendees + (joined ? 1 : 0)} RSVP
+                        {event.demo ? " (contoh)" : ""}
                       </span>
                     </em>
                   </span>

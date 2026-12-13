@@ -1486,6 +1486,29 @@ html { overflow-x: clip; }
 .community-search { margin-bottom: 8px; }
 .community-chip-row { padding-bottom: 8px; }
 .community-event-row { align-items: flex-start; }
+/* Rincian event ditampilkan penuh, tidak dipotong ellipsis/clamp seperti
+   baris komunitas lain: tanggal, deskripsi, lokasi, jam, dan RSVP semua
+   boleh turun baris supaya terbaca jelas di layar sempit. */
+.community-event-row .community-copy { gap: 3px; }
+.community-event-row .community-copy small {
+  overflow: visible;
+  white-space: normal;
+  text-overflow: clip;
+}
+.community-event-row .community-copy > span {
+  display: block;
+  overflow: visible;
+  -webkit-line-clamp: unset;
+}
+.community-event-row .community-copy em {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 14px;
+  margin-top: 3px;
+  overflow: visible;
+  white-space: normal;
+  text-overflow: clip;
+}
 
 @media (min-width: 768px) {
   .community-wrap { padding: 6px 0 32px; }
@@ -1901,10 +1924,14 @@ html { overflow-x: clip; }
   display: flex; align-items: flex-end; justify-content: center;
   background: rgba(0, 0, 0, 0.48);
   overscroll-behavior: none;
+  touch-action: none;
 }
 .comments-sheet {
   width: min(100%, 640px); height: min(92dvh, 860px); max-height: 100%;
   color: var(--ink);
+  /* Selain daftar komentar, tidak ada area sheet yang boleh jadi
+     permukaan scroll untuk layar belakang. */
+  touch-action: none;
 }
 .comments-sheet-inner {
   display: flex; flex-direction: column; height: 100%;
@@ -1928,6 +1955,7 @@ html { overflow-x: clip; }
 .comments-sheet-head h2 { margin: 1px 0 0; font-size: 16px; font-weight: 750; line-height: 1.25; }
 .comments-sheet-list {
   flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  touch-action: pan-y;
   -webkit-overflow-scrolling: touch; padding: 14px 16px 20px;
   scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent;
 }
@@ -1980,6 +2008,7 @@ html { overflow-x: clip; }
 .comments-empty p { margin: 0; font-size: 13.5px; }
 .comments-sheet-foot {
   flex: none; border-top: 1px solid var(--line); background: var(--surface);
+  touch-action: none;
   padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
 }
 .comment-replying {

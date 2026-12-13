@@ -80,10 +80,29 @@ export function CommentsSheet({ post, open, onClose }: { post: Post; open: boole
   useEffect(() => {
     if (!open) return;
     pullY.set(0);
-    const previousBodyOverflow = document.body.style.overflow;
+    // Kunci layar belakang sepenuhnya: body dibuat fixed di posisi scroll
+    // saat ini. Overflow hidden saja tidak mengunci scroll sentuh di
+    // Safari iOS, jadi menggeser area mana pun di sheet (termasuk kaki
+    // "Tambahkan komentar") masih bisa menggeser beranda di belakangnya.
+    const scrollY = window.scrollY;
+    const lockedPath = window.location.pathname;
+    const body = document.body;
+    const previousBody = {
+      overflow: body.style.overflow,
+      position: body.style.position,
+      top: body.style.top,
+      left: body.style.left,
+      right: body.style.right,
+      width: body.style.width,
+    };
     const previousHtmlOverflow = document.documentElement.style.overflow;
     const previousOverscroll = document.documentElement.style.overscrollBehavior;
-    document.body.style.overflow = "hidden";
+    body.style.overflow = "hidden";
+    body.style.position = "fixed";
+    body.style.top = `-${scrollY}px`;
+    body.style.left = "0";
+    body.style.right = "0";
+    body.style.width = "100%";
     document.documentElement.style.overflow = "hidden";
     document.documentElement.style.overscrollBehavior = "none";
     const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") onCloseRef.current(); };
@@ -96,9 +115,17 @@ export function CommentsSheet({ post, open, onClose }: { post: Post; open: boole
     vv?.addEventListener("resize", updateViewport);
     vv?.addEventListener("scroll", updateViewport);
     return () => {
-      document.body.style.overflow = previousBodyOverflow;
+      body.style.overflow = previousBody.overflow;
+      body.style.position = previousBody.position;
+      body.style.top = previousBody.top;
+      body.style.left = previousBody.left;
+      body.style.right = previousBody.right;
+      body.style.width = previousBody.width;
       document.documentElement.style.overflow = previousHtmlOverflow;
       document.documentElement.style.overscrollBehavior = previousOverscroll;
+      // Kembalikan posisi beranda persis seperti sebelum sheet dibuka,
+      // kecuali pengguna sudah pindah halaman lewat tautan di sheet.
+      if (window.location.pathname === lockedPath) window.scrollTo(0, scrollY);
       window.removeEventListener("keydown", onKey);
       vv?.removeEventListener("resize", updateViewport);
       vv?.removeEventListener("scroll", updateViewport);
@@ -178,9 +205,10 @@ export function CommentsSheet({ post, open, onClose }: { post: Post; open: boole
       pullAnimationRef.current = animate(pullY, 0, { type: "spring", damping: 32, stiffness: 360, mass: 0.9 });
     };
 
-    // Sentuhan di luar daftar (backdrop, kepala, kaki sheet) tidak boleh
-    // menggeser layar belakang.
-    const onBackdropTouchMove = (event: TouchEvent) => {
+    // Sentuhan di luar daftar (backdrop, kepala, kaki "Tambahkan
+    // komentar") tidak boleh menggeser layar belakang. Dipasang di
+    // document supaya tetap kena di area mana pun selama sheet terbuka.
+    const onDocumentTouchMove = (event: TouchEvent) => {
       if ((event.target as HTMLElement).closest(".comments-sheet-list")) return;
       event.preventDefault();
     };
@@ -189,13 +217,13 @@ export function CommentsSheet({ post, open, onClose }: { post: Post; open: boole
     list.addEventListener("touchmove", onTouchMove, { passive: false });
     list.addEventListener("touchend", onTouchEnd);
     list.addEventListener("touchcancel", onTouchEnd);
-    backdrop.addEventListener("touchmove", onBackdropTouchMove, { passive: false });
+    document.addEventListener("touchmove", onDocumentTouchMove, { passive: false });
     return () => {
       list.removeEventListener("touchstart", onTouchStart);
       list.removeEventListener("touchmove", onTouchMove);
       list.removeEventListener("touchend", onTouchEnd);
       list.removeEventListener("touchcancel", onTouchEnd);
-      backdrop.removeEventListener("touchmove", onBackdropTouchMove);
+      document.removeEventListener("touchmove", onDocumentTouchMove);
     };
   }, [open, pullY]);
 
