@@ -2078,5 +2078,8 @@ html { overflow-x: clip; }
   .comments-sheet-list { padding-inline: 22px; }
   .comments-sheet-foot { padding-inline: 20px; }
 }
-.explore-people { margin-bottom: 18px; }
-.explore-section-title { font-size: 15px; font-weight: 800; margin: 4px 2px 10px; }
+.explore-people { margin-bottom: 18px; padding-inline: 16px; }
+.explore-section-title { font-size: 15px; font-weight: 800; margin: 4px 0 10px; }
+@media (min-width: 1024px) {
+  .explore-people { padding-inline: 0; }
+}

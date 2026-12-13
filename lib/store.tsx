@@ -159,6 +159,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [remoteSpots, setRemoteSpots] = useState<Spot[] | null>(null);
   const [remoteEvents, setRemoteEvents] = useState<CommunityEvent[] | null>(null);
   const [remoteProfiles, setRemoteProfiles] = useState<Profile[] | null>(null);
+  const [remoteFollows, setRemoteFollows] = useState<{ followerId: string; followingId: string }[] | null>(null);
   const [remoteCircles, setRemoteCircles] = useState<Circle[] | null>(null);
   const [remoteStories, setRemoteStories] = useState<Story[] | null>(null);
   const [remoteReports, setRemoteReports] = useState<Report[] | null>(null);
@@ -206,18 +207,31 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setUserId(session?.user.id ?? null);
       setAuthReady(true);
 
-      const [spotsRes, postsRes, eventsRes, profilesRes, circlesRes, storiesRes] = await Promise.all([
+      const [spotsRes, postsRes, eventsRes, profilesRes, circlesRes, storiesRes, followsRes] = await Promise.all([
         supabase.from("spots").select("*").order("name"),
         supabase.from("posts").select("*, profiles:profiles!posts_author_id_fkey(username, display_name, role), spots(slug), likes(count), comments(id, parent_id, body, status, created_at, user_id, profiles:profiles!comments_user_id_fkey(username, display_name, avatar_url, role), comment_likes(user_id))").order("created_at", { ascending: false }).limit(80),
         supabase.from("events").select("*, spots(slug), circles(slug), organizer:profiles!events_organizer_id_fkey(username), event_rsvps(profiles(username))").order("starts_at").limit(40),
         supabase.from("profiles").select("*").limit(120),
         supabase.from("circles").select("*, spots(slug), creator:profiles!circles_created_by_fkey(username), circle_members(profiles(username))").order("name"),
         supabase.from("stories").select("*, profiles:profiles!stories_user_id_fkey(username, display_name, role), spots(slug), story_likes(count)").gt("expires_at", new Date().toISOString()).order("created_at", { ascending: false }).limit(80),
+        supabase.from("follows").select("follower_id, following_id"),
       ]);
       if (spotsRes.error) throw spotsRes.error;
       if (postsRes.error) throw postsRes.error;
       if (eventsRes.error) throw eventsRes.error;
       if (profilesRes.error) throw profilesRes.error;
+      if (followsRes.error) throw followsRes.error;
+
+      const followRows = (followsRes.data ?? []).map((f: Record<string, unknown>) => ({
+        followerId: String(f.follower_id), followingId: String(f.following_id),
+      }));
+      setRemoteFollows(followRows);
+      const followerCounts = new Map<string, number>();
+      const followingCounts = new Map<string, number>();
+      for (const f of followRows) {
+        followerCounts.set(f.followingId, (followerCounts.get(f.followingId) ?? 0) + 1);
+        followingCounts.set(f.followerId, (followingCounts.get(f.followerId) ?? 0) + 1);
+      }
 
       const spotList: Spot[] = (spotsRes.data ?? []).map((s: Record<string, unknown>) => ({
         id: String(s.id), slug: String(s.slug), name: String(s.name), area: String(s.area ?? ""),
@@ -231,7 +245,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (profilesRes.data) {
         const mapped: Profile[] = profilesRes.data.map((p: Record<string, unknown>) => ({
           id: String(p.id), username: String(p.username), displayName: String(p.display_name ?? p.username),
-          bio: String(p.bio ?? ""), badge: p.badge && p.badge !== "Anak M" ? String(p.badge) : "", followers: 0, following: 0,
+          bio: String(p.bio ?? ""), badge: p.badge && p.badge !== "Anak M" ? String(p.badge) : "",
+          followers: followerCounts.get(String(p.id)) ?? 0, following: followingCounts.get(String(p.id)) ?? 0,
           interests: Array.isArray(p.interests) ? (p.interests as string[]) : [],
           favoriteSpotSlug: spotList.find((s) => s.id === p.favorite_spot_id)?.slug ?? "taman-literasi",
           role: p.role === "admin" ? "admin" : "member",
@@ -241,7 +256,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         }));
         setRemoteProfiles(mapped);
         const mine = mapped.find((p) => p.id === session?.user.id);
-        if (mine) setPersisted((prev) => ({ ...prev, profile: mine }));
+        // Daftar mengikuti milik user login sumbernya database, bukan
+        // localStorage, supaya benar setelah refresh/ganti perangkat.
+        const myFollowing = session?.user.id
+          ? followRows
+              .filter((f) => f.followerId === session.user.id)
+              .map((f) => mapped.find((person) => person.id === f.followingId)?.username)
+              .filter((username): username is string => Boolean(username))
+          : [];
+        setPersisted((prev) => ({
+          ...prev,
+          following: myFollowing,
+          ...(mine ? { profile: mine } : {}),
+        }));
       }
       if (postsRes.data) {
         loadedPostImages = new Set(postsRes.data.map((p: Record<string, any>) => String(p.image_url ?? "")));
@@ -372,8 +399,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const profile: Profile = useMemo(() => {
     const mod = persisted.profileMods[persisted.profile.username];
-    return { ...persisted.profile, badge: persisted.profile.badge === "Anak M" ? "" : persisted.profile.badge, role: mod?.role ?? persisted.profile.role ?? "member", status: mod?.status ?? persisted.profile.status ?? "active" };
-  }, [persisted.profile, persisted.profileMods]);
+    const base = { ...persisted.profile, badge: persisted.profile.badge === "Anak M" ? "" : persisted.profile.badge, role: mod?.role ?? persisted.profile.role ?? "member", status: mod?.status ?? persisted.profile.status ?? "active" };
+    if (isSupabaseConfigured && userId && remoteFollows) {
+      return {
+        ...base,
+        followers: remoteFollows.filter((f) => f.followingId === userId).length,
+        following: remoteFollows.filter((f) => f.followerId === userId).length,
+      };
+    }
+    return base;
+  }, [persisted.profile, persisted.profileMods, userId, remoteFollows]);
 
   const demoAdminAvailable = !isSupabaseConfigured;
   const isAdmin = profile.role === "admin" || (demoAdminAvailable && persisted.demoAdmin);
@@ -397,11 +432,29 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       return { ...p, badge, role: mod.role ?? p.role ?? "member", status: mod.status ?? p.status ?? "active" };
     }), [persisted.profileMods]);
 
-  const profiles = useMemo(() => applyProfileMods(remoteProfiles ?? (isLive ? [] : demoProfiles)).filter((person) => !isLive || !person.demo).map((person) =>
-    person.username === profile.username || person.id === profile.id
-      ? { ...person, displayName: profile.displayName, avatarUrl: profile.avatarUrl, avatarPublicId: profile.avatarPublicId }
-      : person,
-  ), [remoteProfiles, applyProfileMods, profile, isLive]);
+  const profiles = useMemo(() => applyProfileMods(remoteProfiles ?? (isLive ? [] : demoProfiles)).filter((person) => !isLive || !person.demo).map((person) => {
+    const counted = isLive && remoteFollows
+      ? {
+          ...person,
+          followers: remoteFollows.filter((f) => f.followingId === person.id).length,
+          following: remoteFollows.filter((f) => f.followerId === person.id).length,
+        }
+      : person;
+    return counted.username === profile.username || counted.id === profile.id
+      ? { ...counted, displayName: profile.displayName, avatarUrl: profile.avatarUrl, avatarPublicId: profile.avatarPublicId }
+      : counted;
+  }), [remoteProfiles, applyProfileMods, profile, isLive, remoteFollows]);
+
+  // Username yang diikuti user login, dari relasi follows database.
+  const followingUsernames = useMemo(() => {
+    if (!isLive) return persisted.following;
+    if (!userId) return [];
+    if (!remoteFollows) return persisted.following.filter((username) => profiles.some((person) => person.username === username));
+    return remoteFollows
+      .filter((f) => f.followerId === userId)
+      .map((f) => profiles.find((person) => person.id === f.followingId)?.username)
+      .filter((username): username is string => Boolean(username));
+  }, [isLive, userId, remoteFollows, persisted.following, profiles]);
 
   const allPosts = useMemo(() => {
     const base = (remotePosts ?? (isLive ? [] : demoPosts)).filter((p) => !isLive || !p.demo);
@@ -534,7 +587,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     profile,
     liked: new Set(isLive ? persisted.liked.filter((id) => allPosts.some((post) => post.id === id)) : persisted.liked),
     saved: new Set(isLive ? persisted.saved.filter((id) => allPosts.some((post) => post.id === id)) : persisted.saved),
-    following: new Set(isLive ? persisted.following.filter((username) => profiles.some((person) => person.username === username)) : persisted.following),
+    following: new Set(followingUsernames),
     rsvps: new Set(isLive ? persisted.rsvps.filter((id) => events.some((event) => event.id === id)) : persisted.rsvps),
     toast, showToast,
     toggleLike: (post) => {
@@ -656,12 +709,54 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     },
     toggleFollow: (username) => {
       if (requireLogin()) return;
-      const active = toggleIn("following", username);
-      showToast(active ? `Sekarang mengikuti @${username}.` : `Berhenti mengikuti @${username}.`);
       const target = profiles.find((p) => p.username === username);
-      if (target && !target.demo) void remoteWrite((s, uid) => active
-        ? s.from("follows").insert({ follower_id: uid, following_id: target.id })
-        : s.from("follows").delete().eq("follower_id", uid).eq("following_id", target.id));
+      if (!isLive || !userId || !target || target.demo) {
+        const active = toggleIn("following", username);
+        showToast(active ? `Sekarang mengikuti @${username}.` : `Berhenti mengikuti @${username}.`);
+        return;
+      }
+      const active = !followingUsernames.includes(username);
+      // Optimistis: tombol + angka followers/following berubah seketika.
+      setRemoteFollows((prev) => {
+        const rows = prev ?? [];
+        return active
+          ? [...rows.filter((f) => !(f.followerId === userId && f.followingId === target.id)), { followerId: userId, followingId: target.id }]
+          : rows.filter((f) => !(f.followerId === userId && f.followingId === target.id));
+      });
+      setPersisted((prev) => ({
+        ...prev,
+        following: active
+          ? [...prev.following.filter((u) => u !== username), username]
+          : prev.following.filter((u) => u !== username),
+      }));
+      showToast(active ? `Sekarang mengikuti @${username}.` : `Berhenti mengikuti @${username}.`);
+      void (async () => {
+        const supabase = getSupabase();
+        const rollback = () => {
+          setRemoteFollows((prev) => {
+            const rows = prev ?? [];
+            return active
+              ? rows.filter((f) => !(f.followerId === userId && f.followingId === target.id))
+              : [...rows.filter((f) => !(f.followerId === userId && f.followingId === target.id)), { followerId: userId, followingId: target.id }];
+          });
+          setPersisted((prev) => ({
+            ...prev,
+            following: active
+              ? prev.following.filter((u) => u !== username)
+              : [...prev.following.filter((u) => u !== username), username],
+          }));
+          showToast(active ? `Gagal mengikuti @${username}. Coba lagi nanti.` : `Gagal berhenti mengikuti @${username}. Coba lagi nanti.`);
+        };
+        if (!supabase) { rollback(); return; }
+        try {
+          const { error } = active
+            ? await supabase.from("follows").insert({ follower_id: userId, following_id: target.id })
+            : await supabase.from("follows").delete().eq("follower_id", userId).eq("following_id", target.id);
+          if (error) rollback();
+        } catch {
+          rollback();
+        }
+      })();
     },
     toggleRsvp: (eventId) => {
       if (requireLogin()) return;
@@ -830,6 +925,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setUserId(null);
       setRemoteReports(null);
       setRemoteActions(null);
+      setRemoteFollows(null);
       showToast("Sudah logout. Sampai ketemu lagi.");
     },
 
