@@ -43,7 +43,7 @@ export default function HomePage() {
                 <Avatar name={person.displayName} size={38} src={person.avatarUrl || undefined} />
               </Link>
               <span>
-                <Link href={`/profile/${person.username}`}><strong className="name-line"><span className="name-text">@{person.username}</span>{person.role === "admin" ? <VerifiedBadge size={14} /> : null}</strong></Link>
+                <Link href={`/profile/${person.username}`}><strong className="name-line"><span className="name-text">@{person.username}</span>{(person.role === "admin" || person.verified) ? <VerifiedBadge size={14} /> : null}</strong></Link>
                 {person.badge && person.badge !== "Anak M" || person.demo ? <small>{[person.badge && person.badge !== "Anak M" ? person.badge : null, person.demo ? "contoh" : null].filter(Boolean).join(" · ")}</small> : null}
               </span>
               <button type="button" className="btn btn-small btn-outline" onClick={() => toggleFollow(person.username)} aria-pressed={following.has(person.username)}>

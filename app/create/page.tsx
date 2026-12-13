@@ -251,7 +251,7 @@ function CreateInner() {
                 >
                   <Avatar name={person.displayName} size={36} src={person.avatarUrl || undefined} />
                   <span>
-                    <strong className="name-line"><span className="name-text">{person.displayName}</span>{person.role === "admin" ? <VerifiedBadge size={14} /> : null}</strong>
+                    <strong className="name-line"><span className="name-text">{person.displayName}</span>{(person.role === "admin" || person.verified) ? <VerifiedBadge size={14} /> : null}</strong>
                     <small>@{person.username}</small>
                   </span>
                 </button>

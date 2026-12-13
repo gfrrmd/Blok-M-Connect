@@ -23,7 +23,7 @@ export function LogoWordmark({ size = "md" }: { size?: "sm" | "md" | "lg" }) {
   );
 }
 
-// Akun admin tampil sebagai akun terverifikasi di seluruh aplikasi.
+// Akun admin dan akun verified pemberian admin tampil terverifikasi.
 export function VerifiedBadge({ size = 16 }: { size?: number }) {
   return (
     <span className="verified-badge" role="img" aria-label="Akun terverifikasi" title="Akun terverifikasi">

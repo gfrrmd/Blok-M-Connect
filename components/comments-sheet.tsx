@@ -244,13 +244,14 @@ export function CommentsSheet({ post, open, onClose }: { post: Post; open: boole
 
   const authorFor = (comment: PostComment) => {
     if (comment.username === profile.username) {
-      return { displayName: profile.displayName, avatarUrl: profile.avatarUrl, role: comment.authorRole ?? profile.role };
+      return { displayName: profile.displayName, avatarUrl: profile.avatarUrl, role: comment.authorRole ?? profile.role, verified: comment.authorVerified ?? profile.verified };
     }
     const person = profiles.find((item) => item.username === comment.username);
     return {
       displayName: comment.displayName ?? person?.displayName ?? comment.username,
       avatarUrl: comment.avatarUrl ?? person?.avatarUrl,
       role: comment.authorRole ?? person?.role,
+      verified: comment.authorVerified ?? person?.verified,
     };
   };
 
@@ -321,7 +322,7 @@ export function CommentsSheet({ post, open, onClose }: { post: Post; open: boole
         <div className="comment-sheet-main">
           <div className="comment-sheet-meta">
             <Link href={`/profile/${comment.username}`} className="comment-sheet-username">{comment.username}</Link>
-            {author.role === "admin" ? <VerifiedBadge size={14} /> : null}
+            {(author.role === "admin" || author.verified) ? <VerifiedBadge size={14} /> : null}
             <time>{relativeTime(comment.createdAt)}</time>
           </div>
           <CommentText text={comment.text} />

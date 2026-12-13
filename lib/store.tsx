@@ -12,7 +12,7 @@ import { getSupabase, isSupabaseConfigured } from "./supabase";
 import { musicFromRow, musicToRow, sanitizeMusicTrack, type MusicTrack } from "./music";
 import { deleteCloudinaryAsset, isCloudinaryConfigured, uploadToCloudinary } from "./cloudinary";
 
-interface ProfileMod { role?: UserRole; status?: AccountStatus }
+interface ProfileMod { role?: UserRole; status?: AccountStatus; verified?: boolean }
 
 interface Persisted {
   liked: string[];
@@ -110,6 +110,7 @@ interface Store {
   adminSetPostStatus: (post: Post, status: ContentStatus) => Promise<void>;
   adminSetCommentStatus: (postId: string, commentId: string, status: ContentStatus) => Promise<void>;
   adminSetUserRole: (person: Profile, role: UserRole) => Promise<void>;
+  adminSetUserVerified: (person: Profile, verified: boolean) => Promise<void>;
   adminSetUserStatus: (person: Profile, status: AccountStatus) => Promise<void>;
   adminSaveSpot: (input: SpotInput, existing?: Spot) => Promise<void>;
   adminDeleteSpot: (spot: Spot) => Promise<void>;
@@ -224,11 +225,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
       const [spotsRes, postsRes, eventsRes, profilesRes, circlesRes, storiesRes, followsRes] = await Promise.all([
         supabase.from("spots").select("*").order("name"),
-        supabase.from("posts").select("*, profiles:profiles!posts_author_id_fkey(username, display_name, role), spots(slug), likes(count), comments(id, parent_id, body, status, created_at, user_id, profiles:profiles!comments_user_id_fkey(username, display_name, avatar_url, role), comment_likes(user_id))").order("created_at", { ascending: false }).limit(80),
+        supabase.from("posts").select("*, profiles:profiles!posts_author_id_fkey(username, display_name, role, verified), spots(slug), likes(count), comments(id, parent_id, body, status, created_at, user_id, profiles:profiles!comments_user_id_fkey(username, display_name, avatar_url, role, verified), comment_likes(user_id))").order("created_at", { ascending: false }).limit(80),
         supabase.from("events").select("*, spots(slug), circles(slug), organizer:profiles!events_organizer_id_fkey(username), event_rsvps(profiles(username))").order("starts_at").limit(40),
         supabase.from("profiles").select("*").limit(120),
         supabase.from("circles").select("*, spots(slug), creator:profiles!circles_created_by_fkey(username), circle_members(profiles(username))").order("name"),
-        supabase.from("stories").select("*, profiles:profiles!stories_user_id_fkey(username, display_name, role), spots(slug), story_likes(count)").gt("expires_at", new Date().toISOString()).order("created_at", { ascending: false }).limit(80),
+        supabase.from("stories").select("*, profiles:profiles!stories_user_id_fkey(username, display_name, role, verified), spots(slug), story_likes(count)").gt("expires_at", new Date().toISOString()).order("created_at", { ascending: false }).limit(80),
         supabase.from("follows").select("follower_id, following_id"),
       ]);
       if (spotsRes.error) throw spotsRes.error;
@@ -265,6 +266,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           interests: Array.isArray(p.interests) ? (p.interests as string[]) : [],
           favoriteSpotSlug: spotList.find((s) => s.id === p.favorite_spot_id)?.slug ?? "taman-literasi",
           role: p.role === "admin" ? "admin" : "member",
+          verified: Boolean(p.verified),
           status: p.status === "suspended" ? "suspended" : "active",
           avatarUrl: p.avatar_url ? String(p.avatar_url) : undefined,
           avatarPublicId: p.avatar_public_id ? String(p.avatar_public_id) : undefined,
@@ -292,6 +294,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           username: p.profiles?.username ?? "pengguna",
           displayName: p.profiles?.display_name ?? p.profiles?.username ?? "Pengguna",
           authorRole: p.profiles?.role === "admin" ? "admin" : "member",
+          authorVerified: Boolean(p.profiles?.verified),
           image: String(p.image_url ?? seedSpots[0].image),
           imageAlt: String(p.image_alt ?? "Foto postingan Blok M Connect"),
           caption: String(p.caption ?? ""), spotSlug: p.spots?.slug ?? "terminal-blok-m",
@@ -303,6 +306,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             displayName: c.profiles?.display_name ?? c.profiles?.username ?? "Pengguna",
             avatarUrl: c.profiles?.avatar_url ? String(c.profiles.avatar_url) : undefined,
             authorRole: c.profiles?.role === "admin" ? "admin" : "member",
+            authorVerified: Boolean(c.profiles?.verified),
             text: String(c.body), parentId: c.parent_id ? String(c.parent_id) : null,
             createdAt: c.created_at ? new Date(c.created_at).getTime() : undefined,
             likes: Array.isArray(c.comment_likes) ? c.comment_likes.length : 0,
@@ -351,6 +355,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           id: String(s.id), username: s.profiles?.username ?? "pengguna",
           displayName: s.profiles?.display_name ?? s.profiles?.username ?? "Pengguna",
           authorRole: s.profiles?.role === "admin" ? "admin" : "member",
+          authorVerified: Boolean(s.profiles?.verified),
           mediaUrl: String(s.media_url), mediaType: s.media_type === "video" ? "video" : "image",
           caption: String(s.caption ?? ""), spotSlug: s.spots?.slug,
           createdAt: new Date(s.created_at).getTime(), expiresAt: new Date(s.expires_at).getTime(),
@@ -372,7 +377,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       // Error di sini tidak menggagalkan muatan data lain.
       if (session) {
         const notifRes = await supabase.from("notifications")
-          .select("id, kind, body, post_id, event_id, is_read, created_at, actor:profiles!notifications_actor_id_fkey(username, display_name, avatar_url, role)")
+          .select("id, kind, body, post_id, event_id, is_read, created_at, actor:profiles!notifications_actor_id_fkey(username, display_name, avatar_url, role, verified)")
           .eq("user_id", session.user.id)
           .order("created_at", { ascending: false })
           .limit(60);
@@ -401,6 +406,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
               actorDisplayName: n.actor?.display_name ? String(n.actor.display_name) : actorUsername,
               actorAvatarUrl: n.actor?.avatar_url ? String(n.actor.avatar_url) : undefined,
               actorRole: n.actor?.role === "admin" ? "admin" as UserRole : "member" as UserRole,
+              actorVerified: Boolean(n.actor?.verified),
             };
           }));
         }
@@ -455,7 +461,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const profile: Profile = useMemo(() => {
     const mod = persisted.profileMods[persisted.profile.username];
-    const base = { ...persisted.profile, badge: persisted.profile.badge === "Anak M" ? "" : persisted.profile.badge, role: mod?.role ?? persisted.profile.role ?? "member", status: mod?.status ?? persisted.profile.status ?? "active" };
+    const base = { ...persisted.profile, badge: persisted.profile.badge === "Anak M" ? "" : persisted.profile.badge, role: mod?.role ?? persisted.profile.role ?? "member", verified: mod?.verified ?? persisted.profile.verified ?? false, status: mod?.status ?? persisted.profile.status ?? "active" };
     if (isSupabaseConfigured && userId && remoteFollows) {
       return {
         ...base,
@@ -485,7 +491,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const mod = persisted.profileMods[p.username];
       const badge = p.badge === "Anak M" ? "" : p.badge;
       if (!mod) return { role: "member" as UserRole, status: "active" as AccountStatus, ...p, badge };
-      return { ...p, badge, role: mod.role ?? p.role ?? "member", status: mod.status ?? p.status ?? "active" };
+      return { ...p, badge, role: mod.role ?? p.role ?? "member", verified: mod.verified ?? p.verified ?? false, status: mod.status ?? p.status ?? "active" };
     }), [persisted.profileMods]);
 
   const profiles = useMemo(() => applyProfileMods(remoteProfiles ?? (isLive ? [] : demoProfiles)).filter((person) => !isLive || !person.demo).map((person) => {
@@ -679,7 +685,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       }
       const comment: Post["comments"][number] = {
         id: `local-${Date.now()}`, username: profile.username, displayName: profile.displayName,
-        avatarUrl: profile.avatarUrl, authorRole: profile.role, text, parentId: parentId ?? null,
+        avatarUrl: profile.avatarUrl, authorRole: profile.role, authorVerified: profile.verified, text, parentId: parentId ?? null,
         createdAt: Date.now(), likes: 0, likedByMe: false, status: "visible",
       };
       setPersisted((prev) => ({
@@ -691,7 +697,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (!supabase || !userId) return;
       const { data, error } = await supabase.from("comments")
         .insert({ post_id: postId, user_id: userId, body: text, parent_id: parentId ?? null })
-        .select("id, parent_id, body, status, created_at, profiles:profiles!comments_user_id_fkey(username, display_name, avatar_url, role)")
+        .select("id, parent_id, body, status, created_at, profiles:profiles!comments_user_id_fkey(username, display_name, avatar_url, role, verified)")
         .single();
       if (error || !data) {
         setPersisted((prev) => ({
@@ -713,6 +719,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         displayName: (data as Record<string, any>).profiles?.display_name ?? comment.displayName,
         avatarUrl: (data as Record<string, any>).profiles?.avatar_url ?? comment.avatarUrl,
         authorRole: (data as Record<string, any>).profiles?.role === "admin" ? "admin" : comment.authorRole,
+        authorVerified: Boolean((data as Record<string, any>).profiles?.verified) || comment.authorVerified,
       };
       setPersisted((prev) => ({
         ...prev,
@@ -849,7 +856,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         // setelah refresh data membuktikan baris remote sudah terbaca.
         const optimistic: Post = {
           id: `local-post-${Date.now()}`, authorId: userId, username: profile.username,
-          displayName: profile.displayName, authorRole: profile.role, image: imageUrl,
+          displayName: profile.displayName, authorRole: profile.role, authorVerified: profile.verified, image: imageUrl,
           imageAlt: "Media postingan yang baru kamu buat", caption, spotSlug, category,
           likes: 0, timeLabel: "Baru saja", comments: [], mentions: mentions ?? [],
           mediaType, status: "visible", aspectRatio: aspectRatio ?? 3 / 4,
@@ -881,7 +888,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       }
       const post: Post = {
         id: `local-post-${Date.now()}`, username: profile.username,
-        displayName: profile.displayName, authorRole: profile.role, image,
+        displayName: profile.displayName, authorRole: profile.role, authorVerified: profile.verified, image,
         imageAlt: "Media postingan yang baru kamu buat", caption, spotSlug, category,
         likes: 0, timeLabel: "Baru saja", comments: [], mentions: mentions ?? [], demo: true,
         mediaType: file?.type.startsWith("video/") ? "video" : "image", status: "visible", aspectRatio: aspectRatio ?? 3 / 4,
@@ -1129,6 +1136,31 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         await logAction(role === "admin" ? "Menjadikan admin" : "Mencabut admin", "profile", person.id, `@${person.username}`);
       }
       showToast(role === "admin" ? `@${person.username} sekarang admin.` : `@${person.username} kembali jadi member.`);
+    },
+    adminSetUserVerified: async (person, verified) => {
+      if (liveAdmin && !person.demo) {
+        const supabase = getSupabase();
+        if (!supabase) { showToast("Verified gagal diubah. Coba lagi nanti."); return; }
+        // Optimistis: badge langsung berubah, rollback bila tulis gagal.
+        const previous = remoteProfiles;
+        setRemoteProfiles((prev) => prev?.map((p) => (p.id === person.id ? { ...p, verified } : p)) ?? prev);
+        try {
+          const { error } = await supabase.from("profiles").update({ verified }).eq("id", person.id);
+          if (error) throw error;
+        } catch {
+          setRemoteProfiles(previous);
+          showToast("Verified gagal diubah. Coba lagi nanti.");
+          return;
+        }
+        await logAction(verified ? "Memberi verified" : "Mencabut verified", "profile", person.id, `@${person.username}`);
+      } else {
+        setPersisted((prev) => ({
+          ...prev,
+          profileMods: { ...prev.profileMods, [person.username]: { ...prev.profileMods[person.username], verified } },
+        }));
+        await logAction(verified ? "Memberi verified" : "Mencabut verified", "profile", person.id, `@${person.username}`);
+      }
+      showToast(verified ? `@${person.username} sekarang verified.` : `Verified @${person.username} dicabut.`);
     },
     adminSetUserStatus: async (person, status) => {
       if (person.username === profile.username && status === "suspended") {
@@ -1389,7 +1421,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const uploaded = await uploadToCloudinary(file, "stories");
         const spot = spotSlug ? spots.find((s) => s.slug === spotSlug) : undefined;
         const optimistic: Story = {
-          id: `story-local-${Date.now()}`, username: profile.username, displayName: profile.displayName, authorRole: profile.role,
+          id: `story-local-${Date.now()}`, username: profile.username, displayName: profile.displayName, authorRole: profile.role, authorVerified: profile.verified,
           mediaUrl: uploaded.url, mediaType: uploaded.resourceType, caption, spotSlug,
           createdAt: Date.now(), expiresAt: Date.now() + 24 * 3600_000, likes: 0, status: "visible",
           cloudinaryPublicId: uploaded.publicId,
@@ -1420,7 +1452,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       }
       if (isSupabaseConfigured && !userId) throw new Error("Login dulu untuk membuat story.");
       const story: Story = {
-        id: `story-local-${Date.now()}`, username: profile.username, displayName: profile.displayName, authorRole: profile.role,
+        id: `story-local-${Date.now()}`, username: profile.username, displayName: profile.displayName, authorRole: profile.role, authorVerified: profile.verified,
         mediaUrl: previewUrl, mediaType, caption, spotSlug,
         createdAt: Date.now(), expiresAt: Date.now() + 24 * 3600_000, likes: 0, status: "visible", demo: true,
         music: music ? sanitizeMusicTrack(music) : null,

@@ -53,7 +53,7 @@ export default function CircleDetailPage({ params }: { params: Promise<{ slug: s
             <div className="person-top">
               <Link href={`/profile/${member.username}`} aria-label={`Profil ${member.displayName}`}><Avatar name={member.displayName} size={52} src={member.avatarUrl || undefined} /></Link>
               <div>
-                <Link href={`/profile/${member.username}`}><strong className="name-line"><span className="name-text">{member.displayName}</span>{member.role === "admin" ? <VerifiedBadge size={15} /> : null}</strong></Link>
+                <Link href={`/profile/${member.username}`}><strong className="name-line"><span className="name-text">{member.displayName}</span>{(member.role === "admin" || member.verified) ? <VerifiedBadge size={15} /> : null}</strong></Link>
                 <p>@{member.username}{member.badge && member.badge !== "Anak M" ? ` · ${member.badge}` : ""}</p>
               </div>
             </div>

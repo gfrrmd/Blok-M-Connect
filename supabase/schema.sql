@@ -440,6 +440,7 @@ create policy "authors remove tags on own posts" on public.post_mentions for del
 -- 1. Role admin dan status akun
 alter table public.profiles add column if not exists role text not null default 'member'
   check (role in ('member', 'admin'));
+alter table public.profiles add column if not exists verified boolean not null default false;
 alter table public.profiles add column if not exists status text not null default 'active'
   check (status in ('active', 'suspended'));
 alter table public.profiles add column if not exists avatar_public_id text;
@@ -943,3 +944,29 @@ create trigger circles_guard_approval
 
 -- Izin Data API tetap cukup untuk kolom/tabel baru.
 grant select, insert, update, delete on public.events, public.circles to anon, authenticated;
+
+-- User tidak bisa memberi verified (atau role admin) ke dirinya sendiri:
+-- policy update profil sendiri mengizinkan kolom apa pun, jadi perubahan
+-- verified/role hanya boleh oleh admin (atau akses langsung database/
+-- service role tanpa sesi user, mis. SQL Editor).
+create or replace function public.guard_profile_privileges()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if (new.verified is distinct from old.verified
+      or new.role is distinct from old.role)
+     and auth.uid() is not null
+     and not public.is_admin() then
+    raise exception 'Hanya admin yang bisa mengubah verified dan role.';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists profiles_guard_privileges on public.profiles;
+create trigger profiles_guard_privileges
+  before update on public.profiles
+  for each row execute function public.guard_profile_privileges();

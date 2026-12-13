@@ -18,6 +18,8 @@ export interface Profile {
   interests: string[];
   favoriteSpotSlug: string;
   role?: UserRole;
+  // Verified custom pemberian admin; admin selalu tampil verified.
+  verified?: boolean;
   status?: AccountStatus;
   avatarUrl?: string;
   avatarPublicId?: string;
@@ -46,6 +48,7 @@ export interface Story {
   videoZoom?: number;
   demo?: boolean;
   authorRole?: UserRole;
+  authorVerified?: boolean;
 }
 
 export type ReportTargetType = "post" | "comment" | "profile" | "story";
@@ -122,6 +125,7 @@ export interface PostComment {
   likedByMe?: boolean;
   status?: ContentStatus;
   authorRole?: UserRole;
+  authorVerified?: boolean;
 }
 
 export interface Post {
@@ -151,6 +155,7 @@ export interface Post {
   videoZoom?: number;
   demo?: boolean;
   authorRole?: UserRole;
+  authorVerified?: boolean;
 }
 
 export interface CommunityEvent {
@@ -184,6 +189,7 @@ export interface AppNotification {
   actorDisplayName?: string;
   actorAvatarUrl?: string;
   actorRole?: UserRole;
+  actorVerified?: boolean;
 }
 
 const img = (id: string) =>

@@ -60,7 +60,7 @@ export function StoryStrip() {
                 <Image src={optimizedMediaUrl(group.stories[0].mediaUrl, 200)} alt="" width={160} height={160} />
               )}
             </span>
-            <span className="story-label"><span className="story-label-text">@{group.username}</span>{(group.stories[0].authorRole ?? profiles.find((person) => person.username === group.username)?.role) === "admin" ? <VerifiedBadge size={12} /> : null}</span>
+            <span className="story-label"><span className="story-label-text">@{group.username}</span>{(group.stories[0].authorRole === "admin" || group.stories[0].authorVerified || profiles.find((person) => person.username === group.username)?.role === "admin" || profiles.find((person) => person.username === group.username)?.verified) ? <VerifiedBadge size={12} /> : null}</span>
           </button>
         ))}
         {!groups.length ? <p className="muted" style={{ margin: "auto 0" }}>Belum ada story aktif. Jadi yang pertama hari ini.</p> : null}

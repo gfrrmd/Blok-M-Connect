@@ -6,7 +6,7 @@ import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   CalendarDots, ChatCircle, CheckCircle, ClockCountdown, Eye, EyeSlash, Flag, House, ListChecks,
-  MagnifyingGlass, MapPin, PencilSimple, Plus, ShieldCheck, ShieldSlash, SignIn, Trash, UserCircle, UsersThree, XCircle,
+  MagnifyingGlass, MapPin, PencilSimple, Plus, SealCheck, ShieldCheck, ShieldSlash, SignIn, Trash, UserCircle, UsersThree, XCircle,
 } from "@phosphor-icons/react";
 import { categories, type Category, type Circle, type CommunityEvent, type Spot } from "@/lib/data";
 import { optimizedMediaUrl, validateMediaFile } from "@/lib/cloudinary";
@@ -306,7 +306,7 @@ export default function AdminPage() {
                   )}
                   <div className="admin-media-body">
                     <div className="admin-card-head">
-                      <strong className="name-line"><span className="name-text">@{post.username}</span>{post.authorRole === "admin" ? <VerifiedBadge size={14} /> : null}</strong>
+                      <strong className="name-line"><span className="name-text">@{post.username}</span>{(post.authorRole === "admin" || post.authorVerified) ? <VerifiedBadge size={14} /> : null}</strong>
                       <span className={post.status === "visible" ? "status-pill ok" : "status-pill warn"}>{statusLabel(post.status)}</span>
                     </div>
                     <p style={{ margin: 0 }}>{post.caption || "Tanpa caption"}</p>
@@ -344,7 +344,7 @@ export default function AdminPage() {
               {allComments.filter(({ post, comment }) => match(`${comment.username} ${comment.text} ${post.caption}`)).map(({ post, comment }) => (
                 <article key={comment.id} className="admin-card">
                   <div className="admin-card-head">
-                    <strong className="name-line"><span className="name-text">@{comment.username}</span>{comment.authorRole === "admin" ? <VerifiedBadge size={14} /> : null}</strong>
+                    <strong className="name-line"><span className="name-text">@{comment.username}</span>{(comment.authorRole === "admin" || comment.authorVerified) ? <VerifiedBadge size={14} /> : null}</strong>
                     <span className={comment.status === "visible" ? "status-pill ok" : "status-pill warn"}>{statusLabel(comment.status)}</span>
                   </div>
                   <p style={{ margin: 0 }}>{comment.text}</p>
@@ -385,7 +385,7 @@ export default function AdminPage() {
                   )}
                   <div className="admin-media-body">
                     <div className="admin-card-head">
-                      <strong className="name-line"><span className="name-text">@{story.username}</span>{story.authorRole === "admin" ? <VerifiedBadge size={14} /> : null}</strong>
+                      <strong className="name-line"><span className="name-text">@{story.username}</span>{(story.authorRole === "admin" || story.authorVerified) ? <VerifiedBadge size={14} /> : null}</strong>
                       <span className={story.status === "visible" && story.expiresAt > Date.now() ? "status-pill ok" : "status-pill warn"}>
                         {story.expiresAt <= Date.now() ? "Kedaluwarsa" : statusLabel(story.status)}
                       </span>
@@ -428,13 +428,14 @@ export default function AdminPage() {
                   <div className="person-top">
                     <Avatar name={person.displayName} size={52} src={person.avatarUrl ? optimizedMediaUrl(person.avatarUrl, 160) : undefined} />
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <Link href={`/profile/${person.username}`}><strong className="name-line"><span className="name-text">{person.displayName}</span>{person.role === "admin" ? <VerifiedBadge size={15} /> : null}</strong></Link>
+                      <Link href={`/profile/${person.username}`}><strong className="name-line"><span className="name-text">{person.displayName}</span>{(person.role === "admin" || person.verified) ? <VerifiedBadge size={15} /> : null}</strong></Link>
                       <p>@{person.username}{person.demo ? " · contoh" : ""}</p>
                     </div>
                     <span className={person.status === "suspended" ? "status-pill warn" : "status-pill ok"}>
                       {person.status === "suspended" ? "Dibatasi" : "Aktif"}
                     </span>
                     {person.role === "admin" ? <span className="status-pill"><ShieldCheck size={14} weight="fill" aria-hidden="true" /> Admin</span> : null}
+                    {person.role === "admin" ? <span className="status-pill"><SealCheck size={14} weight="fill" aria-hidden="true" /> Verified (admin)</span> : person.verified ? <span className="status-pill"><SealCheck size={14} weight="fill" aria-hidden="true" /> Verified</span> : null}
                   </div>
                   <p className="muted" style={{ margin: 0 }}>{person.bio || "Belum ada bio."}</p>
                   <div className="card-actions">
@@ -453,6 +454,20 @@ export default function AdminPage() {
                             <ShieldSlash size={17} aria-hidden="true" /> Batasi akun
                           </button>
                         )}
+                        {person.role !== "admin" ? (
+                          person.verified ? (
+                            <button
+                              type="button" className="btn btn-outline btn-small"
+                              onClick={() => confirmThen({ title: `Cabut verified @${person.username}?`, description: "Ikon verified di akun ini akan hilang.", confirmLabel: "Cabut verified", loadingLabel: "Memproses...", icon: "shield" }, () => store.adminSetUserVerified(person, false))}
+                            >
+                              <SealCheck size={17} aria-hidden="true" /> Cabut verified
+                            </button>
+                          ) : (
+                            <button type="button" className="btn btn-outline btn-small" onClick={() => void store.adminSetUserVerified(person, true)}>
+                              <SealCheck size={17} weight="fill" aria-hidden="true" /> Beri verified
+                            </button>
+                          )
+                        ) : null}
                         {person.role === "admin" ? (
                           <button
                             type="button" className="btn btn-outline btn-small"

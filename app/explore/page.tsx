@@ -73,7 +73,7 @@ function ExploreInner() {
                     <Link href={`/profile/${person.username}`} className="community-row-main">
                       <Avatar name={person.displayName} src={person.avatarUrl} size={52} />
                       <span className="community-copy">
-                        <strong><span className="name-text">{person.displayName}</span>{person.role === "admin" ? <VerifiedBadge size={15} /> : null}</strong>
+                        <strong><span className="name-text">{person.displayName}</span>{(person.role === "admin" || person.verified) ? <VerifiedBadge size={15} /> : null}</strong>
                         <small>@{person.username}</small>
                         {person.bio ? <span>{person.bio}</span> : null}
                       </span>
@@ -131,10 +131,22 @@ function ExploreInner() {
           </AnimatePresence>
         </motion.div>
           ) : peopleResults.length || spotResults.length ? null : (
+        query.trim() ? (
         <EmptyState
           title="Tidak ketemu"
-          text={`Belum ada hasil untuk "${query}"${category !== "Semua" ? ` di kategori ${category}` : ""}. Coba nama orang, @username, spot, atau kata yang lebih umum.`}
+          text={`Belum ada hasil untuk "${query.trim()}"${category !== "Semua" ? ` di kategori ${category}` : ""}. Coba nama orang, @username, spot, atau kata yang lebih umum.`}
         />
+        ) : category !== "Semua" ? (
+        <EmptyState
+          title={`Belum ada postingan ${category}`}
+          text={`Postingan kategori ${category} akan tampil di sini. Cari orang, @username, atau spot Blok M di atas.`}
+        />
+        ) : (
+        <EmptyState
+          title="Belum ada postingan"
+          text="Cari orang, @username, atau spot Blok M di atas. Postingan komunitas akan tampil di sini."
+        />
+        )
           )}
         </>
       )}

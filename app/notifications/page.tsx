@@ -45,7 +45,7 @@ export default function NotificationsPage() {
                           <>
                             <strong className="notif-actor">
                               <span className="name-text">{item.actorDisplayName ?? item.actorUsername}</span>
-                              {item.actorRole === "admin" ? <VerifiedBadge size={14} /> : null}
+                              {(item.actorRole === "admin" || item.actorVerified) ? <VerifiedBadge size={14} /> : null}
                             </strong>{" "}
                             @{item.actorUsername} {item.body}
                           </>

@@ -85,10 +85,7 @@ export function ProfileView({ person, isSelf, initialTab = "posts" }: {
       <DemoBanner />
       <header className="profile-topbar">
         <div className="profile-topbar-side profile-topbar-left">
-          {isSelf ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src="/brand/logo-icon.svg" alt="" aria-hidden="true" className="profile-m-logo" draggable={false} />
-          ) : (
+          {isSelf ? null : (
             <button
               type="button" className="icon-btn back-icon" aria-label="Kembali"
               onClick={() => { if (window.history.length > 1) router.back(); else router.push("/explore"); }}
@@ -99,7 +96,7 @@ export function ProfileView({ person, isSelf, initialTab = "posts" }: {
           {isSelf && isDemoMode ? <span className="demo-badge">Demo</span> : null}
           {person.demo && !isSelf ? <span className="demo-badge">Contoh</span> : null}
         </div>
-        <h1><span className="profile-username-text">{person.username}</span>{person.role === "admin" ? <VerifiedBadge size={17} /> : null}</h1>
+        <h1><span className="profile-username-text">{person.username}</span>{(person.role === "admin" || person.verified) ? <VerifiedBadge size={17} /> : null}</h1>
         <div className="profile-topbar-side profile-topbar-right">
           {isSelf ? (
             <Link href="/settings" className="icon-btn" aria-label="Pengaturan">
@@ -141,11 +138,9 @@ export function ProfileView({ person, isSelf, initialTab = "posts" }: {
         <div className="profile-bio">
           <p className="profile-name">
             <span className="profile-name-text">{person.displayName}</span>
+            {(person.role === "admin" || person.verified) ? <VerifiedBadge size={17} /> : null}
             {person.role === "admin" ? (
-              <>
-                <VerifiedBadge size={17} />
-                <span className="admin-badge"><ShieldCheck size={14} weight="fill" aria-hidden="true" /> Admin</span>
-              </>
+              <span className="admin-badge"><ShieldCheck size={14} weight="fill" aria-hidden="true" /> Admin</span>
             ) : null}
           </p>
           {person.badge && person.badge !== "Anak M" ? <p className="muted">{person.badge}</p> : null}

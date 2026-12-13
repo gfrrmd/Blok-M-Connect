@@ -312,7 +312,7 @@ function CommunityInner() {
                     <Link href={`/profile/${person.username}`} className="community-row-main">
                       <Avatar name={person.displayName} src={person.avatarUrl} size={52} />
                       <span className="community-copy">
-                        <strong><span className="name-text">{person.displayName}</span>{person.role === "admin" ? <VerifiedBadge size={15} /> : null}</strong>
+                        <strong><span className="name-text">{person.displayName}</span>{(person.role === "admin" || person.verified) ? <VerifiedBadge size={15} /> : null}</strong>
                         <small>
                           @{person.username}{person.badge && person.badge !== "Anak M" ? ` · ${person.badge}` : ""}
                           {person.demo ? " · contoh" : ""}
