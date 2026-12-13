@@ -2090,3 +2090,11 @@ html { overflow-x: clip; }
 @media (min-width: 1024px) {
   .explore-people { padding-inline: 0; }
 }
+/* iOS Safari: input tanggal/jam punya lebar minimum bawaan yang bisa
+   menembus tepi form; paksa mengikuti lebar kolomnya. */
+.field input[type="datetime-local"], .field input[type="date"], .field input[type="time"] {
+  min-width: 0; max-width: 100%; -webkit-appearance: none; appearance: none;
+}
+.field input[type="datetime-local"]::-webkit-date-and-time-value,
+.field input[type="date"]::-webkit-date-and-time-value,
+.field input[type="time"]::-webkit-date-and-time-value { text-align: left; }
