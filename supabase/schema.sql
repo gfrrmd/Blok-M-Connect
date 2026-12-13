@@ -855,3 +855,12 @@ begin
     );
   end if;
 end $$;
+
+-- Izin akses tabel untuk Data API (anon + authenticated).
+-- Project Supabase baru tidak otomatis mengekspos tabel public, jadi grant
+-- ini wajib. Row Level Security di atas tetap yang menentukan baris mana
+-- yang boleh dibaca/ditulis tiap user.
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on all tables in schema public to anon, authenticated;
+alter default privileges in schema public
+  grant select, insert, update, delete on tables to anon, authenticated;
