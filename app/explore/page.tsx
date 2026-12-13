@@ -8,12 +8,12 @@ import { AnimatePresence, motion } from "framer-motion";
 import { MagnifyingGlass } from "@phosphor-icons/react";
 import { categories, type Category } from "@/lib/data";
 import { useStore } from "@/lib/store";
-import { DemoBanner, EmptyState, FeedSkeleton } from "@/components/ui";
+import { Avatar, DemoBanner, EmptyState, FeedSkeleton, VerifiedBadge } from "@/components/ui";
 import { VideoThumbnail } from "@/components/video-media";
 
 function ExploreInner() {
   const params = useSearchParams();
-  const { ready, posts, spots } = useStore();
+  const { ready, posts, spots, profiles } = useStore();
   const [query, setQuery] = useState(params.get("q") ?? "");
   const [category, setCategory] = useState<Category | "Semua">("Semua");
 
@@ -26,6 +26,23 @@ function ExploreInner() {
       return matchCategory && (!q || haystack.includes(q));
     });
   }, [posts, spots, query, category]);
+
+  const peopleResults = useMemo(() => {
+    const q = query.trim().toLowerCase().replace(/^@/, "");
+    if (!q) return [];
+    return profiles.filter((person) =>
+      person.username.toLowerCase().includes(q) ||
+      person.displayName.toLowerCase().includes(q),
+    ).slice(0, 12);
+  }, [profiles, query]);
+
+  const spotResults = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return [];
+    return spots.filter((spot) =>
+      spot.name.toLowerCase().includes(q) || spot.area.toLowerCase().includes(q),
+    ).slice(0, 6);
+  }, [spots, query]);
 
   return (
     <div className="explore-wrap">
@@ -45,7 +62,45 @@ function ExploreInner() {
       </div>
       </div>
 
-      {!ready ? <FeedSkeleton /> : results.length ? (
+      {!ready ? <FeedSkeleton /> : (
+        <>
+          {peopleResults.length ? (
+            <section className="explore-people" aria-label="Hasil orang">
+              <h2 className="explore-section-title">Orang</h2>
+              <div className="community-list">
+                {peopleResults.map((person) => (
+                  <article key={person.id} className="community-row">
+                    <Link href={`/profile/${person.username}`} className="community-row-main">
+                      <Avatar name={person.displayName} src={person.avatarUrl} size={52} />
+                      <span className="community-copy">
+                        <strong><span className="name-text">{person.displayName}</span>{person.role === "admin" ? <VerifiedBadge size={15} /> : null}</strong>
+                        <small>@{person.username}</small>
+                        {person.bio ? <span>{person.bio}</span> : null}
+                      </span>
+                    </Link>
+                  </article>
+                ))}
+              </div>
+            </section>
+          ) : null}
+          {spotResults.length ? (
+            <section className="explore-people" aria-label="Hasil spot">
+              <h2 className="explore-section-title">Spot</h2>
+              <div className="community-list">
+                {spotResults.map((spot) => (
+                  <article key={spot.id} className="community-row">
+                    <Link href={`/spots/${spot.slug}`} className="community-row-main">
+                      <span className="community-copy">
+                        <strong><span className="name-text">{spot.name}</span></strong>
+                        <small>{spot.area}</small>
+                      </span>
+                    </Link>
+                  </article>
+                ))}
+              </div>
+            </section>
+          ) : null}
+          {results.length ? (
         <motion.div className="explore-grid" layout>
           <AnimatePresence mode="popLayout">
             {results.map((post, i) => (
@@ -75,11 +130,13 @@ function ExploreInner() {
             ))}
           </AnimatePresence>
         </motion.div>
-      ) : (
+          ) : peopleResults.length || spotResults.length ? null : (
         <EmptyState
           title="Tidak ketemu"
-          text={`Belum ada hasil untuk "${query}"${category !== "Semua" ? ` di kategori ${category}` : ""}. Coba kata yang lebih umum, misalnya kopi atau Melawai.`}
+          text={`Belum ada hasil untuk "${query}"${category !== "Semua" ? ` di kategori ${category}` : ""}. Coba nama orang, @username, spot, atau kata yang lebih umum.`}
         />
+          )}
+        </>
       )}
     </div>
   );
