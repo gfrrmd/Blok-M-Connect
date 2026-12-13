@@ -59,7 +59,7 @@ export function CommentsSheet({ post, open, onClose }: { post: Post; open: boole
   const [replyTo, setReplyTo] = useState<ReplyTarget | null>(null);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [sending, setSending] = useState(false);
-  const [viewport, setViewport] = useState<{ height: number; top: number } | null>(null);
+  const [viewport, setViewport] = useState<{ height: number; keyboardInset: number } | null>(null);
 
   const roots = useMemo(
     () => post.comments
@@ -109,7 +109,15 @@ export function CommentsSheet({ post, open, onClose }: { post: Post; open: boole
     window.addEventListener("keydown", onKey);
     const vv = window.visualViewport;
     const updateViewport = () => {
-      if (vv) setViewport({ height: vv.height, top: vv.offsetTop });
+      if (!vv) return;
+      // Backdrop tetap menutup layar penuh; sheet digeser naik sebesar
+      // tinggi keyboard. Cara lama (backdrop setinggi visual viewport)
+      // menyisakan celah di atas keyboard yang memperlihatkan beranda
+      // terang di belakang sheet, seperti strip gambar di screenshot.
+      setViewport({
+        height: vv.height,
+        keyboardInset: Math.max(0, window.innerHeight - vv.height - vv.offsetTop),
+      });
     };
     updateViewport();
     vv?.addEventListener("resize", updateViewport);
@@ -359,7 +367,7 @@ export function CommentsSheet({ post, open, onClose }: { post: Post; open: boole
         <motion.div
           ref={backdropRef}
           className="comments-backdrop"
-          style={viewport ? { height: viewport.height, top: viewport.top } : undefined}
+          style={viewport ? { paddingBottom: viewport.keyboardInset } : undefined}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -368,6 +376,7 @@ export function CommentsSheet({ post, open, onClose }: { post: Post; open: boole
         >
           <motion.section
             className="comments-sheet"
+            style={viewport ? { maxHeight: viewport.height } : undefined}
             role="dialog"
             aria-modal="true"
             aria-label="Komentar"
