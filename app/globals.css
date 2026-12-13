@@ -351,6 +351,13 @@ a.story-plus { text-decoration: none; }
 .notif-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--chip-bg); color: var(--ink-soft); }
 .notif-item p { margin: 0; }
 .notif-item small { color: var(--muted); font-size: 12px; }
+.notif-item.unread { background: var(--surface-soft); }
+.notif-item.unread p { font-weight: 600; }
+.notif-copy { flex: 1; min-width: 0; }
+.notif-actor { display: inline-flex; align-items: center; gap: 3px; vertical-align: bottom; max-width: 100%; }
+.notif-avatar { position: relative; flex: none; display: inline-flex; }
+.notif-kind-badge { position: absolute; right: -3px; bottom: -3px; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--accent); color: var(--on-accent); border: 2px solid var(--bg, var(--surface)); }
+.notif-dot { flex: none; align-self: center; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); }
 .login-wrap {
   max-width: 460px; margin: 0 auto; min-height: 100dvh;
   display: grid; place-items: center; padding: 16px;

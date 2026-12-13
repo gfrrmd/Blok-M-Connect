@@ -193,6 +193,39 @@ create trigger notify_on_comment
   after insert on public.comments
   for each row execute function public.notify_post_owner('comment', 'mengomentari postinganmu');
 
+-- Balasan komentar: pemilik komentar induk juga dapat notifikasi.
+-- Tidak dobel bila pemilik postingan = pemilik komentar induk
+-- (dia sudah dapat "mengomentari postinganmu"), dan tidak untuk diri sendiri.
+create or replace function public.notify_comment_reply()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  parent_owner_id uuid;
+  post_owner_id uuid;
+begin
+  if new.parent_id is null then
+    return new;
+  end if;
+  select user_id into parent_owner_id from public.comments where id = new.parent_id;
+  select author_id into post_owner_id from public.posts where id = new.post_id;
+  if parent_owner_id is not null
+     and parent_owner_id <> new.user_id
+     and parent_owner_id is distinct from post_owner_id then
+    insert into public.notifications (user_id, actor_id, kind, post_id, body)
+    values (parent_owner_id, new.user_id, 'comment', new.post_id, 'membalas komentarmu');
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists notify_on_comment_reply on public.comments;
+create trigger notify_on_comment_reply
+  after insert on public.comments
+  for each row execute function public.notify_comment_reply();
+
 create or replace function public.notify_on_follow()
 returns trigger
 language plpgsql

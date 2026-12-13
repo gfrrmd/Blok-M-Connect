@@ -152,6 +152,20 @@ const slugify = (text: string) =>
 
 const nowLabel = () => new Date().toLocaleString("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
+const relativeTimeLabel = (iso: string) => {
+  const then = new Date(iso).getTime();
+  if (Number.isNaN(then)) return "";
+  const seconds = Math.max(0, Math.floor((Date.now() - then) / 1000));
+  if (seconds < 60) return "baru saja";
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return `${minutes} mnt lalu`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours} jam lalu`;
+  const days = Math.floor(hours / 24);
+  if (days < 7) return `${days} hari lalu`;
+  return new Date(then).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
+};
+
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [persisted, setPersisted] = useState<Persisted>(defaultPersisted);
@@ -162,6 +176,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [remoteFollows, setRemoteFollows] = useState<{ followerId: string; followingId: string }[] | null>(null);
   const [remoteCircles, setRemoteCircles] = useState<Circle[] | null>(null);
   const [remoteStories, setRemoteStories] = useState<Story[] | null>(null);
+  const [remoteNotifications, setRemoteNotifications] = useState<AppNotification[] | null>(null);
   const [remoteReports, setRemoteReports] = useState<Report[] | null>(null);
   const [remoteActions, setRemoteActions] = useState<ModerationAction[] | null>(null);
   const [userEmail, setUserEmail] = useState<string | null>(null);
@@ -352,6 +367,47 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         })));
       }
 
+      // Notifikasi milik user login. Hint FK aktor wajib: notifications
+      // punya user_id dan actor_id yang sama-sama menunjuk profiles.
+      // Error di sini tidak menggagalkan muatan data lain.
+      if (session) {
+        const notifRes = await supabase.from("notifications")
+          .select("id, kind, body, post_id, event_id, is_read, created_at, actor:profiles!notifications_actor_id_fkey(username, display_name, avatar_url, role)")
+          .eq("user_id", session.user.id)
+          .order("created_at", { ascending: false })
+          .limit(60);
+        if (notifRes.error) setRemoteNotifications(null);
+        if (!notifRes.error && notifRes.data) {
+          setRemoteNotifications(notifRes.data.map((n: Record<string, any>) => {
+            const kind = (["like", "comment", "follow", "event"].includes(n.kind) ? n.kind : "event") as AppNotification["kind"];
+            const actorUsername = n.actor?.username ? String(n.actor.username) : undefined;
+            const body = String(n.body ?? "");
+            const href = kind === "follow" && actorUsername
+              ? `/profile/${encodeURIComponent(actorUsername)}`
+              : (kind === "like" || kind === "comment") && n.post_id
+                ? `/post/${encodeURIComponent(String(n.post_id))}`
+                : kind === "event"
+                  ? "/community?tab=events"
+                  : actorUsername ? `/profile/${encodeURIComponent(actorUsername)}` : "/";
+            return {
+              id: String(n.id),
+              kind,
+              text: actorUsername ? `@${actorUsername} ${body}`.trim() : body,
+              body,
+              timeLabel: relativeTimeLabel(String(n.created_at)),
+              href,
+              isRead: Boolean(n.is_read),
+              actorUsername,
+              actorDisplayName: n.actor?.display_name ? String(n.actor.display_name) : actorUsername,
+              actorAvatarUrl: n.actor?.avatar_url ? String(n.actor.avatar_url) : undefined,
+              actorRole: n.actor?.role === "admin" ? "admin" as UserRole : "member" as UserRole,
+            };
+          }));
+        }
+      } else {
+        setRemoteNotifications(null);
+      }
+
       // Laporan dan log hanya terbaca admin karena RLS. Non-admin menerima daftar kosong.
       if (session) {
         const [reportsRes, actionsRes] = await Promise.all([
@@ -506,9 +562,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const reports = isLive ? (remoteReports ?? []) : (remoteReports ?? persisted.reports);
   const moderationActions = isLive ? (remoteActions ?? []) : (remoteActions ?? persisted.moderationActions);
-  // Notifikasi asli belum ada sumbernya; di mode live daftarnya kosong,
-  // bukan notifikasi contoh. Mode demo lokal tetap menampilkan contoh.
-  const notifications: AppNotification[] = isLive ? [] : demoNotifications;
+  // Mode live: notifikasi asli dari database (guest selalu kosong).
+  // Mode demo lokal tetap menampilkan contoh, status dibaca dari localStorage.
+  const notifications: AppNotification[] = isLive
+    ? (userId ? remoteNotifications ?? [] : [])
+    : demoNotifications.map((n) => ({ ...n, isRead: persisted.readNotifications.includes(n.id) }));
 
   const toggleIn = (key: "liked" | "saved" | "following" | "rsvps" | "joinedCircles" | "viewedStories" | "likedStories", value: string) => {
     let nowActive = false;
@@ -583,7 +641,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     },
     profiles,
     notifications,
-    unreadCount: notifications.filter((n) => !persisted.readNotifications.includes(n.id)).length,
+    unreadCount: notifications.filter((n) => !n.isRead).length,
     profile,
     liked: new Set(isLive ? persisted.liked.filter((id) => allPosts.some((post) => post.id === id)) : persisted.liked),
     saved: new Set(isLive ? persisted.saved.filter((id) => allPosts.some((post) => post.id === id)) : persisted.saved),
@@ -917,7 +975,25 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       }));
       showToast("Foto profil dihapus.");
     },
-    markAllNotificationsRead: () => setPersisted((prev) => ({ ...prev, readNotifications: notifications.map((n) => n.id) })),
+    markAllNotificationsRead: () => {
+      if (!isLive) {
+        setPersisted((prev) => ({ ...prev, readNotifications: notifications.map((n) => n.id) }));
+        return;
+      }
+      if (!userId || !remoteNotifications?.some((n) => !n.isRead)) return;
+      const previous = remoteNotifications;
+      setRemoteNotifications(previous.map((n) => ({ ...n, isRead: true })));
+      void (async () => {
+        const supabase = getSupabase();
+        const { error } = supabase
+          ? await supabase.from("notifications").update({ is_read: true }).eq("user_id", userId).eq("is_read", false)
+          : { error: new Error("no client") };
+        if (error) {
+          setRemoteNotifications(previous);
+          showToast("Notifikasi belum bisa ditandai dibaca. Coba lagi nanti.");
+        }
+      })();
+    },
     signOut: async () => {
       const supabase = getSupabase();
       if (supabase) await supabase.auth.signOut();
@@ -926,6 +1002,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setRemoteReports(null);
       setRemoteActions(null);
       setRemoteFollows(null);
+      setRemoteNotifications(null);
       showToast("Sudah logout. Sampai ketemu lagi.");
     },
 

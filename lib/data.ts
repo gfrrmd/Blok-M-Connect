@@ -177,6 +177,13 @@ export interface AppNotification {
   timeLabel: string;
   href: string;
   demo?: boolean;
+  // Notifikasi live dari database:
+  isRead?: boolean;
+  body?: string;
+  actorUsername?: string;
+  actorDisplayName?: string;
+  actorAvatarUrl?: string;
+  actorRole?: UserRole;
 }
 
 const img = (id: string) =>

@@ -299,8 +299,7 @@ function CommunityInner() {
             <FeedSkeleton />
           ) : people.length ? (
             <div className="community-list">
-              {people.map(({ person, shared }, index) => {
-                const spot = spots.find((item) => item.slug === person.favoriteSpotSlug);
+              {people.map(({ person }, index) => {
                 const isFollowing = following.has(person.username);
                 return (
                   <motion.article
@@ -318,12 +317,7 @@ function CommunityInner() {
                           @{person.username}{person.badge && person.badge !== "Anak M" ? ` · ${person.badge}` : ""}
                           {person.demo ? " · contoh" : ""}
                         </small>
-                        <span>
-                          {shared.length
-                            ? `Minat sama: ${shared.join(", ")}`
-                            : person.interests.slice(0, 3).join(" · ")}
-                          {spot ? ` · ${spot.name}` : ""}
-                        </span>
+                        {person.bio ? <span>{person.bio}</span> : null}
                       </span>
                     </Link>
                     <button
