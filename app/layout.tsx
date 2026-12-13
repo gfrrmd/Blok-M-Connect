@@ -14,6 +14,9 @@ const jakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
+  // Domain production, supaya URL gambar preview (OG/Twitter) jadi absolut
+  // dan tidak menunjuk ke localhost saat link dibagikan.
+  metadataBase: new URL("https://blokmconnect.vercel.app"),
   title: "Blok M Connect",
   description: "People, places, and moments in Blok M. Feed, explore, spot, event, circles, dan profil komunitas Blok M.",
   keywords: ["Blok M", "komunitas Jakarta Selatan", "kuliner Blok M", "event Blok M", "Melawai", "M Bloc"],
