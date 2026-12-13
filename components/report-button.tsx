@@ -44,7 +44,6 @@ function ReportSheet({ target, onClose }: { target: ReportTarget; onClose: () =>
   const [note, setNote] = useState("");
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const firstRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -57,13 +56,12 @@ function ReportSheet({ target, onClose }: { target: ReportTarget; onClose: () =>
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSending(true);
-    setError(null);
     try {
       await submitReport({ ...target, reason, note: note.trim() });
       setSent(true);
       showToast("Laporan terkirim ke admin. Terima kasih sudah menjaga komunitas.");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Laporan gagal terkirim. Coba lagi.");
+      showToast(err instanceof Error ? err.message : "Laporan gagal terkirim. Coba lagi.");
     } finally {
       setSending(false);
     }
@@ -127,7 +125,6 @@ function ReportSheet({ target, onClose }: { target: ReportTarget; onClose: () =>
                 maxLength={400} rows={2} placeholder="Ceritakan singkat apa yang mengganggu."
               />
             </div>
-            {error ? <p className="form-error" role="alert">{error}</p> : null}
             <button type="submit" className="btn btn-primary full report-submit" disabled={sending}>
               <Flag size={19} weight="fill" aria-hidden="true" />
               {sending ? "Mengirim..." : "Kirim laporan"}

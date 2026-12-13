@@ -33,7 +33,6 @@ function CreateInner() {
   const [category, setCategory] = useState<Category>("Kuliner");
   const [image, setImage] = useState("");
   const [file, setFile] = useState<File | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [mentions, setMentions] = useState<string[]>([]);
   const [music, setMusic] = useState<MusicTrack | null>(null);
@@ -63,10 +62,9 @@ function CreateInner() {
     if (!selected) return;
     const problem = validateMediaFile(selected, "any");
     if (problem) {
-      setError(problem);
+      showToast(problem);
       return;
     }
-    setError(null);
     if (selected.type.startsWith("video/")) {
       setValidatingVideo(true);
       try {
@@ -77,7 +75,7 @@ function CreateInner() {
         setImage(URL.createObjectURL(selected));
         setVideoFraming({ ...defaultVideoFraming, sourceDurationSeconds: metadata.durationSeconds, ...initialVideoSegment(metadata.durationSeconds, MAX_POST_VIDEO_SECONDS) });
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Video belum bisa dibaca. Coba file lain.");
+        showToast(err instanceof Error ? err.message : "Video belum bisa dibaca. Coba file lain.");
       } finally {
         setValidatingVideo(false);
       }
@@ -93,7 +91,6 @@ function CreateInner() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitting(true);
-    setError(null);
     try {
       const crop = cropPendingRef.current ? await cropPendingRef.current : null;
       await createPost({
@@ -112,7 +109,7 @@ function CreateInner() {
       router.push("/");
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Postingan gagal dikirim. Coba lagi.");
+      showToast(err instanceof Error ? err.message : "Postingan gagal dikirim. Coba lagi.");
     } finally {
       setSubmitting(false);
     }
@@ -155,7 +152,7 @@ function CreateInner() {
                 onChange={(result) => { setFile(result.file); setImage(result.previewUrl); setAspect(result.aspect); }}
                 onPendingChange={(pending) => { cropPendingRef.current = pending; }}
                 onReplace={() => fileRef.current?.click()}
-                onError={setError}
+                onError={(msg) => showToast(msg)}
               />
             </div>
           ) : image ? (
@@ -273,8 +270,6 @@ function CreateInner() {
             </div>
           ) : null}
         </div>
-
-        {error ? <p className="form-error create-alert" role="alert">{error}</p> : null}
         <p className="create-note">
           {userEmail ? `Login sebagai ${userEmail}.` : "Belum login: kamu sedang memakai mode demo."}
         </p>

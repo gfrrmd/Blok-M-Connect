@@ -21,7 +21,6 @@ function EditProfileForm() {
   const [bio, setBio] = useState(profile.bio);
   const [interests, setInterests] = useState<string[]>(profile.interests);
   const [favoriteSpotSlug, setFavoriteSpotSlug] = useState(profile.favoriteSpotSlug);
-  const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [avatarCropSrc, setAvatarCropSrc] = useState("");
   const [avatarPreview, setAvatarPreview] = useState("");
@@ -52,19 +51,18 @@ function EditProfileForm() {
   const saveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     if (displayName.trim().length < 2) {
-      setError("Nama tampilan minimal 2 karakter.");
+      showToast("Nama tampilan minimal 2 karakter.");
       return;
     }
     if (!/^[a-z0-9._]{3,24}$/.test(username.trim().toLowerCase())) {
-      setError("Username 3 sampai 24 karakter, hanya huruf kecil, angka, titik, dan underscore.");
+      showToast("Username 3 sampai 24 karakter, hanya huruf kecil, angka, titik, dan underscore.");
       return;
     }
     if (interests.length < 2) {
-      setError("Pilih minimal 2 minat supaya rekomendasi orang dan circle relevan.");
+      showToast("Pilih minimal 2 minat supaya rekomendasi orang dan circle relevan.");
       return;
     }
     setBusy(true);
-    setError(null);
     try {
       // Avatar hasil crop auto-apply diupload saat Simpan, menunggu crop
       // terbaru bila masih diproses.
@@ -73,7 +71,7 @@ function EditProfileForm() {
       if (avatarFile) await uploadAvatar(avatarFile);
     } catch (err) {
       setBusy(false);
-      setError(err instanceof Error ? err.message : "Foto profil gagal diupload.");
+      showToast(err instanceof Error ? err.message : "Foto profil gagal diupload.");
       return;
     }
     await updateProfile({
@@ -114,7 +112,7 @@ function EditProfileForm() {
               const file = e.target.files?.[0];
               if (!file) return;
               const problem = validateMediaFile(file, "image");
-              if (problem) { setError(problem); return; }
+              if (problem) { showToast(problem); return; }
               avatarFileRef.current = null;
               setAvatarPreview("");
               const reader = new FileReader();
@@ -149,7 +147,7 @@ function EditProfileForm() {
               maxFrameWidth={240}
               onChange={(result) => { avatarFileRef.current = result.file; setAvatarPreview(result.previewUrl); }}
               onPendingChange={(pending) => { cropPendingRef.current = pending; }}
-              onError={setError}
+              onError={(msg) => showToast(msg)}
             />
           ) : null}
         </div>
@@ -188,8 +186,6 @@ function EditProfileForm() {
             {spots.map((spot) => <option key={spot.id} value={spot.slug}>{spot.name}</option>)}
           </select>
         </div>
-
-        {error ? <p className="form-error edit-profile-error" role="alert">{error}</p> : null}
       </form>
     </motion.div>
   );

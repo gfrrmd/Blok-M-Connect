@@ -21,9 +21,8 @@ function GoogleG() {
 }
 
 export default function LoginPage() {
-  const { userEmail, signOut } = useStore();
+  const { userEmail, signOut, showToast } = useStore();
   const confirm = useConfirm();
-  const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const redirectTo = () => `${window.location.origin}/auth/callback`;
@@ -32,18 +31,17 @@ export default function LoginPage() {
   const google = async () => {
     const supabase = getSupabase();
     if (!supabase) {
-      setError("Login belum tersedia saat ini. Kamu bisa lanjut memakai mode demo.");
+      showToast("Login belum tersedia saat ini. Kamu bisa lanjut memakai mode demo.");
       return;
     }
     setBusy(true);
-    setError(null);
     const { error: authError } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: { redirectTo: redirectTo() },
     });
     if (authError) {
       setBusy(false);
-      setError("Login Google belum tersedia. Coba lagi nanti.");
+      showToast("Login Google belum tersedia. Coba lagi nanti.");
     }
   };
 
@@ -74,7 +72,6 @@ export default function LoginPage() {
               <button type="button" className="btn btn-outline full" onClick={google} disabled={busy}>
                 <GoogleG /> Lanjut dengan Google
               </button>
-              {error ? <p className="form-error" role="alert" style={{ marginTop: 12 }}>{error}</p> : null}
               <p className="muted" style={{ textAlign: "center", marginBottom: 0 }}>
                 Cuma mau lihat-lihat? <Link href="/" style={{ fontWeight: 850, color: "var(--accent-strong)" }}>{isSupabaseConfigured ? "Kembali ke beranda" : "Masuk mode demo"}</Link>
               </p>

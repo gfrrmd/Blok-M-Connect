@@ -10,6 +10,7 @@ import {
   CaretRight, MagnifyingGlass, MusicNote, Pause, Play, X,
 } from "@phosphor-icons/react";
 import { formatDuration, type MusicTrack } from "@/lib/music";
+import { useStore } from "@/lib/store";
 
 interface Candidate {
   track: MusicTrack;
@@ -317,6 +318,7 @@ export function MusicPicker({
   rowClassName?: string;
 }) {
   const { setPreview } = useMusic();
+  const { showToast } = useStore();
   const dragControls = useDragControls();
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<MusicTab>("for-you");
@@ -327,6 +329,9 @@ export function MusicPicker({
   const [error, setError] = useState<string | null>(null);
   const [previewId, setPreviewId] = useState<number | null>(null);
   const requestRef = useRef(0);
+
+  // Error musik tampil sebagai pop-up toast tengah, bukan kotak di daftar.
+  useEffect(() => { if (error) showToast(error); }, [error, showToast]);
 
   const close = useCallback(() => {
     setOpen(false);
@@ -520,9 +525,6 @@ export function MusicPicker({
                 </div>
                 <div className="music-results" aria-live="polite">
                   {loading && !displayed.length ? <p className="music-empty">Mencari...</p> : null}
-                  {!loading && error && !displayed.length ? (
-                    <p className="music-empty form-error" role="alert">{error}</p>
-                  ) : null}
                   {!loading && !error && searching && query.trim().length < 2 ? (
                     <p className="music-empty">Ketik minimal 2 huruf.</p>
                   ) : null}

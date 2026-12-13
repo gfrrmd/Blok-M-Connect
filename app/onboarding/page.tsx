@@ -16,7 +16,6 @@ export default function OnboardingPage() {
   const [bio, setBio] = useState(profile.bio.startsWith("Profil demo") ? "" : profile.bio);
   const [interests, setInterests] = useState<string[]>(profile.interests);
   const [favoriteSpotSlug, setFavoriteSpotSlug] = useState(profile.favoriteSpotSlug);
-  const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const toggleInterest = (item: string) =>
@@ -24,11 +23,10 @@ export default function OnboardingPage() {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (displayName.trim().length < 2) return setError("Nama tampilan minimal 2 karakter.");
-    if (!/^[a-z0-9._]{3,24}$/.test(username.trim().toLowerCase())) return setError("Username 3 sampai 24 karakter, hanya huruf kecil, angka, titik, dan underscore.");
-    if (interests.length < 2) return setError("Pilih minimal 2 minat supaya rekomendasi orang dan circle relevan.");
+    if (displayName.trim().length < 2) return showToast("Nama tampilan minimal 2 karakter.");
+    if (!/^[a-z0-9._]{3,24}$/.test(username.trim().toLowerCase())) return showToast("Username 3 sampai 24 karakter, hanya huruf kecil, angka, titik, dan underscore.");
+    if (interests.length < 2) return showToast("Pilih minimal 2 minat supaya rekomendasi orang dan circle relevan.");
     setBusy(true);
-    setError(null);
     await completeOnboarding({
       displayName: displayName.trim(), username: username.trim().toLowerCase(),
       bio: bio.trim() || "Sering main ke Blok M.", interests, favoriteSpotSlug,
@@ -75,7 +73,6 @@ export default function OnboardingPage() {
               {spots.map((spot) => <option key={spot.id} value={spot.slug}>{spot.name}</option>)}
             </select>
           </div>
-          {error ? <p className="form-error" role="alert">{error}</p> : null}
           <button type="submit" className="btn btn-primary full" disabled={busy}>
             <Compass size={20} weight="duotone" aria-hidden="true" />
             {busy ? "Menyimpan..." : "Simpan dan lihat rekomendasi"}

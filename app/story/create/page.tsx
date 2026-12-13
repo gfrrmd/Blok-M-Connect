@@ -28,7 +28,6 @@ export default function CreateStoryPage() {
   const [caption, setCaption] = useState("");
   const [spotSlug, setSpotSlug] = useState("");
   const [music, setMusic] = useState<MusicTrack | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [cropSrc, setCropSrc] = useState("");
   const [videoFraming, setVideoFraming] = useState<VideoFraming>(defaultVideoFraming);
@@ -44,8 +43,7 @@ export default function CreateStoryPage() {
   const onFile = async (selected: File | null) => {
     if (!selected) return;
     const problem = validateMediaFile(selected, "any");
-    if (problem) { setError(problem); return; }
-    setError(null);
+    if (problem) { showToast(problem); return; }
     if (selected.type.startsWith("video/")) {
       setValidatingVideo(true);
       try {
@@ -57,7 +55,7 @@ export default function CreateStoryPage() {
         setPreview(URL.createObjectURL(selected));
         setVideoFraming({ ...defaultVideoFraming, sourceDurationSeconds: metadata.durationSeconds, ...initialVideoSegment(metadata.durationSeconds, MAX_STORY_VIDEO_SECONDS) });
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Video belum bisa dibaca. Coba file lain.");
+        showToast(err instanceof Error ? err.message : "Video belum bisa dibaca. Coba file lain.");
       } finally {
         setValidatingVideo(false);
       }
@@ -73,15 +71,14 @@ export default function CreateStoryPage() {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!file && !cropSrc) { setError("Pilih foto atau video dulu untuk story."); return; }
+    if (!file && !cropSrc) { showToast("Pilih foto atau video dulu untuk story."); return; }
     setSubmitting(true);
-    setError(null);
     try {
       // Tunggu crop auto-apply terbaru bila masih diproses.
       const crop = cropPendingRef.current ? await cropPendingRef.current : null;
       const finalFile = crop?.file ?? file;
       const finalPreview = crop?.previewUrl ?? preview;
-      if (!finalFile || !finalPreview) { setError("Pilih foto atau video dulu untuk story."); return; }
+      if (!finalFile || !finalPreview) { showToast("Pilih foto atau video dulu untuk story."); return; }
       await createStory({
         file: finalFile, previewUrl: finalPreview, mediaType, caption: caption.trim(),
         spotSlug: spotSlug || undefined, music,
@@ -96,7 +93,7 @@ export default function CreateStoryPage() {
       router.push("/");
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Story gagal dikirim. Coba lagi.");
+      showToast(err instanceof Error ? err.message : "Story gagal dikirim. Coba lagi.");
     } finally {
       setSubmitting(false);
     }
@@ -144,7 +141,7 @@ export default function CreateStoryPage() {
                 onChange={(result) => { setFile(result.file); setMediaType("image"); setPreview(result.previewUrl); }}
                 onPendingChange={(pending) => { cropPendingRef.current = pending; }}
                 onReplace={() => fileRef.current?.click()}
-                onError={setError}
+                onError={(msg) => showToast(msg)}
               />
             </div>
           ) : preview ? (
@@ -207,8 +204,6 @@ export default function CreateStoryPage() {
             </span>
           </div>
         </div>
-
-        {error ? <p className="form-error story-create-alert" role="alert">{error}</p> : null}
         {isDemoMode && !cropSrc ? <p className="story-create-note">Mode demo.</p> : null}
       </form>
     </motion.div>

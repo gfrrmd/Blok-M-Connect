@@ -54,11 +54,11 @@ function CommunityInner() {
     isGuest,
     submitEvent,
     submitCircle,
+    showToast,
   } = useStore();
   const [eventForm, setEventForm] = useState<{ title: string; description: string; spotSlug: string; startsAt: string } | null>(null);
   const [circleForm, setCircleForm] = useState<{ name: string; interest: string; description: string; category: Category; spotSlug: string } | null>(null);
   const [sending, setSending] = useState(false);
-  const [formError, setFormError] = useState("");
   const [peopleQuery, setPeopleQuery] = useState("");
   const [peopleInterest, setPeopleInterest] = useState("Semua");
 
@@ -166,7 +166,7 @@ function CommunityInner() {
             {isGuest ? (
               <Link href="/login" className="btn btn-primary"><Plus size={18} weight="bold" aria-hidden="true" /> Buat circle</Link>
             ) : (
-              <button type="button" className="btn btn-primary" onClick={() => { setFormError(""); setCircleForm({ name: "", interest: "", description: "", category: "Nongkrong", spotSlug: spots[0]?.slug ?? "" }); }}>
+              <button type="button" className="btn btn-primary" onClick={() => { setCircleForm({ name: "", interest: "", description: "", category: "Nongkrong", spotSlug: spots[0]?.slug ?? "" }); }}>
                 <Plus size={18} weight="bold" aria-hidden="true" /> Buat circle
               </button>
             )}
@@ -176,9 +176,9 @@ function CommunityInner() {
               className="panel admin-form"
               onSubmit={async (e) => {
                 e.preventDefault();
-                setSending(true); setFormError("");
+                setSending(true);
                 try { await submitCircle(circleForm); setCircleForm(null); }
-                catch (err) { setFormError(err instanceof Error ? err.message : "Pengajuan gagal terkirim."); }
+                catch (err) { showToast(err instanceof Error ? err.message : "Pengajuan gagal terkirim."); }
                 finally { setSending(false); }
               }}
             >
@@ -198,7 +198,6 @@ function CommunityInner() {
                 <select id="submit-circle-spot" value={circleForm.spotSlug} onChange={(e) => setCircleForm({ ...circleForm, spotSlug: e.target.value })}>
                   {spots.map((spot) => <option key={spot.id} value={spot.slug}>{spot.name}</option>)}
                 </select></div>
-              {formError ? <p className="form-error" role="alert">{formError}</p> : null}
               <div className="card-actions">
                 <button type="submit" className="btn btn-primary" disabled={sending}>{sending ? "Mengirim..." : "Kirim pengajuan"}</button>
                 <button type="button" className="btn btn-outline" onClick={() => setCircleForm(null)}>Batal</button>
@@ -349,7 +348,7 @@ function CommunityInner() {
             {isGuest ? (
               <Link href="/login" className="btn btn-primary"><Plus size={18} weight="bold" aria-hidden="true" /> Buat event</Link>
             ) : (
-              <button type="button" className="btn btn-primary" onClick={() => { setFormError(""); setEventForm({ title: "", description: "", spotSlug: spots[0]?.slug ?? "", startsAt: "" }); }}>
+              <button type="button" className="btn btn-primary" onClick={() => { setEventForm({ title: "", description: "", spotSlug: spots[0]?.slug ?? "", startsAt: "" }); }}>
                 <Plus size={18} weight="bold" aria-hidden="true" /> Buat event
               </button>
             )}
@@ -359,7 +358,7 @@ function CommunityInner() {
               className="panel admin-form"
               onSubmit={async (e) => {
                 e.preventDefault();
-                setSending(true); setFormError("");
+                setSending(true);
                 try {
                   const when = eventForm.startsAt ? new Date(eventForm.startsAt) : null;
                   await submitEvent({
@@ -369,7 +368,7 @@ function CommunityInner() {
                     timeLabel: when ? when.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) : "",
                   });
                   setEventForm(null);
-                } catch (err) { setFormError(err instanceof Error ? err.message : "Pengajuan gagal terkirim."); }
+                } catch (err) { showToast(err instanceof Error ? err.message : "Pengajuan gagal terkirim."); }
                 finally { setSending(false); }
               }}
             >
@@ -385,7 +384,6 @@ function CommunityInner() {
                 </select></div>
               <div className="field"><label htmlFor="submit-event-when">Tanggal dan jam mulai</label>
                 <input id="submit-event-when" type="datetime-local" value={eventForm.startsAt} onChange={(e) => setEventForm({ ...eventForm, startsAt: e.target.value })} required /></div>
-              {formError ? <p className="form-error" role="alert">{formError}</p> : null}
               <div className="card-actions">
                 <button type="submit" className="btn btn-primary" disabled={sending}>{sending ? "Mengirim..." : "Kirim pengajuan"}</button>
                 <button type="button" className="btn btn-outline" onClick={() => setEventForm(null)}>Batal</button>
