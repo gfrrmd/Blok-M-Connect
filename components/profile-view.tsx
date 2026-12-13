@@ -9,7 +9,7 @@ import { ArrowLeft, BookmarkSimple, GearSix, GridFour, MapPin, Plus, ShieldCheck
 import type { Profile } from "@/lib/data";
 import { optimizedMediaUrl } from "@/lib/cloudinary";
 import { useStore } from "@/lib/store";
-import { Avatar, DemoBanner, EmptyState } from "./ui";
+import { Avatar, DemoBanner, EmptyState, VerifiedBadge } from "./ui";
 import { ReportButton } from "./report-button";
 import { StoryViewer } from "./story-viewer";
 import { VideoThumbnail } from "./video-media";
@@ -98,11 +98,8 @@ export function ProfileView({ person, isSelf, initialTab = "posts" }: {
           )}
           {isSelf && isDemoMode ? <span className="demo-badge">Demo</span> : null}
           {person.demo && !isSelf ? <span className="demo-badge">Contoh</span> : null}
-          {person.role === "admin" ? (
-            <span className="admin-badge"><ShieldCheck size={16} weight="fill" aria-hidden="true" /> Admin</span>
-          ) : null}
         </div>
-        <h1>{person.username}</h1>
+        <h1><span className="profile-username-text">{person.username}</span>{person.role === "admin" ? <VerifiedBadge size={17} /> : null}</h1>
         <div className="profile-topbar-side profile-topbar-right">
           {isSelf ? (
             <Link href="/settings" className="icon-btn" aria-label="Pengaturan">
@@ -142,8 +139,16 @@ export function ProfileView({ person, isSelf, initialTab = "posts" }: {
         </div>
 
         <div className="profile-bio">
-          <p className="profile-name">{person.displayName}</p>
-          {person.badge ? <p className="muted">{person.badge}</p> : null}
+          <p className="profile-name">
+            <span className="profile-name-text">{person.displayName}</span>
+            {person.role === "admin" ? (
+              <>
+                <VerifiedBadge size={17} />
+                <span className="admin-badge"><ShieldCheck size={14} weight="fill" aria-hidden="true" /> Admin</span>
+              </>
+            ) : null}
+          </p>
+          {person.badge && person.badge !== "Anak M" ? <p className="muted">{person.badge}</p> : null}
           {person.bio ? <p>{person.bio}</p> : null}
           {favoriteSpot ? (
             <p>

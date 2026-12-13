@@ -4,7 +4,7 @@ import Link from "next/link";
 import { CalendarDots, MapPin } from "@phosphor-icons/react";
 import { PostCard } from "@/components/post-card";
 import { StoryStrip } from "@/components/story-strip";
-import { Avatar, DemoBanner, EmptyState, FeedSkeleton } from "@/components/ui";
+import { Avatar, DemoBanner, EmptyState, FeedSkeleton, VerifiedBadge } from "@/components/ui";
 import { useStore } from "@/lib/store";
 
 export default function HomePage() {
@@ -25,8 +25,8 @@ export default function HomePage() {
       <aside className="rail" aria-label="Event dan orang untuk diikuti">
         <section className="rail-card">
           <h2>Event terdekat</h2>
-          {!events.length ? <p className="muted">Belum ada event.</p> : null}
-          {events.map((event) => (
+          {!events.filter((e) => !e.status || e.status === "approved").length ? <p className="muted">Belum ada event.</p> : null}
+          {events.filter((e) => !e.status || e.status === "approved").map((event) => (
             <Link key={event.id} href="/community?tab=events" className="rail-event">
               <strong>{event.title}</strong>
               <small><CalendarDots size={15} aria-hidden="true" /> {event.dateLabel}, {event.timeLabel}</small>
@@ -43,8 +43,8 @@ export default function HomePage() {
                 <Avatar name={person.displayName} size={38} src={person.avatarUrl || undefined} />
               </Link>
               <span>
-                <Link href={`/profile/${person.username}`}><strong>@{person.username}</strong></Link>
-                <small>{person.badge}{person.demo ? " · contoh" : ""}</small>
+                <Link href={`/profile/${person.username}`}><strong className="name-line"><span className="name-text">@{person.username}</span>{person.role === "admin" ? <VerifiedBadge size={14} /> : null}</strong></Link>
+                {person.badge && person.badge !== "Anak M" || person.demo ? <small>{[person.badge && person.badge !== "Anak M" ? person.badge : null, person.demo ? "contoh" : null].filter(Boolean).join(" · ")}</small> : null}
               </span>
               <button type="button" className="btn btn-small btn-outline" onClick={() => toggleFollow(person.username)} aria-pressed={following.has(person.username)}>
                 {following.has(person.username) ? "Diikuti" : "Ikuti"}

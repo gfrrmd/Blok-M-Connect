@@ -12,11 +12,12 @@ import {
   Clock,
   MagnifyingGlass,
   MapPin,
+  Plus,
   Users,
 } from "@phosphor-icons/react";
-import { interestOptions } from "@/lib/data";
+import { categories, interestOptions, type Category } from "@/lib/data";
 import { useStore } from "@/lib/store";
-import { Avatar, DemoBanner, EmptyState, FeedSkeleton } from "@/components/ui";
+import { Avatar, DemoBanner, EmptyState, FeedSkeleton, VerifiedBadge } from "@/components/ui";
 
 const tabs = [
   { id: "spots", label: "Spot" },
@@ -51,7 +52,13 @@ function CommunityInner() {
     rsvps,
     toggleRsvp,
     isGuest,
+    submitEvent,
+    submitCircle,
   } = useStore();
+  const [eventForm, setEventForm] = useState<{ title: string; description: string; spotSlug: string; startsAt: string } | null>(null);
+  const [circleForm, setCircleForm] = useState<{ name: string; interest: string; description: string; category: Category; spotSlug: string } | null>(null);
+  const [sending, setSending] = useState(false);
+  const [formError, setFormError] = useState("");
   const [peopleQuery, setPeopleQuery] = useState("");
   const [peopleInterest, setPeopleInterest] = useState("Semua");
 
@@ -155,8 +162,51 @@ function CommunityInner() {
 
       {tab === "circles" ? (
         <section className="community-list" aria-label="Daftar circles">
+          <div className="community-create-row">
+            {isGuest ? (
+              <Link href="/login" className="btn btn-primary"><Plus size={18} weight="bold" aria-hidden="true" /> Buat circle</Link>
+            ) : (
+              <button type="button" className="btn btn-primary" onClick={() => { setFormError(""); setCircleForm({ name: "", interest: "", description: "", category: "Nongkrong", spotSlug: spots[0]?.slug ?? "" }); }}>
+                <Plus size={18} weight="bold" aria-hidden="true" /> Buat circle
+              </button>
+            )}
+          </div>
+          {circleForm ? (
+            <form
+              className="panel admin-form"
+              onSubmit={async (e) => {
+                e.preventDefault();
+                setSending(true); setFormError("");
+                try { await submitCircle(circleForm); setCircleForm(null); }
+                catch (err) { setFormError(err instanceof Error ? err.message : "Pengajuan gagal terkirim."); }
+                finally { setSending(false); }
+              }}
+            >
+              <h2 style={{ marginTop: 0 }}>Ajukan circle baru</h2>
+              <p className="muted">Circle kamu tampil untuk semua orang setelah disetujui admin.</p>
+              <div className="field"><label htmlFor="submit-circle-name">Nama circle</label>
+                <input id="submit-circle-name" value={circleForm.name} onChange={(e) => setCircleForm({ ...circleForm, name: e.target.value })} required maxLength={80} /></div>
+              <div className="field"><label htmlFor="submit-circle-interest">Minat utama</label>
+                <input id="submit-circle-interest" value={circleForm.interest} onChange={(e) => setCircleForm({ ...circleForm, interest: e.target.value })} required maxLength={40} placeholder="Contoh: Kopi" /></div>
+              <div className="field"><label htmlFor="submit-circle-desc">Deskripsi</label>
+                <textarea id="submit-circle-desc" value={circleForm.description} onChange={(e) => setCircleForm({ ...circleForm, description: e.target.value })} maxLength={400} /></div>
+              <div className="field"><label htmlFor="submit-circle-category">Kategori</label>
+                <select id="submit-circle-category" value={circleForm.category} onChange={(e) => setCircleForm({ ...circleForm, category: e.target.value as Category })}>
+                  {categories.map((item) => <option key={item} value={item}>{item}</option>)}
+                </select></div>
+              <div className="field"><label htmlFor="submit-circle-spot">Spot markas</label>
+                <select id="submit-circle-spot" value={circleForm.spotSlug} onChange={(e) => setCircleForm({ ...circleForm, spotSlug: e.target.value })}>
+                  {spots.map((spot) => <option key={spot.id} value={spot.slug}>{spot.name}</option>)}
+                </select></div>
+              {formError ? <p className="form-error" role="alert">{formError}</p> : null}
+              <div className="card-actions">
+                <button type="submit" className="btn btn-primary" disabled={sending}>{sending ? "Mengirim..." : "Kirim pengajuan"}</button>
+                <button type="button" className="btn btn-outline" onClick={() => setCircleForm(null)}>Batal</button>
+              </div>
+            </form>
+          ) : null}
           {!sortedCircles.length ? (
-            <EmptyState title="Belum ada circle" text="Circle komunitas akan muncul di sini." />
+            <EmptyState title="Belum ada circle" text="Circle komunitas akan muncul di sini. Ajukan circle pertamamu." />
           ) : null}
           {sortedCircles.map((circle, index) => {
             const joined = joinedCircles.has(circle.slug);
@@ -177,7 +227,9 @@ function CommunityInner() {
                   <span className="community-copy">
                     <strong>
                       {circle.name}
-                      {relevant ? <em className="community-inline-label">Sesuai minatmu</em> : null}
+                      {circle.status === "pending" ? <em className="community-inline-label">Menunggu persetujuan</em> : null}
+                      {circle.status === "rejected" ? <em className="community-inline-label">Ditolak</em> : null}
+                      {relevant && (!circle.status || circle.status === "approved") ? <em className="community-inline-label">Sesuai minatmu</em> : null}
                     </strong>
                     <small>
                       {circle.interest} · {circle.memberUsernames.length + (joined ? 1 : 0)} anggota
@@ -192,6 +244,7 @@ function CommunityInner() {
                   className={joined ? "community-action joined" : "community-action"}
                   onClick={() => toggleCircle(circle.slug)}
                   aria-pressed={joined}
+                  disabled={Boolean(circle.status && circle.status !== "approved")}
                 >
                   {joined ? (
                     <>
@@ -260,9 +313,9 @@ function CommunityInner() {
                     <Link href={`/profile/${person.username}`} className="community-row-main">
                       <Avatar name={person.displayName} src={person.avatarUrl} size={52} />
                       <span className="community-copy">
-                        <strong>{person.displayName}</strong>
+                        <strong><span className="name-text">{person.displayName}</span>{person.role === "admin" ? <VerifiedBadge size={15} /> : null}</strong>
                         <small>
-                          @{person.username} · {person.badge}
+                          @{person.username}{person.badge && person.badge !== "Anak M" ? ` · ${person.badge}` : ""}
                           {person.demo ? " · contoh" : ""}
                         </small>
                         <span>
@@ -297,9 +350,55 @@ function CommunityInner() {
       ) : null}
 
       {tab === "events" ? (
-        events.length ? (
-          <section className="community-list" aria-label="Daftar event">
-            {events.map((event, index) => {
+        <section className="community-list" aria-label="Daftar event">
+          <div className="community-create-row">
+            {isGuest ? (
+              <Link href="/login" className="btn btn-primary"><Plus size={18} weight="bold" aria-hidden="true" /> Buat event</Link>
+            ) : (
+              <button type="button" className="btn btn-primary" onClick={() => { setFormError(""); setEventForm({ title: "", description: "", spotSlug: spots[0]?.slug ?? "", startsAt: "" }); }}>
+                <Plus size={18} weight="bold" aria-hidden="true" /> Buat event
+              </button>
+            )}
+          </div>
+          {eventForm ? (
+            <form
+              className="panel admin-form"
+              onSubmit={async (e) => {
+                e.preventDefault();
+                setSending(true); setFormError("");
+                try {
+                  const when = eventForm.startsAt ? new Date(eventForm.startsAt) : null;
+                  await submitEvent({
+                    title: eventForm.title, description: eventForm.description, spotSlug: eventForm.spotSlug,
+                    startsAt: eventForm.startsAt || undefined,
+                    dateLabel: when ? when.toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long" }) : "",
+                    timeLabel: when ? when.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) : "",
+                  });
+                  setEventForm(null);
+                } catch (err) { setFormError(err instanceof Error ? err.message : "Pengajuan gagal terkirim."); }
+                finally { setSending(false); }
+              }}
+            >
+              <h2 style={{ marginTop: 0 }}>Ajukan event baru</h2>
+              <p className="muted">Event kamu tampil untuk semua orang setelah disetujui admin.</p>
+              <div className="field"><label htmlFor="submit-event-title">Judul event</label>
+                <input id="submit-event-title" value={eventForm.title} onChange={(e) => setEventForm({ ...eventForm, title: e.target.value })} required maxLength={100} /></div>
+              <div className="field"><label htmlFor="submit-event-desc">Deskripsi</label>
+                <textarea id="submit-event-desc" value={eventForm.description} onChange={(e) => setEventForm({ ...eventForm, description: e.target.value })} maxLength={500} /></div>
+              <div className="field"><label htmlFor="submit-event-spot">Spot</label>
+                <select id="submit-event-spot" value={eventForm.spotSlug} onChange={(e) => setEventForm({ ...eventForm, spotSlug: e.target.value })}>
+                  {spots.map((spot) => <option key={spot.id} value={spot.slug}>{spot.name}</option>)}
+                </select></div>
+              <div className="field"><label htmlFor="submit-event-when">Tanggal dan jam mulai</label>
+                <input id="submit-event-when" type="datetime-local" value={eventForm.startsAt} onChange={(e) => setEventForm({ ...eventForm, startsAt: e.target.value })} required /></div>
+              {formError ? <p className="form-error" role="alert">{formError}</p> : null}
+              <div className="card-actions">
+                <button type="submit" className="btn btn-primary" disabled={sending}>{sending ? "Mengirim..." : "Kirim pengajuan"}</button>
+                <button type="button" className="btn btn-outline" onClick={() => setEventForm(null)}>Batal</button>
+              </div>
+            </form>
+          ) : null}
+          {events.length ? events.map((event, index) => {
               const joined = rsvps.has(event.id);
               const spot = spots.find((item) => item.slug === event.spotSlug);
               return (
@@ -317,7 +416,11 @@ function CommunityInner() {
                     <small>
                       <CalendarDots size={14} aria-hidden="true" /> {event.dateLabel}
                     </small>
-                    <strong>{event.title}</strong>
+                    <strong>
+                      {event.title}
+                      {event.status === "pending" ? <em className="community-inline-label">Menunggu persetujuan</em> : null}
+                      {event.status === "rejected" ? <em className="community-inline-label">Ditolak</em> : null}
+                    </strong>
                     <span>{event.description}</span>
                     <em>
                       {spot ? (
@@ -339,6 +442,7 @@ function CommunityInner() {
                     className={joined ? "community-action joined" : "community-action"}
                     onClick={() => toggleRsvp(event.id)}
                     aria-pressed={joined}
+                    disabled={Boolean(event.status && event.status !== "approved")}
                   >
                     {joined ? (
                       <>
@@ -350,16 +454,15 @@ function CommunityInner() {
                   </button>
                 </motion.article>
               );
-            })}
-          </section>
-        ) : (
-          <EmptyState
-            title="Belum ada event"
-            text="Event berikutnya muncul di sini."
-            href="/community?tab=spots"
-            action="Lihat spot dulu"
-          />
-        )
+            }) : (
+            <EmptyState
+              title="Belum ada event"
+              text="Event berikutnya muncul di sini. Ajukan event pertamamu."
+              href="/community?tab=spots"
+              action="Lihat spot dulu"
+            />
+          )}
+        </section>
       ) : null}
     </div>
   );

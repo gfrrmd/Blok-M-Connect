@@ -78,6 +78,9 @@ export default function LoginPage() {
               <p className="muted" style={{ textAlign: "center", marginBottom: 0 }}>
                 Cuma mau lihat-lihat? <Link href="/" style={{ fontWeight: 850, color: "var(--accent-strong)" }}>{isSupabaseConfigured ? "Kembali ke beranda" : "Masuk mode demo"}</Link>
               </p>
+              <p className="muted" style={{ textAlign: "center", marginBottom: 0, fontSize: 13 }}>
+                Dengan lanjut, kamu setuju dengan <Link href="/terms" style={{ fontWeight: 750, color: "var(--accent-strong)" }}>Syarat Layanan</Link> dan <Link href="/privacy" style={{ fontWeight: 750, color: "var(--accent-strong)" }}>Kebijakan Privasi</Link> kami.
+              </p>
             </>
           )}
         </motion.section>

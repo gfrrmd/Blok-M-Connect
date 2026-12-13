@@ -5,7 +5,7 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import { ArrowLeft, CalendarDots, CheckCircle, MapPin } from "@phosphor-icons/react";
 import { PostCard } from "@/components/post-card";
-import { Avatar, DemoBanner, EmptyState, FeedSkeleton } from "@/components/ui";
+import { Avatar, DemoBanner, EmptyState, FeedSkeleton, VerifiedBadge } from "@/components/ui";
 import { useStore } from "@/lib/store";
 
 export default function CircleDetailPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -19,7 +19,7 @@ export default function CircleDetailPage({ params }: { params: Promise<{ slug: s
   const spot = spots.find((s) => s.slug === circle.spotSlug);
   const members = profiles.filter((p) => circle.memberUsernames.includes(p.username));
   const relatedPosts = posts.filter((p) => p.category === circle.category || circle.memberUsernames.includes(p.username));
-  const relatedEvents = events.filter((e) => e.circleSlug === circle.slug || e.spotSlug === circle.spotSlug);
+  const relatedEvents = events.filter((e) => (e.circleSlug === circle.slug || e.spotSlug === circle.spotSlug) && (!e.status || e.status === "approved"));
 
   return (
     <motion.div className="page-shell" initial={{ opacity: 0, x: 18 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.3 }}>
@@ -31,11 +31,13 @@ export default function CircleDetailPage({ params }: { params: Promise<{ slug: s
             <p className="muted" style={{ margin: 0, maxWidth: "62ch" }}>{circle.description}</p>
           </div>
           {circle.demo ? <span className="demo-label">Circle contoh</span> : null}
+          {circle.status === "pending" ? <span className="demo-label">Menunggu persetujuan admin</span> : null}
+          {circle.status === "rejected" ? <span className="demo-label">Ditolak admin</span> : null}
         </div>
         <div className="tag-row" style={{ margin: "14px 0" }}><span className="tag">{circle.interest}</span><span className="tag">{members.length + (joined ? 1 : 0)} anggota{circle.demo ? " (contoh)" : ""}</span></div>
         {spot ? <Link href={`/spots/${spot.slug}`} className="meta-line" style={{ fontWeight: 800, minHeight: 44 }}><MapPin size={18} weight="duotone" aria-hidden="true" /> Basis: {spot.name}</Link> : null}
         <div className="card-actions">
-          <button type="button" className={joined ? "btn btn-outline" : "btn btn-primary"} onClick={() => toggleCircle(circle.slug)} aria-pressed={joined}>
+          <button type="button" className={joined ? "btn btn-outline" : "btn btn-primary"} onClick={() => toggleCircle(circle.slug)} aria-pressed={joined} disabled={Boolean(circle.status && circle.status !== "approved")}>
             {joined ? <><CheckCircle size={19} weight="fill" aria-hidden="true" /> Sudah join, klik untuk keluar</> : "Join circle ini"}
           </button>
           <Link href={`/create?spot=${circle.spotSlug}`} className="btn btn-outline">Posting untuk circle</Link>
@@ -51,8 +53,8 @@ export default function CircleDetailPage({ params }: { params: Promise<{ slug: s
             <div className="person-top">
               <Link href={`/profile/${member.username}`} aria-label={`Profil ${member.displayName}`}><Avatar name={member.displayName} size={52} src={member.avatarUrl || undefined} /></Link>
               <div>
-                <Link href={`/profile/${member.username}`}><strong>{member.displayName}</strong></Link>
-                <p>@{member.username} · {member.badge}</p>
+                <Link href={`/profile/${member.username}`}><strong className="name-line"><span className="name-text">{member.displayName}</span>{member.role === "admin" ? <VerifiedBadge size={15} /> : null}</strong></Link>
+                <p>@{member.username}{member.badge && member.badge !== "Anak M" ? ` · ${member.badge}` : ""}</p>
               </div>
             </div>
             <div className="tag-row">{member.interests.map((item) => <span className="tag" key={item}>{item}</span>)}</div>

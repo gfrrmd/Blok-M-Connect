@@ -11,13 +11,14 @@ import {
 import { categories, type Category, type Circle, type CommunityEvent, type Spot } from "@/lib/data";
 import { optimizedMediaUrl, validateMediaFile } from "@/lib/cloudinary";
 import { useStore } from "@/lib/store";
-import { Avatar, EmptyState, PageShell } from "@/components/ui";
+import { Avatar, EmptyState, PageShell, VerifiedBadge } from "@/components/ui";
 import { useConfirm, type ConfirmOptions } from "@/components/confirm-dialog";
 
-type Tab = "ringkasan" | "laporan" | "postingan" | "komentar" | "story" | "user" | "spot" | "event" | "circle" | "log";
+type Tab = "ringkasan" | "persetujuan" | "laporan" | "postingan" | "komentar" | "story" | "user" | "spot" | "event" | "circle" | "log";
 
 const tabs: { id: Tab; label: string; icon: typeof House }[] = [
   { id: "ringkasan", label: "Ringkasan", icon: ListChecks },
+  { id: "persetujuan", label: "Persetujuan", icon: CheckCircle },
   { id: "laporan", label: "Laporan", icon: Flag },
   { id: "postingan", label: "Postingan", icon: Eye },
   { id: "komentar", label: "Komentar", icon: ChatCircle },
@@ -124,6 +125,7 @@ export default function AdminPage() {
             >
               <Icon size={17} weight={active ? "fill" : "regular"} aria-hidden="true" /> {item.label}
               {item.id === "laporan" && openReports.length ? ` (${openReports.length})` : ""}
+              {item.id === "persetujuan" && store.pendingApprovals ? ` (${store.pendingApprovals})` : ""}
             </button>
           );
         })}
@@ -177,6 +179,57 @@ export default function AdminPage() {
                 </p>
               </section>
             </>
+          ) : null}
+
+          {tab === "persetujuan" ? (
+            events.some((e) => e.status === "pending") || circles.some((c) => c.status === "pending") ? (
+              <div className="admin-list">
+                {events.filter((e) => e.status === "pending").map((event) => (
+                  <article key={event.id} className="admin-card">
+                    <div className="admin-card-head">
+                      <strong>Event: {event.title}</strong>
+                      <span className="status-pill warn">Menunggu persetujuan</span>
+                    </div>
+                    <p style={{ margin: 0 }}>{event.description || "Tanpa deskripsi."}</p>
+                    <p className="muted" style={{ margin: 0 }}>
+                      Diajukan @{event.organizerUsername ?? "pengguna"} · {event.dateLabel} · {event.timeLabel}
+                      {spots.find((spot) => spot.slug === event.spotSlug) ? ` · ${spots.find((spot) => spot.slug === event.spotSlug)?.name}` : ""}
+                    </p>
+                    <div className="card-actions">
+                      <button type="button" className="btn btn-primary btn-small" onClick={() => void store.adminReviewEvent(event, true)}>
+                        <CheckCircle size={17} weight="fill" aria-hidden="true" /> Setujui
+                      </button>
+                      <button type="button" className="btn btn-outline btn-small" onClick={() => confirmThen({ title: `Tolak event ${event.title}?`, description: "Event tidak akan tampil untuk publik. Pengaju melihat label Ditolak.", confirmLabel: "Tolak", loadingLabel: "Memproses...", icon: "shield" }, () => store.adminReviewEvent(event, false))}>
+                        <XCircle size={17} aria-hidden="true" /> Tolak
+                      </button>
+                    </div>
+                  </article>
+                ))}
+                {circles.filter((c) => c.status === "pending").map((circle) => (
+                  <article key={circle.id} className="admin-card">
+                    <div className="admin-card-head">
+                      <strong>Circle: {circle.name}</strong>
+                      <span className="status-pill warn">Menunggu persetujuan</span>
+                    </div>
+                    <p style={{ margin: 0 }}>{circle.description || "Tanpa deskripsi."}</p>
+                    <p className="muted" style={{ margin: 0 }}>
+                      Diajukan @{circle.createdByUsername ?? "pengguna"} · {circle.interest} · {circle.category}
+                      {spots.find((spot) => spot.slug === circle.spotSlug) ? ` · ${spots.find((spot) => spot.slug === circle.spotSlug)?.name}` : ""}
+                    </p>
+                    <div className="card-actions">
+                      <button type="button" className="btn btn-primary btn-small" onClick={() => void store.adminReviewCircle(circle, true)}>
+                        <CheckCircle size={17} weight="fill" aria-hidden="true" /> Setujui
+                      </button>
+                      <button type="button" className="btn btn-outline btn-small" onClick={() => confirmThen({ title: `Tolak circle ${circle.name}?`, description: "Circle tidak akan tampil untuk publik. Pengaju melihat label Ditolak.", confirmLabel: "Tolak", loadingLabel: "Memproses...", icon: "shield" }, () => store.adminReviewCircle(circle, false))}>
+                        <XCircle size={17} aria-hidden="true" /> Tolak
+                      </button>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            ) : (
+              <EmptyState title="Tidak ada pengajuan" text="Event dan circle baru dari user akan masuk ke sini untuk disetujui." />
+            )
           ) : null}
 
           {tab === "laporan" ? (
@@ -253,7 +306,7 @@ export default function AdminPage() {
                   )}
                   <div className="admin-media-body">
                     <div className="admin-card-head">
-                      <strong>@{post.username}</strong>
+                      <strong className="name-line"><span className="name-text">@{post.username}</span>{post.authorRole === "admin" ? <VerifiedBadge size={14} /> : null}</strong>
                       <span className={post.status === "visible" ? "status-pill ok" : "status-pill warn"}>{statusLabel(post.status)}</span>
                     </div>
                     <p style={{ margin: 0 }}>{post.caption || "Tanpa caption"}</p>
@@ -291,7 +344,7 @@ export default function AdminPage() {
               {allComments.filter(({ post, comment }) => match(`${comment.username} ${comment.text} ${post.caption}`)).map(({ post, comment }) => (
                 <article key={comment.id} className="admin-card">
                   <div className="admin-card-head">
-                    <strong>@{comment.username}</strong>
+                    <strong className="name-line"><span className="name-text">@{comment.username}</span>{comment.authorRole === "admin" ? <VerifiedBadge size={14} /> : null}</strong>
                     <span className={comment.status === "visible" ? "status-pill ok" : "status-pill warn"}>{statusLabel(comment.status)}</span>
                   </div>
                   <p style={{ margin: 0 }}>{comment.text}</p>
@@ -332,7 +385,7 @@ export default function AdminPage() {
                   )}
                   <div className="admin-media-body">
                     <div className="admin-card-head">
-                      <strong>@{story.username}</strong>
+                      <strong className="name-line"><span className="name-text">@{story.username}</span>{story.authorRole === "admin" ? <VerifiedBadge size={14} /> : null}</strong>
                       <span className={story.status === "visible" && story.expiresAt > Date.now() ? "status-pill ok" : "status-pill warn"}>
                         {story.expiresAt <= Date.now() ? "Kedaluwarsa" : statusLabel(story.status)}
                       </span>
@@ -375,7 +428,7 @@ export default function AdminPage() {
                   <div className="person-top">
                     <Avatar name={person.displayName} size={52} src={person.avatarUrl ? optimizedMediaUrl(person.avatarUrl, 160) : undefined} />
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <Link href={`/profile/${person.username}`}><strong>{person.displayName}</strong></Link>
+                      <Link href={`/profile/${person.username}`}><strong className="name-line"><span className="name-text">{person.displayName}</span>{person.role === "admin" ? <VerifiedBadge size={15} /> : null}</strong></Link>
                       <p>@{person.username}{person.demo ? " · contoh" : ""}</p>
                     </div>
                     <span className={person.status === "suspended" ? "status-pill warn" : "status-pill ok"}>
@@ -551,6 +604,8 @@ export default function AdminPage() {
                     <div className="admin-card-head">
                       <strong>{event.title}</strong>
                       {event.demo ? <span className="demo-label">Contoh</span> : null}
+                      {event.status === "pending" ? <span className="status-pill warn">Menunggu persetujuan</span> : null}
+                      {event.status === "rejected" ? <span className="status-pill">Ditolak</span> : null}
                     </div>
                     <p className="muted" style={{ margin: 0 }}>{event.dateLabel} · {event.timeLabel} · {spots.find((s) => s.slug === event.spotSlug)?.name ?? event.spotSlug} · {event.attendees} RSVP</p>
                     <p style={{ margin: 0 }}>{event.description}</p>
@@ -611,6 +666,8 @@ export default function AdminPage() {
                     <div className="admin-card-head">
                       <strong>{circle.name}</strong>
                       {circle.demo ? <span className="demo-label">Contoh</span> : null}
+                      {circle.status === "pending" ? <span className="status-pill warn">Menunggu persetujuan</span> : null}
+                      {circle.status === "rejected" ? <span className="status-pill">Ditolak</span> : null}
                     </div>
                     <p className="muted" style={{ margin: 0 }}>{circle.interest} · {circle.memberUsernames.length} anggota · {spots.find((s) => s.slug === circle.spotSlug)?.name ?? circle.spotSlug}</p>
                     <p style={{ margin: 0 }}>{circle.description}</p>

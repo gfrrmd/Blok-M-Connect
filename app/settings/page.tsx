@@ -76,6 +76,22 @@ export default function SettingsPage() {
       <p className="settings-section">Tampilan</p>
       <ThemeSetting />
 
+      <p className="settings-section">Tentang</p>
+      <nav className="settings-list" aria-label="Tentang Blok M Connect">
+        <Link href="/privacy" className="settings-row">
+          <ShieldCheck size={23} aria-hidden="true" />
+          <span>Kebijakan Privasi</span>
+          <span className="spacer" />
+          <CaretRight size={18} className="settings-chevron" aria-hidden="true" />
+        </Link>
+        <Link href="/terms" className="settings-row">
+          <ShieldCheck size={23} aria-hidden="true" />
+          <span>Syarat Layanan</span>
+          <span className="spacer" />
+          <CaretRight size={18} className="settings-chevron" aria-hidden="true" />
+        </Link>
+      </nav>
+
       <p className="settings-section">Sesi</p>
       <div className="settings-list">
         {userEmail ? (

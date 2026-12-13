@@ -6,7 +6,7 @@ import Link from "next/link";
 import { Plus } from "@phosphor-icons/react";
 import { optimizedMediaUrl } from "@/lib/cloudinary";
 import { useStore } from "@/lib/store";
-import { Avatar } from "./ui";
+import { Avatar, VerifiedBadge } from "./ui";
 import { StoryViewer, useStoryGroups } from "./story-viewer";
 
 export function StoryStrip() {
@@ -60,7 +60,7 @@ export function StoryStrip() {
                 <Image src={optimizedMediaUrl(group.stories[0].mediaUrl, 200)} alt="" width={160} height={160} />
               )}
             </span>
-            <span className="story-label">@{group.username}</span>
+            <span className="story-label"><span className="story-label-text">@{group.username}</span>{(group.stories[0].authorRole ?? profiles.find((person) => person.username === group.username)?.role) === "admin" ? <VerifiedBadge size={12} /> : null}</span>
           </button>
         ))}
         {!groups.length ? <p className="muted" style={{ margin: "auto 0" }}>Belum ada story aktif. Jadi yang pertama hari ini.</p> : null}

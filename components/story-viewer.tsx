@@ -8,7 +8,7 @@ import { CaretLeft, CaretRight, DotsThreeVertical, Heart, MapPin, SpeakerHigh, S
 import type { Story } from "@/lib/data";
 import { optimizedMediaUrl } from "@/lib/cloudinary";
 import { useStore } from "@/lib/store";
-import { Avatar } from "./ui";
+import { Avatar, VerifiedBadge } from "./ui";
 import { ReportButton } from "./report-button";
 import { useConfirm } from "./confirm-dialog";
 import { MusicLine, useMusic } from "./music";
@@ -305,7 +305,7 @@ export function StoryViewer({ initialUsername, onClose }: { initialUsername: str
                 <Link href={`/profile/${activeStory.username}`} className="story-author">
                   <Avatar name={activeStory.displayName} size={38} src={(activeStory.username === profile.username ? profile.avatarUrl : profiles.find((person) => person.username === activeStory.username)?.avatarUrl) ? optimizedMediaUrl(activeStory.username === profile.username ? profile.avatarUrl! : profiles.find((person) => person.username === activeStory.username)!.avatarUrl!, 160) : undefined} />
                   <span>
-                    <strong>{activeStory.displayName}</strong>
+                    <strong className="name-line"><span className="name-text">{activeStory.displayName}</span>{(activeStory.authorRole ?? profiles.find((person) => person.username === activeStory.username)?.role) === "admin" ? <VerifiedBadge size={15} /> : null}</strong>
                     <small>@{activeStory.username} · {agoLabel(activeStory.createdAt)}{activeStory.demo ? " · contoh" : ""}</small>
                     {activeStory.music ? <MusicLine track={activeStory.music} className="story-music-line" /> : null}
                   </span>

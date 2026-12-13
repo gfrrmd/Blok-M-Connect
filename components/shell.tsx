@@ -65,7 +65,7 @@ function swipeBlocked(target: EventTarget | null, boundary: HTMLElement) {
 export function Shell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { unreadCount, toast, userEmail, isAdmin, reports, isDemoMode, isGuest } = useStore();
+  const { unreadCount, toast, userEmail, isAdmin, reports, isDemoMode, isGuest, pendingApprovals } = useStore();
 
   // Arah animasi halaman mengikuti urutan menu: maju masuk dari kanan, mundur dari kiri.
   const prevPath = useRef(pathname);
@@ -115,6 +115,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   };
   const mobileNav = nav;
   const openReports = reports.filter((r) => r.status === "open").length;
+  const adminBadge = openReports + pendingApprovals;
 
   useEffect(() => {
     // Long press di UI aplikasi tidak boleh memunculkan menu browser
@@ -197,7 +198,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
                   <NavIcon href={item.href} active={active} size={23} />
                 )}
                 <span>{item.label}</span>
-                {item.href === "/admin" && openReports > 0 ? <span className="badge-count">{openReports}</span> : null}
+                {item.href === "/admin" && adminBadge > 0 ? <span className="badge-count">{adminBadge}</span> : null}
               </Link>
             );
           })}
@@ -217,9 +218,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
           </Link>
           <div className="mobile-head-actions">
             {isAdmin ? (
-              <Link href="/admin" className="icon-btn" aria-label={`Panel admin, ${openReports} laporan terbuka`}>
+              <Link href="/admin" className="icon-btn" aria-label={`Panel admin, ${openReports} laporan terbuka, ${pendingApprovals} pengajuan menunggu persetujuan`}>
                 <ShieldCheck size={24} weight={isActive(pathname, "/admin") ? "fill" : "regular"} aria-hidden="true" />
-                {openReports > 0 ? <span className="badge-count badge-float">{openReports}</span> : null}
+                {adminBadge > 0 ? <span className="badge-count badge-float">{adminBadge}</span> : null}
               </Link>
             ) : null}
             <Link href={isGuest ? "/login" : "/notifications"} className="icon-btn" aria-label={`Notifikasi, ${unreadCount} belum dibaca`}>
@@ -273,12 +274,13 @@ export function Shell({ children }: { children: React.ReactNode }) {
         {toast ? (
           <motion.div
             className="toast" role="status"
-            initial={{ opacity: 0, y: 24, scale: 0.96 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 12, scale: 0.97 }}
-            transition={{ type: "spring", stiffness: 380, damping: 30 }}
+            initial={{ opacity: 0, scale: 0.86, y: 10 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.92, y: -6 }}
+            transition={{ type: "spring", stiffness: 420, damping: 26 }}
           >
-            {toast}
+            <span className="toast-mark" aria-hidden="true"><LogoMark size={30} /></span>
+            <span className="toast-text">{toast}</span>
           </motion.div>
         ) : null}
       </AnimatePresence>

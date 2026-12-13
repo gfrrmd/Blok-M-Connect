@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { WarningCircle } from "@phosphor-icons/react";
+import { SealCheck, WarningCircle } from "@phosphor-icons/react";
 import { useStore } from "@/lib/store";
 
 export function LogoMark({ size = 38 }: { size?: number }) {
@@ -19,6 +19,15 @@ export function LogoWordmark({ size = "md" }: { size?: "sm" | "md" | "lg" }) {
       <img className="logo-img logo-img-light" src="/brand/logo-horizontal-light.svg" alt="" draggable={false} />
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img className="logo-img logo-img-dark" src="/brand/logo-horizontal-dark.svg" alt="" draggable={false} />
+    </span>
+  );
+}
+
+// Akun admin tampil sebagai akun terverifikasi di seluruh aplikasi.
+export function VerifiedBadge({ size = 16 }: { size?: number }) {
+  return (
+    <span className="verified-badge" role="img" aria-label="Akun terverifikasi" title="Akun terverifikasi">
+      <SealCheck size={size} weight="fill" aria-hidden="true" />
     </span>
   );
 }

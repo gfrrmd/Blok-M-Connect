@@ -8,7 +8,7 @@ import { BookmarkSimple, ChatCircle, DotsThreeVertical, Heart, MapPin, ShareNetw
 import type { Post } from "@/lib/data";
 import { optimizedMediaUrl } from "@/lib/cloudinary";
 import { useStore } from "@/lib/store";
-import { Avatar } from "./ui";
+import { Avatar, VerifiedBadge } from "./ui";
 import { ReportButton } from "./report-button";
 import { CommentsSheet } from "./comments-sheet";
 import { useConfirm } from "./confirm-dialog";
@@ -170,7 +170,7 @@ export function PostCard({ post, index = 0, onDeleted }: { post: Post; index?: n
         <Link href={`/profile/${post.username}`} className="post-author">
           <Avatar name={post.displayName} size={34} src={authorAvatarUrl ? optimizedMediaUrl(authorAvatarUrl, 160) : undefined} />
           <span>
-            <strong>{post.displayName}</strong>
+            <strong className="name-line"><span className="name-text">{post.displayName}</span>{(post.authorRole ?? profiles.find((person) => person.username === post.username)?.role) === "admin" ? <VerifiedBadge size={15} /> : null}</strong>
             {post.music ? <MusicLine track={post.music} /> : <small>@{post.username} · {post.timeLabel}</small>}
           </span>
         </Link>
@@ -300,7 +300,7 @@ export function PostCard({ post, index = 0, onDeleted }: { post: Post; index?: n
       </div>
 
       <div className="post-body">
-        {post.caption.trim() ? <p><strong>@{post.username}</strong> {post.caption}</p> : null}
+        {post.caption.trim() ? <p><strong className="name-line name-line-inline"><span className="name-text">@{post.username}</span>{(post.authorRole ?? profiles.find((person) => person.username === post.username)?.role) === "admin" ? <VerifiedBadge size={14} /> : null}</strong> {post.caption}</p> : null}
         {post.mentions?.length ? (
           <div className="mention-row" aria-label="Orang yang ditag">
             {post.mentions.map((username) => (

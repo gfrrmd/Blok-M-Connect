@@ -9,7 +9,7 @@ import {
 import { categories, type Category } from "@/lib/data";
 import { validateMediaFile } from "@/lib/cloudinary";
 import { useStore } from "@/lib/store";
-import { Avatar, DemoBanner, FeedSkeleton } from "@/components/ui";
+import { Avatar, DemoBanner, FeedSkeleton, VerifiedBadge } from "@/components/ui";
 import { ImageCropper, type CropResult } from "@/components/image-cropper";
 import { MusicPicker } from "@/components/music";
 import type { MusicTrack } from "@/lib/music";
@@ -251,7 +251,7 @@ function CreateInner() {
                 >
                   <Avatar name={person.displayName} size={36} src={person.avatarUrl || undefined} />
                   <span>
-                    <strong>{person.displayName}</strong>
+                    <strong className="name-line"><span className="name-text">{person.displayName}</span>{person.role === "admin" ? <VerifiedBadge size={14} /> : null}</strong>
                     <small>@{person.username}</small>
                   </span>
                 </button>

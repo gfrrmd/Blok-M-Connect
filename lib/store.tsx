@@ -117,6 +117,11 @@ interface Store {
   adminDeleteEvent: (event: CommunityEvent) => Promise<void>;
   adminSaveCircle: (input: CircleInput, existing?: Circle) => Promise<void>;
   adminDeleteCircle: (circle: Circle) => Promise<void>;
+  submitEvent: (input: EventInput) => Promise<void>;
+  submitCircle: (input: CircleInput) => Promise<void>;
+  adminReviewEvent: (event: CommunityEvent, approve: boolean) => Promise<void>;
+  adminReviewCircle: (circle: Circle, approve: boolean) => Promise<void>;
+  pendingApprovals: number;
   // Story 24 jam
   stories: Story[];
   allStories: Story[];
@@ -203,11 +208,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
       const [spotsRes, postsRes, eventsRes, profilesRes, circlesRes, storiesRes] = await Promise.all([
         supabase.from("spots").select("*").order("name"),
-        supabase.from("posts").select("*, profiles:profiles!posts_author_id_fkey(username, display_name), spots(slug), likes(count), comments(id, parent_id, body, status, created_at, user_id, profiles:profiles!comments_user_id_fkey(username, display_name, avatar_url), comment_likes(user_id))").order("created_at", { ascending: false }).limit(80),
-        supabase.from("events").select("*, spots(slug), circles(slug), event_rsvps(profiles(username))").order("starts_at").limit(40),
+        supabase.from("posts").select("*, profiles:profiles!posts_author_id_fkey(username, display_name, role), spots(slug), likes(count), comments(id, parent_id, body, status, created_at, user_id, profiles:profiles!comments_user_id_fkey(username, display_name, avatar_url, role), comment_likes(user_id))").order("created_at", { ascending: false }).limit(80),
+        supabase.from("events").select("*, spots(slug), circles(slug), organizer:profiles!events_organizer_id_fkey(username), event_rsvps(profiles(username))").order("starts_at").limit(40),
         supabase.from("profiles").select("*").limit(120),
-        supabase.from("circles").select("*, spots(slug), circle_members(profiles(username))").order("name"),
-        supabase.from("stories").select("*, profiles:profiles!stories_user_id_fkey(username, display_name), spots(slug), story_likes(count)").gt("expires_at", new Date().toISOString()).order("created_at", { ascending: false }).limit(80),
+        supabase.from("circles").select("*, spots(slug), creator:profiles!circles_created_by_fkey(username), circle_members(profiles(username))").order("name"),
+        supabase.from("stories").select("*, profiles:profiles!stories_user_id_fkey(username, display_name, role), spots(slug), story_likes(count)").gt("expires_at", new Date().toISOString()).order("created_at", { ascending: false }).limit(80),
       ]);
       if (spotsRes.error) throw spotsRes.error;
       if (postsRes.error) throw postsRes.error;
@@ -226,7 +231,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (profilesRes.data) {
         const mapped: Profile[] = profilesRes.data.map((p: Record<string, unknown>) => ({
           id: String(p.id), username: String(p.username), displayName: String(p.display_name ?? p.username),
-          bio: String(p.bio ?? ""), badge: String(p.badge ?? "Anak M"), followers: 0, following: 0,
+          bio: String(p.bio ?? ""), badge: p.badge && p.badge !== "Anak M" ? String(p.badge) : "", followers: 0, following: 0,
           interests: Array.isArray(p.interests) ? (p.interests as string[]) : [],
           favoriteSpotSlug: spotList.find((s) => s.id === p.favorite_spot_id)?.slug ?? "taman-literasi",
           role: p.role === "admin" ? "admin" : "member",
@@ -244,6 +249,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           id: String(p.id), authorId: String(p.author_id),
           username: p.profiles?.username ?? "pengguna",
           displayName: p.profiles?.display_name ?? p.profiles?.username ?? "Pengguna",
+          authorRole: p.profiles?.role === "admin" ? "admin" : "member",
           image: String(p.image_url ?? seedSpots[0].image),
           imageAlt: String(p.image_alt ?? "Foto postingan Blok M Connect"),
           caption: String(p.caption ?? ""), spotSlug: p.spots?.slug ?? "terminal-blok-m",
@@ -254,6 +260,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             id: String(c.id), username: c.profiles?.username ?? "pengguna",
             displayName: c.profiles?.display_name ?? c.profiles?.username ?? "Pengguna",
             avatarUrl: c.profiles?.avatar_url ? String(c.profiles.avatar_url) : undefined,
+            authorRole: c.profiles?.role === "admin" ? "admin" : "member",
             text: String(c.body), parentId: c.parent_id ? String(c.parent_id) : null,
             createdAt: c.created_at ? new Date(c.created_at).getTime() : undefined,
             likes: Array.isArray(c.comment_likes) ? c.comment_likes.length : 0,
@@ -281,6 +288,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           attendees: e.event_rsvps?.[0]?.count ?? (e.event_rsvps?.length ?? 0),
           attendeeUsernames: (e.event_rsvps ?? []).map((r: Record<string, any>) => r.profiles?.username).filter(Boolean),
           circleSlug: e.circles?.slug, demo: Boolean(e.is_example),
+          status: (e.status ?? "approved") as CommunityEvent["status"],
+          organizerUsername: e.organizer?.username ? String(e.organizer.username) : undefined,
         })));
       }
       if (!circlesRes.error && circlesRes.data) {
@@ -290,6 +299,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           spotSlug: c.spots?.slug ?? "taman-literasi",
           memberUsernames: (c.circle_members ?? []).map((m: Record<string, any>) => m.profiles?.username).filter(Boolean),
           demo: Boolean(c.is_example),
+          status: (c.status ?? "approved") as Circle["status"],
+          createdByUsername: c.creator?.username ? String(c.creator.username) : undefined,
         })));
       }
       if (!storiesRes.error && storiesRes.data) {
@@ -297,6 +308,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         setRemoteStories(storiesRes.data.map((s: Record<string, any>) => ({
           id: String(s.id), username: s.profiles?.username ?? "pengguna",
           displayName: s.profiles?.display_name ?? s.profiles?.username ?? "Pengguna",
+          authorRole: s.profiles?.role === "admin" ? "admin" : "member",
           mediaUrl: String(s.media_url), mediaType: s.media_type === "video" ? "video" : "image",
           caption: String(s.caption ?? ""), spotSlug: s.spots?.slug,
           createdAt: new Date(s.created_at).getTime(), expiresAt: new Date(s.expires_at).getTime(),
@@ -360,7 +372,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const profile: Profile = useMemo(() => {
     const mod = persisted.profileMods[persisted.profile.username];
-    return { ...persisted.profile, role: mod?.role ?? persisted.profile.role ?? "member", status: mod?.status ?? persisted.profile.status ?? "active" };
+    return { ...persisted.profile, badge: persisted.profile.badge === "Anak M" ? "" : persisted.profile.badge, role: mod?.role ?? persisted.profile.role ?? "member", status: mod?.status ?? persisted.profile.status ?? "active" };
   }, [persisted.profile, persisted.profileMods]);
 
   const demoAdminAvailable = !isSupabaseConfigured;
@@ -380,8 +392,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const applyProfileMods = useCallback((list: Profile[]): Profile[] =>
     list.map((p) => {
       const mod = persisted.profileMods[p.username];
-      if (!mod) return { role: "member" as UserRole, status: "active" as AccountStatus, ...p };
-      return { ...p, role: mod.role ?? p.role ?? "member", status: mod.status ?? p.status ?? "active" };
+      const badge = p.badge === "Anak M" ? "" : p.badge;
+      if (!mod) return { role: "member" as UserRole, status: "active" as AccountStatus, ...p, badge };
+      return { ...p, badge, role: mod.role ?? p.role ?? "member", status: mod.status ?? p.status ?? "active" };
     }), [persisted.profileMods]);
 
   const profiles = useMemo(() => applyProfileMods(remoteProfiles ?? (isLive ? [] : demoProfiles)).filter((person) => !isLive || !person.demo).map((person) =>
@@ -555,7 +568,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       }
       const comment: Post["comments"][number] = {
         id: `local-${Date.now()}`, username: profile.username, displayName: profile.displayName,
-        avatarUrl: profile.avatarUrl, text, parentId: parentId ?? null,
+        avatarUrl: profile.avatarUrl, authorRole: profile.role, text, parentId: parentId ?? null,
         createdAt: Date.now(), likes: 0, likedByMe: false, status: "visible",
       };
       setPersisted((prev) => ({
@@ -567,7 +580,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (!supabase || !userId) return;
       const { data, error } = await supabase.from("comments")
         .insert({ post_id: postId, user_id: userId, body: text, parent_id: parentId ?? null })
-        .select("id, parent_id, body, status, created_at, profiles:profiles!comments_user_id_fkey(username, display_name, avatar_url)")
+        .select("id, parent_id, body, status, created_at, profiles:profiles!comments_user_id_fkey(username, display_name, avatar_url, role)")
         .single();
       if (error || !data) {
         setPersisted((prev) => ({
@@ -588,6 +601,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         username: (data as Record<string, any>).profiles?.username ?? comment.username,
         displayName: (data as Record<string, any>).profiles?.display_name ?? comment.displayName,
         avatarUrl: (data as Record<string, any>).profiles?.avatar_url ?? comment.avatarUrl,
+        authorRole: (data as Record<string, any>).profiles?.role === "admin" ? "admin" : comment.authorRole,
       };
       setPersisted((prev) => ({
         ...prev,
@@ -682,7 +696,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         // setelah refresh data membuktikan baris remote sudah terbaca.
         const optimistic: Post = {
           id: `local-post-${Date.now()}`, authorId: userId, username: profile.username,
-          displayName: profile.displayName, image: imageUrl,
+          displayName: profile.displayName, authorRole: profile.role, image: imageUrl,
           imageAlt: "Media postingan yang baru kamu buat", caption, spotSlug, category,
           likes: 0, timeLabel: "Baru saja", comments: [], mentions: mentions ?? [],
           mediaType, status: "visible", aspectRatio: aspectRatio ?? 3 / 4,
@@ -714,7 +728,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       }
       const post: Post = {
         id: `local-post-${Date.now()}`, username: profile.username,
-        displayName: profile.displayName, image,
+        displayName: profile.displayName, authorRole: profile.role, image,
         imageAlt: "Media postingan yang baru kamu buat", caption, spotSlug, category,
         likes: 0, timeLabel: "Baru saja", comments: [], mentions: mentions ?? [], demo: true,
         mediaType: file?.type.startsWith("video/") ? "video" : "image", status: "visible", aspectRatio: aspectRatio ?? 3 / 4,
@@ -1028,7 +1042,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         };
         const res = existing
           ? await supabase.from("events").update(payload).eq("id", existing.id)
-          : await supabase.from("events").insert({ ...payload, organizer_id: userId });
+          : await supabase.from("events").insert({ ...payload, organizer_id: userId, status: "approved" });
         if (res.error) { showToast("Event gagal disimpan. Coba lagi nanti."); return; }
         await logAction(existing ? "Mengedit event" : "Menambah event", "event", existing?.id ?? input.title, input.title);
         await loadRemote();
@@ -1039,6 +1053,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
               id: `event-local-${Date.now()}`, title: input.title, description: input.description, spotSlug: input.spotSlug,
               dateLabel: input.dateLabel, timeLabel: input.timeLabel, image: seedSpots[0].image,
               imageAlt: `Foto event ${input.title} (contoh)`, attendees: 0, attendeeUsernames: [],
+              status: "approved", organizerUsername: profile.username,
             }];
         setPersisted((prev) => ({ ...prev, localEvents: next }));
         await logAction(existing ? "Mengedit event" : "Menambah event", "event", existing?.id ?? input.title, input.title);
@@ -1071,14 +1086,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         };
         const res = existing
           ? await supabase.from("circles").update(payload).eq("id", existing.id)
-          : await supabase.from("circles").insert({ ...payload, slug: slugify(input.name) });
+          : await supabase.from("circles").insert({ ...payload, slug: slugify(input.name), created_by: userId, status: "approved" });
         if (res.error) { showToast("Circle gagal disimpan. Coba lagi nanti."); return; }
         await logAction(existing ? "Mengedit circle" : "Menambah circle", "circle", existing?.id ?? input.name, input.name);
         await loadRemote();
       } else {
         const next: Circle[] = existing
           ? circles.map((c) => c.id === existing.id ? { ...c, ...input, demo: false } : c)
-          : [...circles, { id: `circle-local-${Date.now()}`, slug: slugify(input.name), ...input, memberUsernames: [profile.username] }];
+          : [...circles, { id: `circle-local-${Date.now()}`, slug: slugify(input.name), ...input, memberUsernames: [profile.username], status: "approved" as const, createdByUsername: profile.username }];
         setPersisted((prev) => ({ ...prev, localCircles: next }));
         await logAction(existing ? "Mengedit circle" : "Menambah circle", "circle", existing?.id ?? input.name, input.name);
       }
@@ -1100,6 +1115,91 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       showToast("Circle dihapus.");
     },
 
+    submitEvent: async (input) => {
+      if (requireLogin()) throw new Error("Login dulu untuk mengajukan event.");
+      if (isSuspended) throw new Error("Akun kamu sedang dibatasi admin, jadi belum bisa mengajukan event.");
+      if (isLive) {
+        const supabase = getSupabase();
+        if (!supabase || !userId) throw new Error("Login dulu untuk mengajukan event.");
+        const spot = spots.find((item) => item.slug === input.spotSlug);
+        const { error } = await supabase.from("events").insert({
+          title: input.title, description: input.description,
+          spot_id: spot && !spot.id.startsWith("spot-") ? spot.id : null,
+          starts_at: input.startsAt ? new Date(input.startsAt).toISOString() : new Date(Date.now() + 7 * 86400_000).toISOString(),
+          organizer_id: userId, status: "pending", is_example: false,
+        });
+        if (error) throw new Error("Pengajuan event gagal terkirim. Coba lagi nanti.");
+        await loadRemote();
+      } else {
+        const next: CommunityEvent[] = [...events, {
+          id: `event-local-${Date.now()}`, title: input.title, description: input.description, spotSlug: input.spotSlug,
+          dateLabel: input.dateLabel, timeLabel: input.timeLabel, image: seedSpots[0].image,
+          imageAlt: `Foto event ${input.title}`, attendees: 0, attendeeUsernames: [],
+          status: "pending", organizerUsername: profile.username,
+        }];
+        setPersisted((prev) => ({ ...prev, localEvents: next }));
+      }
+      showToast("Terkirim. Menunggu persetujuan admin, nanti tampil setelah disetujui.");
+    },
+    submitCircle: async (input) => {
+      if (requireLogin()) throw new Error("Login dulu untuk mengajukan circle.");
+      if (isSuspended) throw new Error("Akun kamu sedang dibatasi admin, jadi belum bisa mengajukan circle.");
+      if (isLive) {
+        const supabase = getSupabase();
+        if (!supabase || !userId) throw new Error("Login dulu untuk mengajukan circle.");
+        const spot = spots.find((item) => item.slug === input.spotSlug);
+        const slug = `${slugify(input.name)}-${Math.random().toString(36).slice(2, 6)}`;
+        const { data, error } = await supabase.from("circles").insert({
+          name: input.name, interest: input.interest, description: input.description, category: input.category,
+          spot_id: spot && !spot.id.startsWith("spot-") ? spot.id : null,
+          slug, created_by: userId, status: "pending", is_example: false,
+        }).select("id").single();
+        if (error || !data) throw new Error("Pengajuan circle gagal terkirim. Coba lagi nanti.");
+        await supabase.from("circle_members").insert({ circle_id: data.id, user_id: userId });
+        await loadRemote();
+      } else {
+        const next: Circle[] = [...circles, {
+          id: `circle-local-${Date.now()}`, slug: slugify(input.name), ...input,
+          memberUsernames: [profile.username], status: "pending", createdByUsername: profile.username,
+        }];
+        setPersisted((prev) => ({ ...prev, localCircles: next }));
+      }
+      showToast("Terkirim. Menunggu persetujuan admin, nanti tampil setelah disetujui.");
+    },
+    adminReviewEvent: async (event, approve) => {
+      const status = approve ? "approved" : "rejected";
+      if (liveAdmin) {
+        const supabase = getSupabase();
+        if (!supabase) return;
+        const { error } = await supabase.from("events").update({ status }).eq("id", event.id);
+        if (error) { showToast("Persetujuan gagal disimpan. Coba lagi nanti."); return; }
+        await logAction(approve ? "Menyetujui event" : "Menolak event", "event", event.id, event.title);
+        await loadRemote();
+      } else {
+        setPersisted((prev) => ({ ...prev, localEvents: events.map((e) => e.id === event.id ? { ...e, status } : e) }));
+        await logAction(approve ? "Menyetujui event" : "Menolak event", "event", event.id, event.title);
+      }
+      showToast(approve ? "Event disetujui dan sudah tampil untuk semua orang." : "Event ditolak.");
+    },
+    adminReviewCircle: async (circle, approve) => {
+      const status = approve ? "approved" : "rejected";
+      if (liveAdmin) {
+        const supabase = getSupabase();
+        if (!supabase) return;
+        const { error } = await supabase.from("circles").update({ status }).eq("id", circle.id);
+        if (error) { showToast("Persetujuan gagal disimpan. Coba lagi nanti."); return; }
+        await logAction(approve ? "Menyetujui circle" : "Menolak circle", "circle", circle.id, circle.name);
+        await loadRemote();
+      } else {
+        setPersisted((prev) => ({ ...prev, localCircles: circles.map((c) => c.id === circle.id ? { ...c, status } : c) }));
+        await logAction(approve ? "Menyetujui circle" : "Menolak circle", "circle", circle.id, circle.name);
+      }
+      showToast(approve ? "Circle disetujui dan sudah tampil untuk semua orang." : "Circle ditolak.");
+    },
+    pendingApprovals: isAdmin
+      ? events.filter((e) => e.status === "pending").length + circles.filter((c) => c.status === "pending").length
+      : 0,
+
     // Story 24 jam
     stories, allStories,
     viewedStories: new Set(isLive ? persisted.viewedStories.filter((id) => allStories.some((story) => story.id === id)) : persisted.viewedStories),
@@ -1116,7 +1216,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const uploaded = await uploadToCloudinary(file, "stories");
         const spot = spotSlug ? spots.find((s) => s.slug === spotSlug) : undefined;
         const optimistic: Story = {
-          id: `story-local-${Date.now()}`, username: profile.username, displayName: profile.displayName,
+          id: `story-local-${Date.now()}`, username: profile.username, displayName: profile.displayName, authorRole: profile.role,
           mediaUrl: uploaded.url, mediaType: uploaded.resourceType, caption, spotSlug,
           createdAt: Date.now(), expiresAt: Date.now() + 24 * 3600_000, likes: 0, status: "visible",
           cloudinaryPublicId: uploaded.publicId,
@@ -1147,7 +1247,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       }
       if (isSupabaseConfigured && !userId) throw new Error("Login dulu untuk membuat story.");
       const story: Story = {
-        id: `story-local-${Date.now()}`, username: profile.username, displayName: profile.displayName,
+        id: `story-local-${Date.now()}`, username: profile.username, displayName: profile.displayName, authorRole: profile.role,
         mediaUrl: previewUrl, mediaType, caption, spotSlug,
         createdAt: Date.now(), expiresAt: Date.now() + 24 * 3600_000, likes: 0, status: "visible", demo: true,
         music: music ? sanitizeMusicTrack(music) : null,

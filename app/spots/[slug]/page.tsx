@@ -14,7 +14,7 @@ export default function SpotDetailPage({ params }: { params: Promise<{ slug: str
   const { ready, spots, posts, events } = useStore();
   const spot = spots.find((s) => s.slug === slug);
   const spotPosts = posts.filter((p) => p.spotSlug === slug);
-  const spotEvents = events.filter((e) => e.spotSlug === slug);
+  const spotEvents = events.filter((e) => e.spotSlug === slug && (!e.status || e.status === "approved"));
 
   if (!ready) return <FeedSkeleton />;
   if (!spot) {

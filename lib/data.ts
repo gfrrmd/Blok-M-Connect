@@ -45,6 +45,7 @@ export interface Story {
   videoFocusY?: number;
   videoZoom?: number;
   demo?: boolean;
+  authorRole?: UserRole;
 }
 
 export type ReportTargetType = "post" | "comment" | "profile" | "story";
@@ -80,6 +81,8 @@ export interface ModerationAction {
 
 export const interestOptions = ["Kopi", "Kuliner", "Thrift", "Foto", "Konser", "Buku", "Lari pagi", "Musik", "Film", "Kerja santai"];
 
+export type ApprovalStatus = "pending" | "approved" | "rejected";
+
 export interface Circle {
   id: string;
   slug: string;
@@ -90,6 +93,8 @@ export interface Circle {
   spotSlug: string;
   memberUsernames: string[];
   demo?: boolean;
+  status?: ApprovalStatus;
+  createdByUsername?: string;
 }
 
 export interface Spot {
@@ -116,6 +121,7 @@ export interface PostComment {
   likes?: number;
   likedByMe?: boolean;
   status?: ContentStatus;
+  authorRole?: UserRole;
 }
 
 export interface Post {
@@ -144,6 +150,7 @@ export interface Post {
   videoFocusY?: number;
   videoZoom?: number;
   demo?: boolean;
+  authorRole?: UserRole;
 }
 
 export interface CommunityEvent {
@@ -159,6 +166,8 @@ export interface CommunityEvent {
   attendeeUsernames: string[];
   circleSlug?: string;
   demo?: boolean;
+  status?: ApprovalStatus;
+  organizerUsername?: string;
 }
 
 export interface AppNotification {
@@ -177,7 +186,7 @@ export const categories: Category[] = ["Kuliner", "Kopi", "Thrift", "Konser", "F
 
 export const demoProfiles: Profile[] = [
   { id: "demo-rani", username: "rani.makan", displayName: "Rani (contoh)", bio: "Pemburu sate dan kopi susu di sekitar Melawai. Akun contoh untuk preview.", badge: "Food hunter", followers: 128, following: 86, interests: ["Kuliner", "Kopi", "Film"], favoriteSpotSlug: "melawai-little-tokyo", demo: true },
-  { id: "demo-bimo", username: "bimo.jalan", displayName: "Bimo (contoh)", bio: "Sering foto signage lama dan sudut terminal. Akun contoh untuk preview.", badge: "Anak M", followers: 342, following: 119, interests: ["Foto", "Kopi", "Lari pagi"], favoriteSpotSlug: "terminal-blok-m", demo: true },
+  { id: "demo-bimo", username: "bimo.jalan", displayName: "Bimo (contoh)", bio: "Sering foto signage lama dan sudut terminal. Akun contoh untuk preview.", badge: "", followers: 342, following: 119, interests: ["Foto", "Kopi", "Lari pagi"], favoriteSpotSlug: "terminal-blok-m", demo: true },
   { id: "demo-sinta", username: "sinta.thrift", displayName: "Sinta (contoh)", bio: "Thrift, kaset, dan konser kecil. Akun contoh untuk preview.", badge: "Thrift hunter", followers: 517, following: 204, interests: ["Thrift", "Konser", "Musik", "Buku"], favoriteSpotSlug: "blok-m-square", demo: true },
   { id: "demo-you", username: "kamu", displayName: "Kamu", bio: "Profil demo. Login untuk memakai profil kamu.", badge: "Baru gabung", followers: 0, following: 3, interests: ["Kopi", "Kuliner"], favoriteSpotSlug: "taman-literasi", demo: true },
 ];

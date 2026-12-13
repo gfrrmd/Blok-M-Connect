@@ -8,7 +8,7 @@ import { ChatCircle, Heart, X } from "@phosphor-icons/react";
 import type { Post, PostComment } from "@/lib/data";
 import { optimizedMediaUrl } from "@/lib/cloudinary";
 import { useStore } from "@/lib/store";
-import { Avatar } from "./ui";
+import { Avatar, VerifiedBadge } from "./ui";
 import { ReportButton } from "./report-button";
 import { useConfirm } from "./confirm-dialog";
 
@@ -244,12 +244,13 @@ export function CommentsSheet({ post, open, onClose }: { post: Post; open: boole
 
   const authorFor = (comment: PostComment) => {
     if (comment.username === profile.username) {
-      return { displayName: profile.displayName, avatarUrl: profile.avatarUrl };
+      return { displayName: profile.displayName, avatarUrl: profile.avatarUrl, role: comment.authorRole ?? profile.role };
     }
     const person = profiles.find((item) => item.username === comment.username);
     return {
       displayName: comment.displayName ?? person?.displayName ?? comment.username,
       avatarUrl: comment.avatarUrl ?? person?.avatarUrl,
+      role: comment.authorRole ?? person?.role,
     };
   };
 
@@ -320,6 +321,7 @@ export function CommentsSheet({ post, open, onClose }: { post: Post; open: boole
         <div className="comment-sheet-main">
           <div className="comment-sheet-meta">
             <Link href={`/profile/${comment.username}`} className="comment-sheet-username">{comment.username}</Link>
+            {author.role === "admin" ? <VerifiedBadge size={14} /> : null}
             <time>{relativeTime(comment.createdAt)}</time>
           </div>
           <CommentText text={comment.text} />
