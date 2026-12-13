@@ -195,11 +195,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
       const [spotsRes, postsRes, eventsRes, profilesRes, circlesRes, storiesRes] = await Promise.all([
         supabase.from("spots").select("*").order("name"),
-        supabase.from("posts").select("*, profiles(username, display_name), spots(slug), likes(count), comments(id, parent_id, body, status, created_at, user_id, profiles(username, display_name, avatar_url), comment_likes(user_id))").order("created_at", { ascending: false }).limit(80),
-        supabase.from("events").select("*, spots(slug), circles(slug), event_rsvps(count, profiles(username))").order("starts_at").limit(40),
+        supabase.from("posts").select("*, profiles:profiles!posts_author_id_fkey(username, display_name), spots(slug), likes(count), comments(id, parent_id, body, status, created_at, user_id, profiles:profiles!comments_user_id_fkey(username, display_name, avatar_url), comment_likes(user_id))").order("created_at", { ascending: false }).limit(80),
+        supabase.from("events").select("*, spots(slug), circles(slug), event_rsvps(profiles(username))").order("starts_at").limit(40),
         supabase.from("profiles").select("*").limit(120),
         supabase.from("circles").select("*, spots(slug), circle_members(profiles(username))").order("name"),
-        supabase.from("stories").select("*, profiles(username, display_name), spots(slug), story_likes(count)").gt("expires_at", new Date().toISOString()).order("created_at", { ascending: false }).limit(80),
+        supabase.from("stories").select("*, profiles:profiles!stories_user_id_fkey(username, display_name), spots(slug), story_likes(count)").gt("expires_at", new Date().toISOString()).order("created_at", { ascending: false }).limit(80),
       ]);
       if (spotsRes.error) throw spotsRes.error;
       if (postsRes.error) throw postsRes.error;
@@ -309,7 +309,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (session) {
         const [reportsRes, actionsRes] = await Promise.all([
           supabase.from("reports").select("*, reporter:profiles!reports_reporter_id_fkey(username), reviewer:profiles!reports_reviewed_by_fkey(username)").order("created_at", { ascending: false }).limit(120),
-          supabase.from("moderation_actions").select("*, profiles(username)").order("created_at", { ascending: false }).limit(120),
+          supabase.from("moderation_actions").select("*, profiles:profiles!moderation_actions_admin_id_fkey(username)").order("created_at", { ascending: false }).limit(120),
         ]);
         if (!reportsRes.error && reportsRes.data) {
           setRemoteReports(reportsRes.data.map((r: Record<string, any>) => ({
@@ -530,7 +530,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (!supabase || !userId) return;
       const { data, error } = await supabase.from("comments")
         .insert({ post_id: postId, user_id: userId, body: text, parent_id: parentId ?? null })
-        .select("id, parent_id, body, status, created_at, profiles(username, display_name, avatar_url)")
+        .select("id, parent_id, body, status, created_at, profiles:profiles!comments_user_id_fkey(username, display_name, avatar_url)")
         .single();
       if (error || !data) {
         setPersisted((prev) => ({
