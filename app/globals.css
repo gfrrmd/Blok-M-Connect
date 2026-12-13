@@ -1280,9 +1280,8 @@ html { overflow-x: clip; }
   position: absolute;
   left: 50%;
   top: 50%;
-  /* Koreksi optik atas permintaan Algifari: glyph digeser 5px ke kanan
-     dan 3px ke atas dari pusat slot, ukuran tetap. */
-  transform: translate(calc(-50% + 5px), calc(-50% - 3px));
+  /* Tepat di tengah slot, sejajar ikon nav lain dan label di bawahnya. */
+  transform: translate(-50%, -50%);
 }
 .community-nav-icon.active { opacity: 1; }
 .bottom-link:active .community-nav-icon,
