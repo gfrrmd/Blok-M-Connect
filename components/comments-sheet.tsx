@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { createPortal } from "react-dom";
-import { AnimatePresence, motion, useDragControls } from "framer-motion";
+import { AnimatePresence, animate, motion, useDragControls, useMotionValue } from "framer-motion";
 import { ChatCircle, Heart, X } from "@phosphor-icons/react";
 import type { Post, PostComment } from "@/lib/data";
 import { optimizedMediaUrl } from "@/lib/cloudinary";
@@ -47,6 +47,12 @@ export function CommentsSheet({ post, open, onClose }: { post: Post; open: boole
   } = useStore();
   const confirm = useConfirm();
   const dragControls = useDragControls();
+  // Offset sheet saat ditarik turun dari daftar komentar (sudah mentok atas).
+  const pullY = useMotionValue(0);
+  const pullAnimationRef = useRef<ReturnType<typeof animate> | null>(null);
+  const backdropRef = useRef<HTMLDivElement>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const [draft, setDraft] = useState("");
@@ -73,9 +79,14 @@ export function CommentsSheet({ post, open, onClose }: { post: Post; open: boole
 
   useEffect(() => {
     if (!open) return;
-    const previousOverflow = document.body.style.overflow;
+    pullY.set(0);
+    const previousBodyOverflow = document.body.style.overflow;
+    const previousHtmlOverflow = document.documentElement.style.overflow;
+    const previousOverscroll = document.documentElement.style.overscrollBehavior;
     document.body.style.overflow = "hidden";
-    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") onClose(); };
+    document.documentElement.style.overflow = "hidden";
+    document.documentElement.style.overscrollBehavior = "none";
+    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") onCloseRef.current(); };
     window.addEventListener("keydown", onKey);
     const vv = window.visualViewport;
     const updateViewport = () => {
@@ -85,12 +96,108 @@ export function CommentsSheet({ post, open, onClose }: { post: Post; open: boole
     vv?.addEventListener("resize", updateViewport);
     vv?.addEventListener("scroll", updateViewport);
     return () => {
-      document.body.style.overflow = previousOverflow;
+      document.body.style.overflow = previousBodyOverflow;
+      document.documentElement.style.overflow = previousHtmlOverflow;
+      document.documentElement.style.overscrollBehavior = previousOverscroll;
       window.removeEventListener("keydown", onKey);
       vv?.removeEventListener("resize", updateViewport);
       vv?.removeEventListener("scroll", updateViewport);
     };
-  }, [open, onClose]);
+  }, [open, pullY]);
+
+  // Gesture tarik-turun dari daftar komentar: kalau daftar sudah mentok di
+  // atas lalu jari terus turun, sheet ikut turun mengikuti jari (lepas jauh
+  // atau cepat = tutup, lepas dekat = balik naik). Di batas atas/bawah
+  // sentuhan dicegah menjalar, jadi layar belakang tidak ikut terscroll
+  // (overflow hidden saja tidak cukup di Safari iOS).
+  useEffect(() => {
+    if (!open) return;
+    const list = listRef.current;
+    const backdrop = backdropRef.current;
+    if (!list || !backdrop) return;
+
+    let startX = 0;
+    let startY = 0;
+    let lastY = 0;
+    let lastTime = 0;
+    let velocity = 0; // px per ms, positif = turun
+    let pull = 0;
+    let pulling = false;
+
+    const onTouchStart = (event: TouchEvent) => {
+      const touch = event.touches[0];
+      if (!touch) return;
+      pullAnimationRef.current?.stop();
+      startX = touch.clientX;
+      startY = touch.clientY;
+      lastY = touch.clientY;
+      lastTime = event.timeStamp;
+      velocity = 0;
+      pull = pullY.get();
+      pulling = pull > 0;
+    };
+
+    const onTouchMove = (event: TouchEvent) => {
+      const touch = event.touches[0];
+      if (!touch) return;
+      const delta = touch.clientY - lastY;
+      const elapsed = event.timeStamp - lastTime;
+      if (elapsed > 0) velocity = delta / elapsed;
+      lastY = touch.clientY;
+      lastTime = event.timeStamp;
+
+      if (pulling) {
+        pull = Math.max(0, pull + delta);
+        pullY.set(pull);
+        event.preventDefault();
+        return;
+      }
+      const totalY = touch.clientY - startY;
+      const totalX = touch.clientX - startX;
+      if (delta > 0 && totalY > 6 && Math.abs(totalY) > Math.abs(totalX) && list.scrollTop <= 0) {
+        pulling = true;
+        pull = Math.max(0, totalY - 6);
+        pullY.set(pull);
+        event.preventDefault();
+        return;
+      }
+      // Mentok bawah (atau daftar tidak bisa scroll) dan jari terus naik:
+      // tahan di sini supaya tidak menjalar ke layar belakang.
+      const atBottom = list.scrollTop + list.clientHeight >= list.scrollHeight - 1;
+      if (delta < 0 && atBottom) event.preventDefault();
+    };
+
+    const onTouchEnd = () => {
+      if (!pulling) return;
+      pulling = false;
+      if (pull > 84 || (pull > 36 && velocity > 0.48)) {
+        onCloseRef.current();
+        return;
+      }
+      pull = 0;
+      pullAnimationRef.current = animate(pullY, 0, { type: "spring", damping: 32, stiffness: 360, mass: 0.9 });
+    };
+
+    // Sentuhan di luar daftar (backdrop, kepala, kaki sheet) tidak boleh
+    // menggeser layar belakang.
+    const onBackdropTouchMove = (event: TouchEvent) => {
+      if ((event.target as HTMLElement).closest(".comments-sheet-list")) return;
+      event.preventDefault();
+    };
+
+    list.addEventListener("touchstart", onTouchStart, { passive: true });
+    list.addEventListener("touchmove", onTouchMove, { passive: false });
+    list.addEventListener("touchend", onTouchEnd);
+    list.addEventListener("touchcancel", onTouchEnd);
+    backdrop.addEventListener("touchmove", onBackdropTouchMove, { passive: false });
+    return () => {
+      list.removeEventListener("touchstart", onTouchStart);
+      list.removeEventListener("touchmove", onTouchMove);
+      list.removeEventListener("touchend", onTouchEnd);
+      list.removeEventListener("touchcancel", onTouchEnd);
+      backdrop.removeEventListener("touchmove", onBackdropTouchMove);
+    };
+  }, [open, pullY]);
 
   useEffect(() => {
     if (!open) {
@@ -222,6 +329,7 @@ export function CommentsSheet({ post, open, onClose }: { post: Post; open: boole
     <AnimatePresence>
       {open ? (
         <motion.div
+          ref={backdropRef}
           className="comments-backdrop"
           style={viewport ? { height: viewport.height, top: viewport.top } : undefined}
           initial={{ opacity: 0 }}
@@ -250,6 +358,9 @@ export function CommentsSheet({ post, open, onClose }: { post: Post; open: boole
             }}
             onClick={(event) => event.stopPropagation()}
           >
+            {/* Lapisan dalam yang bergerak saat ditarik turun dari daftar;
+                section luar tetap mengurus animasi buka/tutup dan drag kepala. */}
+            <motion.div className="comments-sheet-inner" style={{ y: pullY }}>
             <div
               className="comments-sheet-head"
               onPointerDown={(event) => dragControls.start(event)}
@@ -340,6 +451,7 @@ export function CommentsSheet({ post, open, onClose }: { post: Post; open: boole
                 </form>
               )}
             </div>
+            </motion.div>
           </motion.section>
         </motion.div>
       ) : null}
