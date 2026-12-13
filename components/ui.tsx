@@ -82,15 +82,10 @@ export function EmptyState({ title, text, href, action }: { title: string; text:
 
 export function FeedSkeleton() {
   return (
-    <div aria-label="Memuat konten" role="status">
-      {[0, 1].map((i) => (
-        <div className="skeleton-card" key={i}>
-          <div className="skeleton-row"><span className="skeleton skeleton-avatar" /><span className="skeleton skeleton-line short" /></div>
-          <span className="skeleton skeleton-media" />
-          <span className="skeleton skeleton-line" />
-          <span className="skeleton skeleton-line medium" />
-        </div>
-      ))}
+    <div className="loading-logo" aria-label="Memuat konten" role="status">
+      <span className="loading-logo-mark" aria-hidden="true">
+        <LogoMark size={132} />
+      </span>
     </div>
   );
 }
